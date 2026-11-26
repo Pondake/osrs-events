@@ -654,7 +654,9 @@
                                             color="neutral"
                                             variant="outline"
                                             trailing-icon="i-lucide-external-link"
-                                            :label="$t('tile_editor.open_wiki_page')"
+                                            :label="$t('tile_editor.wiki')"
+                                            :title="$t('tile_editor.open_wiki_page')"
+                                            :aria-label="$t('tile_editor.open_wiki_page')"
                                         />
                                         <u-button size="xs" variant="ghost" color="neutral" icon="i-lucide-x" :aria-label="$t('common.close')" @click="clickedTile = null" />
                                     </div>
