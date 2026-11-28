@@ -51,10 +51,9 @@
         <meta name="application-name" content="{{ $iconAppName }}">
         <meta name="msapplication-TileColor" content="#1c1919">
 
-        {{-- Google Fonts — Cinzel and Cinzel Decorative for OSRS-style headings --}}
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cinzel+Decorative:wght@400;700&display=swap">
+        {{-- Cinzel sets every h1, the LCP element on most pages; without the
+             preload the browser only finds the file after parsing the CSS. --}}
+        <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset('resources/fonts/cinzel/cinzel-latin-wght-normal.woff2') }}" crossorigin>
 
         @routes
         {{-- The slot only renders when SSR did not answer, so a page still has
