@@ -57,22 +57,6 @@
 
                 <u-separator class="my-6" />
 
-                <!-- Off until somebody has watched it post to a real Discord
-                     server. It is the one feature here that makes the app
-                     send something outward on a host's say-so, into a room
-                     full of people who never asked this app for anything —
-                     so it ships switched off and gets turned on knowingly.
-                     While it is off the field is not offered on any event and
-                     nothing is ever sent, whatever is already stored. -->
-                <setting-field name="discord_webhooks_enabled" section="access" :error="form.errors.discord_webhooks_enabled">
-                    <u-switch
-                        v-model="form.discord_webhooks_enabled"
-                        :label="form.discord_webhooks_enabled ? $t('common.on') : $t('common.off')"
-                    />
-                </setting-field>
-
-                <u-separator class="my-6" />
-
                 <!-- The pre-launch door. Not maintenance mode: the app keeps
                      running and answering, it just asks for a shared password
                      first — see EnsureSiteUnlocked for why the two are
@@ -202,14 +186,36 @@
                 <setting-field name="kofi_url" section="support" :error="form.errors.kofi_url" class="max-w-lg">
                     <u-input v-model="form.kofi_url" type="url" class="w-full" placeholder="https://ko-fi.com/yourname" />
                 </setting-field>
+            </u-card>
+
+            <u-card v-show="active === 'discord'">
+                <template #header>
+                    <span class="font-semibold">{{ $t('admin.site_discord_title') }}</span>
+                </template>
 
                 <!-- Kept out of the repository on purpose — anyone holding an
                      invite URL can walk into the server, so it lives here and
                      nowhere a checkout would carry it. Blank is a valid
                      answer: the pages that use it render no button at all
                      rather than a link to nowhere. -->
-                <setting-field name="discord_invite_url" section="support" :error="form.errors.discord_invite_url" class="max-w-lg mt-6">
+                <setting-field name="discord_invite_url" section="discord" :error="form.errors.discord_invite_url" class="max-w-lg">
                     <u-input v-model="form.discord_invite_url" type="url" class="w-full" placeholder="https://discord.gg/..." />
+                </setting-field>
+
+                <u-separator class="my-6" />
+
+                <!-- Off until somebody has watched it post to a real Discord
+                     server. It is the one feature here that makes the app
+                     send something outward on a host's say-so, into a room
+                     full of people who never asked this app for anything —
+                     so it ships switched off and gets turned on knowingly.
+                     While it is off the field is not offered on any event and
+                     nothing is ever sent, whatever is already stored. -->
+                <setting-field name="discord_webhooks_enabled" section="discord" :error="form.errors.discord_webhooks_enabled">
+                    <u-switch
+                        v-model="form.discord_webhooks_enabled"
+                        :label="form.discord_webhooks_enabled ? $t('common.on') : $t('common.off')"
+                    />
                 </setting-field>
             </u-card>
 
@@ -322,6 +328,7 @@ const sections = computed(() => [
     { key: 'boards', icon: 'i-lucide-layout-grid', label: trans('admin.site_section_boards') },
     { key: 'plugin', icon: 'i-lucide-puzzle', label: trans('admin.site_section_plugin') },
     { key: 'support', icon: 'i-lucide-coffee', label: trans('admin.site_section_support') },
+    { key: 'discord', icon: 'i-simple-icons-discord', label: trans('admin.site_section_discord') },
     { key: 'announcement', icon: 'i-lucide-megaphone', label: trans('admin.site_section_announcement') },
 ]);
 
