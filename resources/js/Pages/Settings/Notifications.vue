@@ -205,7 +205,7 @@
 
 <script setup>
 import { computed, ref, onMounted } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import SettingsLayout from '@/Components/SettingsLayout.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
