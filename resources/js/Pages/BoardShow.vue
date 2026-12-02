@@ -171,7 +171,7 @@
                                 <div v-for="tile in orderedTiles" :key="tile.position" class="relative min-w-0" :data-tile-position="tile.position">
                                 <button
                                     type="button"
-                                    class="@container w-full aspect-square rounded-md relative cursor-pointer overflow-hidden"
+                                    class="@container block w-full aspect-square rounded-md relative cursor-pointer overflow-hidden"
                                     :class="tileClasses(tile)"
                                     :title="tileHint(tile)"
                                     :aria-label="tileHint(tile)"
@@ -203,7 +203,7 @@
                                         </div>
                                     </transition>
 
-                                    <div class="absolute inset-0 flex flex-col items-center justify-center px-1 overflow-hidden" :class="hasRequirement(tile) ? 'pb-4' : ''">
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center px-1 overflow-hidden" :class="hasRequirement(tile) ? 'sm:pt-4 pb-4' : 'sm:pt-4'">
                                         <!-- On a phone a tile stops being a
                                              label and becomes a token. A 9x9
                                              board leaves 44px a side, and two
@@ -249,7 +249,8 @@
 
                                         <p
                                             v-if="!isJumpTile(tile) && !isTileEmpty(tile)"
-                                            class="w-full text-xs text-center leading-tight text-muted shrink-0 hidden sm:line-clamp-2"
+                                            class="w-full text-xs font-medium text-center leading-tight text-default shrink-0 hidden"
+                                            :class="tile.task?.icon_url ? 'sm:line-clamp-2' : 'sm:line-clamp-3'"
                                         >
                                             {{ tileTitle(tile) }}
                                         </p>
@@ -2284,11 +2285,11 @@ function isCurrentTile(tile) {
 function tileClasses(tile) {
     const current = props.playerBoard?.current_position;
 
-    // The ground the connector shows through, at 80%: enough that a task stays
-    // legible, little enough that a snake behind it still reads.
+    // The ground the connector shows through: 90% under a task so its title
+    // stays legible, 80% on an empty tile so a snake behind it still reads.
     const ground = isTileEmpty(tile)
         ? 'bg-stone-200/80 dark:bg-stone-800/80'
-        : 'bg-amber-100/80 dark:bg-stone-800/80';
+        : 'bg-amber-100/90 dark:bg-stone-800/90';
 
     const classes = ['board-tile', ground, 'backdrop-blur-[2px]'];
 

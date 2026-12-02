@@ -266,7 +266,30 @@ describe('endTiles', () => {
      * tile just because it passes across it — which on a 9×9 board with eight
      * connectors happens by itself.
      */
-    it('covers exactly the two tiles the connector belongs to', () => {
-        expect(endTiles(2, 13, 5)).toEqual([tileRect(2, 5), tileRect(13, 5)]);
+    it('stays inside the two tiles the connector belongs to', () => {
+        const [start, ...rim] = endTiles(2, 13, 5);
+        const to = tileRect(13, 5);
+
+        const from = tileRect(2, 5);
+
+        expect(start).toEqual({ x: from.x, y: from.y, width: from.size, height: from.size });
+        expect(rim).toHaveLength(4);
+
+        rim.forEach((r) => {
+            expect(r.x).toBeGreaterThanOrEqual(to.x);
+            expect(r.y).toBeGreaterThanOrEqual(to.y);
+            expect(r.x + r.width).toBeLessThanOrEqual(to.x + to.size + 0.01);
+            expect(r.y + r.height).toBeLessThanOrEqual(to.y + to.size + 0.01);
+        });
+    });
+
+    // The middle of the tile it lands on is where that tile's title sits.
+    it('leaves the middle of the landing tile uncovered', () => {
+        const t = tileRect(13, 5);
+        const cx = t.x + t.size / 2;
+        const cy = t.y + t.size / 2;
+        const covers = (r) => cx >= r.x && cx <= r.x + r.width && cy >= r.y && cy <= r.y + r.height;
+
+        expect(endTiles(2, 13, 5).some(covers)).toBe(false);
     });
 });
