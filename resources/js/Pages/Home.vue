@@ -71,6 +71,7 @@
                         <plugin-demo-video
                             :sources="['/videos/intro-832f9f9e.webm', '/videos/intro-8bb2dc59.mp4']"
                             poster="/videos/intro-poster-b7b5804c.webp"
+                            poster-small="/videos/intro-poster-960-6fd9a557.webp"
                             label="home.intro_label"
                             caption=""
                         />
@@ -80,7 +81,7 @@
 
             <u-page-section v-if="pluginAvailable" :title="$t('home.plugin_demo_title')" :description="$t('home.plugin_demo_subtitle')">
                 <u-container class="max-w-6xl max-sm:px-0">
-                    <plugin-demo-video caption-class="text-center sm:text-sm" />
+                    <plugin-demo-video caption-class="text-center sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
                 </u-container>
             </u-page-section>
 

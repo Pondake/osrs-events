@@ -15,7 +15,7 @@
                     :href="link.to"
                     :target="link.external ? '_blank' : undefined"
                     :rel="link.external ? 'noopener noreferrer' : undefined"
-                    class="inline-flex min-h-11 items-center text-xs text-muted hover:text-primary transition-colors lg:min-h-0"
+                    class="inline-flex min-h-11 items-center text-xs text-muted hover:text-primary transition-colors lg:min-h-6"
                 >
                     {{ link.label }}
                 </a>

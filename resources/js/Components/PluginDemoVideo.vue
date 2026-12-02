@@ -6,7 +6,6 @@
         <div class="relative overflow-hidden rounded-xl border border-default shadow-2xl shadow-primary/10 ring-1 ring-default">
             <video
                 ref="video"
-                :poster="poster"
                 :width="width"
                 :height="height"
                 :muted="!audio || muted"
@@ -16,11 +15,26 @@
                 :aria-label="$t(label)"
                 class="block w-full h-auto aspect-video bg-black cursor-pointer"
                 @click="toggle"
-                @play="playing = true"
+                @play="onPlay"
                 @pause="playing = false"
             >
                 <source v-for="url in sources" :key="url" :src="url" :type="url.endsWith('.webm') ? 'video/webm' : 'video/mp4'" />
             </video>
+            <!-- The poster as an <img>, not the video's poster attribute: that
+                 attribute has no srcset, so phones downloaded the 1920px file. -->
+            <img
+                v-if="!started"
+                :src="poster"
+                :srcset="posterSmall ? `${posterSmall} 960w, ${poster} ${width}w` : undefined"
+                sizes="(min-width: 72rem) 72rem, 100vw"
+                :width="width"
+                :height="height"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="pointer-events-none absolute inset-0 size-full object-cover"
+            />
+
             <button
                 type="button"
                 :aria-label="playing ? $t('plugin.demo_pause') : $t('plugin.demo_play')"
@@ -75,6 +89,9 @@ defineProps({
     captionClass: { type: String, default: '' },
     sources: { type: Array, default: () => ['/videos/plugin-demo-bed4984d.webm', '/videos/plugin-demo-78c1967c.mp4'] },
     poster: { type: String, default: '/videos/plugin-demo-poster-aa2ae22a.webp' },
+    // A 960px-wide copy of `poster`. No default: a caller that swaps the
+    // poster but inherits this would show a different video's still on phones.
+    posterSmall: { type: String, default: null },
     width: { type: Number, default: 1920 },
     height: { type: Number, default: 1080 },
     audio: { type: Boolean, default: true },
@@ -86,10 +103,16 @@ defineProps({
 const video = ref(null);
 const enlargeButton = ref(null);
 const playing = ref(false);
+const started = ref(false);
 const large = ref(false);
 const muted = ref(false);
 const startAt = ref(0);
 let resume = false;
+
+function onPlay() {
+    playing.value = true;
+    started.value = true;
+}
 
 function toggle() {
     const el = video.value;
