@@ -261,8 +261,14 @@ export function bridgeParts(conn) {
     return { transform: '', base: base.join(''), edge: edge.join('') };
 }
 
+/** How deep into the tile it lands on the top pass shows, as a share of a cell. */
+const RIM = 0.1;
+
 /**
- * The two tiles a connector belongs to, as clip rectangles for the top pass.
+ * Where a connector comes out over the grid, as clip rectangles for the top
+ * pass. The tile it starts on carries no task, so the head or foot shows
+ * whole there. The tile it lands on does, so there only a thin rim shows: the
+ * shape grips the edge and runs under the tile instead of over its title.
  *
  * One clip per connector, never one covering every end tile: a ladder crossing
  * somebody else's end tile has no business surfacing there.
@@ -272,7 +278,17 @@ export function bridgeParts(conn) {
  * everything it is applied to.
  */
 export function endTiles(from, to, cols) {
-    return [from, to].map((p) => tileRect(p, cols));
+    const start = tileRect(from, cols);
+    const { x, y, size } = tileRect(to, cols);
+    const rim = round(size * RIM);
+
+    return [
+        { x: start.x, y: start.y, width: start.size, height: start.size },
+        { x, y, width: size, height: rim },
+        { x, y: round(y + size - rim), width: size, height: rim },
+        { x, y, width: rim, height: size },
+        { x: round(x + size - rim), y, width: rim, height: size },
+    ];
 }
 
 /** How many points a followed path is sampled into. */

@@ -16,8 +16,8 @@
                     :key="i"
                     :x="r.x"
                     :y="r.y"
-                    :width="r.size"
-                    :height="r.size"
+                    :width="r.width"
+                    :height="r.height"
                 />
             </clipPath>
         </defs>
