@@ -53,6 +53,11 @@ export default defineConfig({
             router: 'inertia',
             colorMode: true,
             ui: uiConfig,
+            // Without it every one of Nuxt UI's components gets its theme
+            // classes generated, and the render-blocking stylesheet was 271 KB.
+            // Detection reads `<u-…>`/`<U…>` in source, so a component only
+            // ever reached by name at runtime has to be listed here instead.
+            experimental: { componentDetection: true },
             // Nuxt UI auto-bundles its own default icon set (lucide) so those
             // render offline with no runtime request. Any OTHER collection —
             // simple-icons:discord for the login button here — falls back to a

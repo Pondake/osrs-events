@@ -54,6 +54,12 @@
         {{-- Cinzel sets every h1, the LCP element on most pages; without the
              preload the browser only finds the file after parsing the CSS. --}}
         <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset('resources/fonts/cinzel/cinzel-latin-wght-normal.woff2') }}" crossorigin>
+        {{-- The header wordmark: font-display block, so it is blank until
+             this arrives. Stays in public/ because tools/videos reads it. --}}
+        <link rel="preload" as="font" type="font/otf" href="/fonts/RuneScape-Bold-12.otf" crossorigin>
+        {{-- app.js awaits the translations before it mounts; without this
+             the browser only starts fetching them once app.js has run. --}}
+        <link rel="modulepreload" href="{{ Vite::asset('lang/en.json') }}">
 
         @routes
         {{-- The slot only renders when SSR did not answer, so a page still has
