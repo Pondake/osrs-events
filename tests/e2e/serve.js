@@ -12,7 +12,7 @@ import { createReadStream, readFileSync, statSync } from 'node:fs';
 import net from 'node:net';
 import { existsSync, mkdirSync, openSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { DB_FILE, GAINS_FILE, PHP, PHP_PORT, PHP_WORKERS, PORT, ROOT, RUN_DIR, STORAGE_DIR, WOM_PORT, phpEnv } from './support/env.js';
+import { DB_FILE, GAINS_FILE, PHP_CONTAINER, PHP_IMAGE, PHP_PORT, PHP_WORKERS, PORT, ROOT, RUN_DIR, STORAGE_DIR, WOM_PORT, phpCommand, phpEnv } from './support/env.js';
 
 if (existsSync(path.join(ROOT, 'public/hot'))) {
     console.error('public/hot exists — a Vite dev server is running, and the app would load assets from it instead of public/build. Stop it, then rerun.');
@@ -34,8 +34,28 @@ for (const dir of ['app/public', 'framework/cache/data', 'framework/sessions', '
 // "database does not exist" check runs first.
 openSync(DB_FILE, 'w');
 
+/** Under lerd: a container on the host's network, removed when this process ends (see support/env.js). */
+if (PHP_CONTAINER) {
+    const removeContainer = () => {
+        try {
+            execFileSync('podman', ['rm', '--force', '--time', '0', PHP_CONTAINER], { stdio: 'ignore' });
+        } catch {
+            // Not there: nothing to remove.
+        }
+    };
+
+    // A run that was killed leaves its container behind, holding the port.
+    removeContainer();
+    execFileSync('podman', ['run', '--detach', '--rm', '--name', PHP_CONTAINER, '--network', 'host', '--volume', `${ROOT}:${ROOT}`, '--entrypoint', 'sleep', PHP_IMAGE, 'infinity'], {
+        stdio: 'ignore',
+    });
+    process.on('exit', removeContainer);
+}
+
 try {
-    execFileSync(PHP, ['artisan', 'migrate:fresh', '--force', '--seed', '--seeder=E2eSeeder'], {
+    const [file, args] = phpCommand(['artisan', 'migrate:fresh', '--force', '--seed', '--seeder=E2eSeeder']);
+
+    execFileSync(file, args, {
         cwd: ROOT,
         env: phpEnv,
         encoding: 'utf8',
@@ -103,20 +123,22 @@ const log = openSync(path.join(RUN_DIR, 'server.log'), 'w');
 const forks = process.platform !== 'win32';
 const ports = forks ? [PHP_PORT] : Array.from({ length: PHP_WORKERS }, (_, i) => PHP_PORT + i);
 
-const servers = ports.map((port) =>
-    spawn(
-        PHP,
+const servers = ports.map((port) => {
+    const workers = forks ? { PHP_CLI_SERVER_WORKERS: String(PHP_WORKERS) } : {};
+    const [file, args] = phpCommand(
         // Laravel reads LARAVEL_STORAGE_PATH from $_ENV only, and a production
         // php.ini (CI's) leaves $_ENV empty. Without this the app writes its
         // cache and sessions to the repo's storage/, where no reset reaches them.
         ['-d', 'variables_order=EGPCS', '-S', `127.0.0.1:${port}`, path.join(ROOT, 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')],
-        {
-            cwd: path.join(ROOT, 'public'),
-            env: forks ? { ...phpEnv, PHP_CLI_SERVER_WORKERS: String(PHP_WORKERS) } : phpEnv,
-            stdio: ['ignore', log, log],
-        },
-    ),
-);
+        { cwd: path.join(ROOT, 'public'), extra: workers },
+    );
+
+    return spawn(file, args, {
+        cwd: path.join(ROOT, 'public'),
+        env: { ...phpEnv, ...workers },
+        stdio: ['ignore', log, log],
+    });
+});
 
 const stop = () => {
     servers.forEach((server) => server.kill());

@@ -230,6 +230,11 @@ not use it).
 - **CI:** `.github/workflows/tests.yml` runs `php artisan test`, `pnpm test`
   and `pnpm e2e`, and keeps `playwright-report` when the browser suite fails.
 - **Needs `public/build`, and no Vite dev server** (`public/hot`) running.
+- **Under lerd** `php` is a shim into lerd's PHP container, which has its own
+  network and none of the caller's environment. `support/env.js` notices and
+  runs PHP in a container of its own (lerd's image, host network, variables by
+  name); `serve.js` starts and removes it. Chromium in WSL also needs
+  `libasound2t64` (`sudo apt install libasound2t64`), or it exits with 127.
 
 ## SSR — read `docs/ssr-gotchas.md` before touching anything render-related
 That list documents real, previously-hit bugs (Nuxt UI's `#imports` barrel crashing SSR
