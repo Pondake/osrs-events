@@ -36,6 +36,9 @@ export default defineConfig({
         port: PORT,
         timeout: 180_000,
         reuseExistingServer: false,
+        // Without it the server is SIGKILLed and cannot clean up: under lerd
+        // its PHP container (see support/env.js) would keep the ports.
+        gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
         stdout: 'ignore',
         stderr: 'pipe',
     },

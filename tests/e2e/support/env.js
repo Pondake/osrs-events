@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +44,50 @@ function findPhp() {
     throw new Error('php was not found on the path — set PHP_BIN to its full path.');
 }
 
-export const PHP = findPhp();
+/**
+ * lerd puts php on the path as a shell script that runs it inside its PHP-FPM
+ * container. That container has a network of its own, so a server started
+ * there is unreachable from here and the Wise Old Man stand-in is unreachable
+ * from there, and it does not receive the caller's environment, so none of
+ * phpEnv below would arrive. Under lerd the suite runs PHP in a container of
+ * its own instead: lerd's image, the host's network, the variables passed by
+ * name. serve.js starts and removes it.
+ */
+function usesLerd() {
+    if (process.platform === 'win32' || process.env.PHP_BIN) return false;
+
+    for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+        const file = path.join(dir, 'php');
+
+        if (!existsSync(file)) continue;
+
+        try {
+            return statSync(file).size < 4096 && /\blerd\b/.test(readFileSync(file, 'utf8'));
+        } catch {
+            return false;
+        }
+    }
+
+    return false;
+}
+
+/** lerd builds one image per PHP version and pins the version in .php-version. */
+function lerdImage() {
+    if (process.env.E2E_PHP_IMAGE) return process.env.E2E_PHP_IMAGE;
+
+    const versionFile = path.join(ROOT, '.php-version');
+    const version = existsSync(versionFile) ? readFileSync(versionFile, 'utf8').trim() : '';
+
+    if (!/^\d+\.\d+$/.test(version)) {
+        throw new Error('php is a lerd shim, but .php-version does not name a version — run `lerd isolate <version>` or set E2E_PHP_IMAGE.');
+    }
+
+    return `localhost/lerd-php${version.replace('.', '')}-fpm:local`;
+}
+
+export const PHP_CONTAINER = usesLerd() ? `osrs-e2e-${PORT}` : null;
+export const PHP_IMAGE = PHP_CONTAINER ? lerdImage() : null;
+export const PHP = PHP_CONTAINER ? null : findPhp();
 
 /**
  * How many requests the app can answer at once. PHP's built-in server is one
@@ -67,8 +110,7 @@ export const PHP_WORKERS = Number(process.env.E2E_PHP_WORKERS ?? (process.platfo
  * never touches the development database, its sessions, or its persona
  * snapshot.
  */
-export const phpEnv = {
-    ...process.env,
+const PHP_ENV = {
     APP_ENV: 'local',
     APP_DEBUG: 'false',
     APP_URL: ORIGIN,
@@ -102,7 +144,25 @@ export const phpEnv = {
     // as it would an outage; loopback (the Wise Old Man stand-in) is exempt.
     HTTPS_PROXY: 'http://127.0.0.1:9',
     NO_PROXY: '127.0.0.1,localhost',
+    // Loaded in lerd's image; off, it costs nothing.
+    XDEBUG_MODE: 'off',
 };
+
+export const phpEnv = { ...process.env, ...PHP_ENV };
+
+/**
+ * The command that runs PHP with these arguments, as [file, args]. Natively
+ * that is PHP itself, started with phpEnv. In the lerd container nothing of
+ * the caller's environment arrives, so the suite's own variables, and any in
+ * `extra`, are named on the command line.
+ */
+export function phpCommand(args, { cwd = ROOT, extra = {} } = {}) {
+    if (!PHP_CONTAINER) return [PHP, args];
+
+    const vars = Object.entries({ ...PHP_ENV, ...extra }).flatMap(([key, value]) => ['-e', `${key}=${value}`]);
+
+    return ['podman', ['exec', '-w', cwd, ...vars, PHP_CONTAINER, 'php', ...args]];
+}
 
 export const AUTH_DIR = path.join(ROOT, `tests/e2e/.auth${RUN_NAME}`);
 export const RESULTS_DIR = path.join(ROOT, `tests/e2e/.results${RUN_NAME}`);
