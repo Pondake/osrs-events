@@ -87,7 +87,7 @@ import { seekVideo } from '@/Support/video';
 
 defineProps({
     captionClass: { type: String, default: '' },
-    sources: { type: Array, default: () => ['/videos/plugin-demo-bed4984d.webm', '/videos/plugin-demo-78c1967c.mp4'] },
+    sources: { type: Array, default: () => ['/videos/plugin-demo-6e5be44d.webm', '/videos/plugin-demo-88fec775.mp4'] },
     poster: { type: String, default: '/videos/plugin-demo-poster-aa2ae22a.webp' },
     // A 960px-wide copy of `poster`. No default: a caller that swaps the
     // poster but inherits this would show a different video's still on phones.

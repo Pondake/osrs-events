@@ -75,8 +75,22 @@ SOUND_FROM=<reddit.mp4> node tools/videos/sound.mjs plugin <plugin.mp4> <plugin.
 The intro gets the site's own finish jingles from `public/sounds/` (times in
 `INTRO`): quest when the claim goes in, triumph on the bingo line, medal when
 Bob takes first place. The 16:9 plugin demo shares its timeline with the 9:16
-cut, so it takes that cut's mixed soundtrack (`plugin/reddit.jsonl`). It needs
-an ffmpeg with libopus (`FFMPEG`); Playwright's has no audio encoders.
+cut, so it takes that cut's mixed soundtrack (`plugin/reddit.jsonl`). Any file
+carrying that soundtrack works as `SOUND_FROM`, including a previously published
+`plugin-demo-*.mp4`; only the video stream of the inputs is kept. It needs an
+ffmpeg with libopus (`FFMPEG`); Playwright's has no audio encoders.
+
+Under both runs a music bed loops for the full length, fading in over 1.5 s and
+out over the last 3 s. It sits `MUSIC_BELOW` (12 dB) under the loudest moment
+of the foreground and ducks lightly (2:1) while the foreground comes within
+8 dB of that. The whole mix is then brought to -14 LUFS; a limiter catches the
+jingle peaks, so on the intro the effective gap after limiting is about 8 dB.
+
+The music is "The Old Tower Inn" by RandomMind, loop version, released under
+CC0 (public domain):
+https://opengameart.org/content/medieval-the-old-tower-inn. Download
+`Loop_The_Old_Tower_Inn.wav` from that page into `tools/videos/`; it is not
+committed.
 
 | Clip | Page | Notes |
 |---|---|---|
