@@ -67,6 +67,9 @@ trait SignalsEventEdits
             // So a host editing the dates in one tab turns the warning on in
             // every other tab watching the race, rather than on their reload.
             $event->standings_stale_since?->toIso8601String(),
+            // Who runs it decides what each viewer may do, so becoming a host
+            // has to reach an open page too.
+            $event->authors()->orderBy('user_id')->pluck('user_id')->implode(','),
         ]));
     }
 }

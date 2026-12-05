@@ -409,6 +409,24 @@ class EventStreamTest extends TestCase
         $this->assertSame(9, $payload['players'][0]['current_position']);
     }
 
+    /** A new host must reach their open page; the stream carries no per-viewer rights, only that they changed. */
+    #[Test]
+    public function every_fingerprint_changes_when_the_hosts_do(): void
+    {
+        foreach (['SNAKES_LADDERS', 'BINGO', 'SKILL_RACE'] as $type) {
+            $event = $this->event($type, ['metric' => $type === 'SKILL_RACE' ? 'mining' : null]);
+            $channel = $this->resolver()->for($event);
+            $before = $channel->fingerprint($event);
+
+            $author = BoardAuthor::create(['event_id' => $event->id, 'user_id' => $this->player()->id, 'is_owner' => false]);
+            $added = $channel->fingerprint($event);
+            $this->assertNotSame($before, $added, $type);
+
+            $author->delete();
+            $this->assertSame($before, $channel->fingerprint($event), $type);
+        }
+    }
+
     // -------------------------------------------------- race fingerprints
 
     #[Test]

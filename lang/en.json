@@ -2869,5 +2869,7 @@
     "board.turn_step_task": "1. Do the task",
     "board.turn_step_roll": "2. Roll the dice",
     "board.turn_roll_after_task": "Mark the task complete first, then roll.",
-    "events.more_actions": "More actions"
+    "events.more_actions": "More actions",
+    "events.no_longer_host": "You are no longer a host of this event.",
+    "events.now_host": "You are now a host of this event."
 }

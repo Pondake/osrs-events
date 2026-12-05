@@ -10,10 +10,16 @@ import { useEventStream } from '@/Composables/useEventStream';
  * The composable asks Inertia for fresh props when the event itself was
  * edited, so the router is the observable end of that.
  */
+const pageProps = { canEdit: false };
+const toastAdd = vi.fn();
+
+vi.mock('@nuxt/ui/composables/useToast', () => ({ useToast: () => ({ add: toastAdd }) }));
+
 vi.mock('@inertiajs/vue3', () => {
     const listeners = {};
 
     return {
+        usePage: () => ({ props: pageProps }),
         router: {
             reload: vi.fn(),
             on: vi.fn((name, handler) => {
@@ -108,6 +114,8 @@ function mountStream({ url = () => '/events/abc/stream' } = {}) {
 
 beforeEach(() => {
     router.reload.mockClear();
+    toastAdd.mockClear();
+    pageProps.canEdit = false;
     FakeEventSource.instances = [];
     vi.stubGlobal('EventSource', FakeEventSource);
     setVisibility('visible');
@@ -376,7 +384,7 @@ describe('event edits', () => {
         FakeEventSource.live[0].emit('bingo', message('abc'));
         FakeEventSource.live[0].emit('bingo', message('def'));
 
-        expect(router.reload).toHaveBeenCalledWith({ preserveScroll: true, preserveState: true });
+        expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ preserveScroll: true, preserveState: true }));
     });
 
     /** The channel pushes every few seconds; only an edit is an edit. */
@@ -388,6 +396,31 @@ describe('event edits', () => {
         FakeEventSource.live[0].emit('bingo', message('abc'));
 
         expect(router.reload).not.toHaveBeenCalled();
+    });
+
+    /** Becoming a host arrives as an event edit; the reload says whether this viewer's own rights moved. */
+    it('says so when the reload makes this viewer a host', async () => {
+        pageProps.canEdit = false;
+        mountStream();
+
+        FakeEventSource.live[0].emit('bingo', message('abc'));
+        FakeEventSource.live[0].emit('bingo', message('def'));
+        router.reload.mock.calls[0][0].onSuccess({ props: { canEdit: true } });
+        await vi.dynamicImportSettled();
+
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ id: 'event-role-changed', color: 'success' }));
+    });
+
+    it('stays quiet when an edit leaves this viewer where they were', async () => {
+        pageProps.canEdit = true;
+        mountStream();
+
+        FakeEventSource.live[0].emit('bingo', message('abc'));
+        FakeEventSource.live[0].emit('bingo', message('def'));
+        router.reload.mock.calls[0][0].onSuccess({ props: { canEdit: true } });
+        await vi.dynamicImportSettled();
+
+        expect(toastAdd).not.toHaveBeenCalled();
     });
 
     /** An older bundle may still be streaming payloads without one. */

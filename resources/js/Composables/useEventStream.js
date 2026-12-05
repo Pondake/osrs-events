@@ -1,4 +1,5 @@
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 /**
@@ -24,6 +25,7 @@ export function useEventStream({ url, event, onMessage }) {
     // where EventSource doesn't exist), and whether it has stopped keeping up.
     const streaming = ref(false);
     const stale = ref(false);
+    const page = usePage();
 
     let source = null;
     let staleTimer = null;
@@ -135,7 +137,36 @@ export function useEventStream({ url, event, onMessage }) {
         if (version === eventVersion) return;
 
         eventVersion = version;
-        router.reload({ preserveScroll: true, preserveState: true });
+
+        const wasHost = page.props.canEdit;
+
+        router.reload({
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: (fresh) => {
+                const isHost = fresh.props.canEdit;
+
+                if (typeof wasHost === 'boolean' && typeof isHost === 'boolean' && wasHost !== isHost) {
+                    announceRoleChange(isHost);
+                }
+            },
+        });
+    }
+
+    // Imported on demand: '@nuxt/ui/composables' cannot load during SSR (see AppRoot.vue).
+    async function announceRoleChange(isHost) {
+        try {
+            const { useToast } = await import('@nuxt/ui/composables/useToast');
+
+            useToast().add({
+                id: 'event-role-changed',
+                title: trans(isHost ? 'events.now_host' : 'events.no_longer_host'),
+                color: isHost ? 'success' : 'neutral',
+                icon: isHost ? 'i-lucide-shield-check' : 'i-lucide-shield-off',
+            });
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     function disconnect() {
