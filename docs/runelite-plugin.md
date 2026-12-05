@@ -397,7 +397,7 @@ player, not to other players.
 { "client_event_id": "uuid", "kind": "item|npc_kill", "name": "Prayer potion(4)",
   "quantity": 1, "rsn": "Iron Sample", "occurred_at": "2026-09-17T12:00:00Z",
   "context": {
-    "source": "npc_kill|loot|collection_log|kill_count",
+    "source": "npc_kill|loot|collection_log|kill_count|pet",
     "npc_id": 415,
     "npc_name": "Abyssal demon",
     "npc_level": 124,
@@ -418,6 +418,10 @@ player, not to other players.
   is what lets the plugin say `Kurask 2 / 5` in game instead of staying
   silent until the fifth kill. Both lists are stored on the report, so a
   retry answers what the first attempt answered.
+  A `collection_log` or `pet` report of an item the same account already
+  had counted toward that target, by another source, within 10 minutes, is
+  the same item and adds nothing: the log line only fires for a first copy,
+  and the pet line has no kill count to collide on.
 - `200` with `duplicate: true` and the original `claims` when
   `(account, client_event_id)` was seen before. Retrying is always safe.
 - `422` when `rsn` is none of the account's OSRS characters (space, `_` and `-`

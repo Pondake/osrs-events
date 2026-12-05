@@ -413,6 +413,55 @@ class RunelitePluginApiTest extends TestCase
     }
 
     /**
+     * A new collection log item arrives twice: as the drop, with a kill
+     * count, and as the log line, without one. Either order is one item.
+     */
+    #[Test]
+    #[DataProvider('echoOrders')]
+    public function a_collection_log_line_does_not_count_the_drop_twice(array $first, array $second): void
+    {
+        $card = $this->card([0 => $this->task('Beef')], ['requires_approval' => false]);
+        $card->squares()->where('position', 0)->update(['required_count' => 2]);
+
+        foreach ([$first, $second] as $context) {
+            $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Beef', ['context' => $context]))
+                ->assertCreated()->assertJsonPath('claims', []);
+        }
+
+        $this->assertSame(1, TargetProgress::count());
+        $this->assertSame(0, BingoCompletion::count());
+    }
+
+    public static function echoOrders(): array
+    {
+        $drop = ['source' => 'npc_kill', 'kill_count' => 12];
+        $log = ['source' => 'collection_log'];
+        $pet = ['source' => 'pet'];
+
+        return [
+            'drop, then log' => [$drop, $log],
+            'log, then drop' => [$log, $drop],
+            'pet, then log' => [$pet, $log],
+            'log, then pet' => [$log, $pet],
+        ];
+    }
+
+    /** Two pets in a team are two teammates each getting their own: two pet reports are two pets. */
+    #[Test]
+    public function two_pet_reports_count_as_two_pets(): void
+    {
+        $card = $this->card([0 => $this->task('Beef')], ['requires_approval' => false]);
+        $card->squares()->where('position', 0)->update(['required_count' => 2]);
+
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Beef', ['context' => ['source' => 'pet']]))
+            ->assertCreated();
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Beef', ['context' => ['source' => 'pet']]))
+            ->assertCreated()->assertJsonPath('claims.0.status', 'APPROVED');
+
+        $this->assertSame(2, TargetProgress::count());
+    }
+
+    /**
      * The two modes stack. "Three drops of at least twenty each": a smaller
      * drop is not a qualifying report, so it does not move the count either.
      */
