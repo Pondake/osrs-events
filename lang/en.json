@@ -187,6 +187,7 @@
     "admin.editor_removed": "Editor removed",
     "admin.editors": "Editors",
     "admin.editors_desc": "Users who can edit this event. You are always included as an editor.",
+    "admin.editors_owner_only": "Only the event owner can change who edits this event.",
     "admin.event_deleted_badge": "Deleted",
     "admin.event_restore": "Restore",
     "admin.event_restored": "Event restored.",

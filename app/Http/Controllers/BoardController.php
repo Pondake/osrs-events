@@ -1156,6 +1156,20 @@ class BoardController extends Controller
             }
         }
 
+        // The form always sends the editor list, so a co-host saving other
+        // settings resubmits it unchanged; only an actual change is refused.
+        if (array_key_exists('author_ids', $data) && ! $asAdmin && ! $request->user()->isEventOwner($event)) {
+            $ownerIds = $event->authors()->where('is_owner', true)->pluck('user_id');
+            $current = $event->authors()->where('is_owner', false)->pluck('user_id')->sort()->values();
+            $submitted = collect($data['author_ids'])->diff($ownerIds)->unique()->sort()->values();
+
+            if ($current->all() !== $submitted->all()) {
+                throw ValidationException::withMessages(['author_ids' => trans('admin.editors_owner_only')]);
+            }
+
+            unset($data['author_ids']);
+        }
+
         DB::transaction(function () use ($data, $event) {
             if (array_key_exists('author_ids', $data)) {
                 $ownerIds = $event->authors()->where('is_owner', true)->pluck('user_id');

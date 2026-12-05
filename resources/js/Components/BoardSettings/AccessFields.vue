@@ -88,9 +88,10 @@
             <u-switch v-model="form.is_listed" :label="$t('admin.board_listed')" />
         </u-form-field>
 
-        <u-form-field :label="$t('admin.editors')" :description="$t('admin.editors_desc')">
+        <u-form-field :label="$t('admin.editors')" :description="canManageEditors ? $t('admin.editors_desc') : $t('admin.editors_owner_only')">
             <div class="space-y-2">
                 <u-input
+                    v-if="canManageEditors"
                     :model-value="authorSearch"
                     icon="i-lucide-search"
                     :placeholder="$t('common.search')"
@@ -98,7 +99,7 @@
                     @update:model-value="(v) => emit('update:authorSearch', v)"
                 />
 
-                <div v-if="authorResults.length" class="rounded-md ring ring-default divide-y divide-default">
+                <div v-if="canManageEditors && authorResults.length" class="rounded-md ring ring-default divide-y divide-default">
                     <button
                         v-for="candidate in authorResults"
                         :key="candidate.id"
@@ -115,7 +116,7 @@
                     <u-badge v-for="author in authors" :key="author.id" color="primary" variant="subtle" class="flex items-center gap-1">
                         {{ author.nickname ?? author.discord_username }}
                         <span v-if="author.id === currentUserId" class="opacity-70">({{ $t('admin.you_suffix') }})</span>
-                        <button v-if="!author.is_owner" type="button" class="ml-1 hover:text-error" @click="emit('remove-author', author.id)">
+                        <button v-if="canManageEditors && !author.is_owner" type="button" class="ml-1 hover:text-error" @click="emit('remove-author', author.id)">
                             <u-icon name="i-lucide-x" class="size-3" />
                         </button>
                     </u-badge>
@@ -138,6 +139,7 @@ const props = defineProps({
     authors: { type: Array, default: () => [] },
     authorSearch: { type: String, default: '' },
     authorResults: { type: Array, default: () => [] },
+    canManageEditors: { type: Boolean, default: true },
     currentUserId: { type: String, default: null },
 });
 

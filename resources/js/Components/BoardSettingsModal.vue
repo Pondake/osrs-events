@@ -71,6 +71,7 @@
                         :author-search="authorSearch"
                         :author-results="authorResults"
                         :current-user-id="currentUser?.id"
+                        :can-manage-editors="canManageEditors"
                         @update:author-search="onAuthorSearch"
                         @add-author="addAuthor"
                         @remove-author="removeAuthor"
@@ -587,6 +588,11 @@ const loadingGuilds = ref(false);
 // Whether the account has Discord at all decides which of the two empty
 // states applies — "link it" and "relink it" are different problems.
 const hasDiscord = computed(() => !!currentUser.value?.discordUsername);
+
+// Only the owner changes who edits; the admin section is the other way in.
+const canManageEditors = computed(() => !props.board
+    || props.basePath !== '/events'
+    || props.board.authors.some((a) => a.is_owner && a.user_id === currentUser.value?.id));
 
 async function loadGuilds() {
     if (guilds.value.length || loadingGuilds.value) return;
