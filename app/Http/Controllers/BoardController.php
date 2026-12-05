@@ -36,6 +36,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -75,6 +77,8 @@ class BoardController extends Controller
             ->orderByDesc('start_date')
             ->get()
             ->map(fn (Event $event) => EventCard::for($event));
+
+        $this->shareEventListJsonLd();
 
         // Three separate rows rather than one "yours" bucket: what you run,
         // what you play, and what anyone can join are different questions,
@@ -134,12 +138,45 @@ class BoardController extends Controller
             ->get()
             ->map(fn (Event $event) => EventCard::for($event));
 
+        $this->shareEventListJsonLd();
+
         return Inertia::render('Boards/Index', [
             'boards' => $events,
             'mine' => [],
             'mineTotal' => 0,
             'showAll' => true,
         ]);
+    }
+
+    /** JSON-LD goes through Blade, not <Head>: see docs/ssr-gotchas.md #2. */
+    private function shareEventListJsonLd(): void
+    {
+        $events = Event::where('is_listed', true)
+            ->orderByDesc('start_date')
+            ->get(['id', 'title', 'description', 'start_date', 'end_date', 'paused_at']);
+
+        View::share('jsonLd', [json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'ItemList',
+            'name' => 'OSRS clan events',
+            'numberOfItems' => $events->count(),
+            'itemListElement' => $events->values()->map(fn (Event $event, int $i) => [
+                '@type' => 'ListItem',
+                'position' => $i + 1,
+                'url' => url("/events/{$event->id}"),
+                'item' => array_filter([
+                    '@type' => 'Event',
+                    'name' => $event->title,
+                    'url' => url("/events/{$event->id}"),
+                    'description' => $event->description ? Str::limit(strip_tags($event->description), 300) : null,
+                    'startDate' => $event->start_date?->toIso8601String(),
+                    'endDate' => $event->end_date?->toIso8601String(),
+                    'eventAttendanceMode' => 'https://schema.org/OnlineEventAttendanceMode',
+                    'eventStatus' => 'https://schema.org/EventScheduled',
+                    'location' => ['@type' => 'VirtualLocation', 'url' => url("/events/{$event->id}")],
+                ]),
+            ])->all(),
+        ])]);
     }
 
     /**
