@@ -10,6 +10,9 @@ use App\Models\Team;
 use App\Models\User;
 use App\Services\BoardAccessService;
 use App\Services\BoardLeaderboardService;
+use App\Services\EventParticipationService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -74,6 +77,19 @@ class ParticipantController extends Controller
             // in it follow `named`, so the page has one rule, not two.
             'leaderboard' => $leaderboard->for($event, $named),
         ]);
+    }
+
+    public function destroy(Request $request, Event $event, User $user, EventParticipationService $participation): RedirectResponse
+    {
+        abort_unless($request->user()->canEditEvent($event), 403);
+
+        try {
+            $participation->remove($user, $event);
+        } catch (ValidationException $e) {
+            return back()->with('board-save-error', collect($e->errors())->flatten()->first());
+        }
+
+        return back()->with('board-save', trans('participants.removed', ['name' => $user->displayName()]));
     }
 
     /**

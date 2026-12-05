@@ -103,6 +103,7 @@ class AuditLog extends Model
         'team.member_role_changed',
         'board.team_added',
         'board.team_removed',
+        'board.participant_removed',
         // A host letting the site fill the rest of their board. Logged to
         // see whether it gets used, and how much of it is edited afterwards.
         'board.auto_filled',

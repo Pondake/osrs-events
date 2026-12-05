@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\BingoCompletion;
+use App\Models\BoardAccess;
 use App\Models\BoardTeam;
 use App\Models\Event;
 use App\Models\EventParticipant;
@@ -200,6 +202,44 @@ class EventParticipationService
             // has already established there is nothing on it. A board still
             // at square one holds no history worth keeping.
             $this->playerBoards->find($event, $user)?->delete();
+        });
+    }
+
+    /**
+     * A host taking somebody out of the event, progress and all.
+     *
+     * Unlike leave() this does throw progress away: that is the point of it,
+     * and the host confirms it first. The access row goes too, so an
+     * invite-only event needs a fresh invite to get back in.
+     *
+     * @throws ValidationException when the person is a host
+     */
+    public function remove(User $participant, Event $event): void
+    {
+        if ($event->authors()->where('user_id', $participant->id)->exists()) {
+            throw ValidationException::withMessages(['participation' => trans('participants.remove_host_refused')]);
+        }
+
+        DB::transaction(function () use ($participant, $event) {
+            EventParticipant::where(['event_id' => $event->id, 'user_id' => $participant->id])->delete();
+            BoardAccess::where(['event_id' => $event->id, 'user_id' => $participant->id])->delete();
+
+            if ($event->needsMetric()) {
+                $this->standings->leave($event, $participant);
+            }
+
+            // On a TEAM event the board is the team's, not theirs.
+            if ($event->mode !== 'TEAM') {
+                $this->playerBoards->find($event, $participant)?->delete();
+            }
+
+            if ($event->bingoCard !== null) {
+                BingoCompletion::where('user_id', $participant->id)
+                    ->whereIn('bingo_square_id', $event->bingoCard->squares()->select('id'))
+                    ->delete();
+            }
+
+            AuditLog::record('board.participant_removed', $event, ['user' => $participant->displayName()]);
         });
     }
 

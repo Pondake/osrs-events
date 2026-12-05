@@ -277,6 +277,9 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::delete('/events/{event}/join', [EventParticipationController::class, 'destroy'])
         ->middleware('throttle:10,1')
         ->name('events.leave-event');
+    Route::delete('/events/{event}/participants/{user}', [ParticipantController::class, 'destroy'])
+        ->middleware('throttle:30,1')
+        ->name('events.participants.remove');
 
     // Bingo. Toggling is a player action gated on access; editing a square
     // or the card is an author action — the same split TileController makes.

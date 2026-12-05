@@ -139,6 +139,17 @@
                                     <span v-if="person.osrsUsername" class="block text-xs text-muted truncate">{{ person.osrsUsername }}</span>
                                 </span>
                                 <u-badge v-if="person.isHost" :label="$t('participants.host')" color="warning" variant="subtle" size="sm" />
+                                <u-button
+                                    v-else-if="canEdit"
+                                    size="xs"
+                                    color="error"
+                                    variant="ghost"
+                                    icon="i-lucide-user-minus"
+                                    class="max-sm:min-h-11"
+                                    :label="$t('participants.remove')"
+                                    :aria-label="$t('participants.remove_aria', { name: person.name })"
+                                    @click="removing = person"
+                                />
                             </li>
                         </ul>
 
@@ -165,13 +176,32 @@
             </u-container>
         </u-page>
     </u-main>
+
+    <client-only>
+        <u-modal
+            :open="removing !== null"
+            :title="$t('participants.remove_title', { name: removing?.name ?? '' })"
+            @update:open="(open) => { if (!open) removing = null; }"
+        >
+            <template #body>
+                <p class="text-sm">{{ $t('participants.remove_confirm', { name: removing?.name ?? '' }) }}</p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2 w-full">
+                    <u-button color="neutral" variant="ghost" :label="$t('common.cancel')" @click="removing = null" />
+                    <u-button color="error" icon="i-lucide-user-minus" :loading="removeBusy" :label="$t('participants.remove')" @click="remove" />
+                </div>
+            </template>
+        </u-modal>
+    </client-only>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import BoardLeaderboard from '@/Components/BoardLeaderboard.vue';
+import ClientOnly from '@/Components/ClientOnly.vue';
 import TeamAvatar from '@/Components/TeamAvatar.vue';
 
 const props = defineProps({
@@ -196,6 +226,23 @@ const columns = computed(() => {
 });
 
 const expanded = ref(null);
+
+const removing = ref(null);
+const removeBusy = ref(false);
+
+function remove() {
+    if (!removing.value || removeBusy.value) {
+        return;
+    }
+
+    removeBusy.value = true;
+    router.delete(`/events/${props.event.id}/participants/${removing.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => { removing.value = null; },
+        onError: (error) => console.error(error),
+        onFinish: () => { removeBusy.value = false; },
+    });
+}
 
 const breadcrumbs = computed(() => [
     { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
