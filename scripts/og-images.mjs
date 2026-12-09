@@ -30,12 +30,18 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 const MIN_CONTRAST = 4.5;
 
-// Board geometry, taken from the image this replaced so the board keeps its
-// place: 5x5 tiles of 60px on a 68px step, top-left at (792, 150).
-const ART_X = 792;
-const ART_Y = 150;
+// Instagram, WhatsApp and some Discord clients crop a link preview to the
+// middle, as narrow as a square. Everything that says what this is stays in
+// that square; the strip along the bottom stays in a 5:4 crop; the artwork
+// lives in the two bands outside it, where losing it costs nothing.
+const SAFE_SQUARE = [(WIDTH - HEIGHT) / 2 + 16, (WIDTH + HEIGHT) / 2 - 16];
+const SAFE_FOOTER = [(WIDTH - HEIGHT * 1.25) / 2 + 12, (WIDTH + HEIGHT * 1.25) / 2 - 12];
+
 const STEP = 68;
 const TILE = 60;
+const BAND_TOP = 26;
+const BAND_ROWS = 8;
+const BANDS = { left: 32, right: WIDTH - 32 - (STEP + TILE) };
 
 const C = {
     bg: '#1c1919',
@@ -96,99 +102,93 @@ const VARIANTS = [
     },
 ];
 
-function tileRect(row, col, fill, edge, edgeWidth = 1) {
-    const x = ART_X + col * STEP;
-    const y = ART_Y + row * STEP;
+function tileRect(band, row, col, fill, edge, edgeWidth = 1) {
+    const x = BANDS[band] + col * STEP;
+    const y = BAND_TOP + row * STEP;
     const inset = edgeWidth / 2;
     return `<rect x="${x + inset}" y="${y + inset}" width="${TILE - edgeWidth}" height="${TILE - edgeWidth}" rx="6" fill="${fill}" stroke="${edge}" stroke-width="${edgeWidth}"/>`;
 }
 
-function checker(row, col) {
-    return (row + col) % 2 ? C.tileAlt : C.tile;
-}
+const centre = (band, row, col) => [BANDS[band] + col * STEP + TILE / 2, BAND_TOP + row * STEP + TILE / 2];
 
-function tiles(special) {
+/** Both bands, two tiles wide; `special(band, row, col)` picks the coloured ones. */
+function bands(special, extra = '') {
     let out = '';
-    for (let row = 0; row < 5; row++) {
-        for (let col = 0; col < 5; col++) {
-            const s = special(row, col);
-            out += s ? tileRect(row, col, s.fill, s.edge, 2) : tileRect(row, col, checker(row, col), C.tileEdge);
+    for (const band of Object.keys(BANDS)) {
+        for (let row = 0; row < BAND_ROWS; row++) {
+            for (let col = 0; col < 2; col++) {
+                const s = special(band, row, col);
+                out += s
+                    ? tileRect(band, row, col, s.fill, s.edge, 2)
+                    : tileRect(band, row, col, (row + col) % 2 ? C.tileAlt : C.tile, C.tileEdge);
+            }
         }
     }
-    return out;
+    return `<svg class="art" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">${out}${extra}</svg>`;
 }
 
 function snakesBoard() {
-    const special = (row, col) => {
-        if (row === 0 && col === 3) return { fill: C.redFill, edge: C.red };
-        if (row === 0 && col === 4) return { fill: C.goldFill, edge: C.gold };
-        if (row === 4 && col === 1) return { fill: C.greenFill, edge: C.green };
+    const special = (band, row, col) => {
+        if (band === 'left' && row === 6 && col === 1) return { fill: C.greenFill, edge: C.green };
+        if (band === 'right' && row === 1 && col === 0) return { fill: C.redFill, edge: C.red };
+        if (band === 'right' && row === 0 && col === 1) return { fill: C.goldFill, edge: C.gold };
         return null;
     };
-    return `<svg class="art" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">
-        ${tiles(special)}
-        <path d="M888 420 V292" stroke="#21ab53" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path d="M878 298 L888 286 L898 298" stroke="#21ab53" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M1024 210 C1024 262 962 276 958 340" stroke="#cf3d3d" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path d="M950 330 L958 343 L967 331" stroke="#cf3d3d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`;
+    const [lx, ly] = centre('left', 6, 1);
+    const [, topY] = centre('left', 2, 1);
+    const [rx, ry] = centre('right', 1, 0);
+    const [sx, sy] = centre('right', 4, 1);
+    return bands(special, `
+        <path d="M${lx} ${ly - 34} V${topY}" stroke="#21ab53" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M${lx - 10} ${topY + 12} L${lx} ${topY} L${lx + 10} ${topY + 12}" stroke="#21ab53" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M${rx} ${ry + 34} C${rx} ${ry + 100} ${sx} ${sy - 90} ${sx} ${sy - 4}" stroke="#cf3d3d" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M${sx - 9} ${sy - 14} L${sx} ${sy - 1} L${sx + 9} ${sy - 13}" stroke="#cf3d3d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    `);
 }
 
 function bingoCard() {
-    const claimed = new Set(['0,1', '1,3', '3,0', '3,4', '4,2']);
-    const lineRow = 2;
-    const special = (row, col) => {
+    const lineRow = 3;
+    const claimed = new Set(['left,0,1', 'left,1,0', 'left,5,1', 'left,7,0', 'right,0,0', 'right,2,1', 'right,5,0', 'right,6,1']);
+    const special = (band, row, col) => {
         if (row === lineRow) return { fill: C.goldFill, edge: C.gold };
-        if (claimed.has(`${row},${col}`)) return { fill: C.greenFill, edge: C.green };
+        if (claimed.has(`${band},${row},${col}`)) return { fill: C.greenFill, edge: C.green };
         return null;
     };
-    const check = (row, col, color) => {
-        const x = ART_X + col * STEP + TILE / 2;
-        const y = ART_Y + row * STEP + TILE / 2;
-        return `<path d="M${x - 12} ${y} L${x - 3} ${y + 9} L${x + 13} ${y - 9}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    };
+    const check = ([x, y], color) =>
+        `<path d="M${x - 12} ${y} L${x - 3} ${y + 9} L${x + 13} ${y - 9}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     let marks = '';
-    for (let col = 0; col < 5; col++) marks += check(lineRow, col, C.gold);
+    for (const band of Object.keys(BANDS)) for (let col = 0; col < 2; col++) marks += check(centre(band, lineRow, col), C.gold);
     for (const key of claimed) {
-        const [row, col] = key.split(',').map(Number);
-        marks += check(row, col, C.green);
+        const [band, row, col] = key.split(',');
+        marks += check(centre(band, Number(row), Number(col)), C.green);
     }
-    return `<svg class="art" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">${tiles(special)}${marks}</svg>`;
+    return bands(special, marks);
 }
 
 /**
- * A standings list: one icon for what is being raced on, four ranked bars.
- * No names — a preview has no room to make them legible, and a made-up name
- * can turn out to be somebody's character.
+ * What is raced on, large, on the left; four ranked bars standing up on the
+ * right. No names — a preview has no room to make them legible, and a
+ * made-up name can turn out to be somebody's character.
  */
 function raceBoard(icon) {
-    const fills = [
-        [1, C.gold],
-        [0.78, C.ember],
-        [0.56, C.green],
-        [0.38, C.red],
-    ];
-    const barX = STEP;
-    const barWidth = 5 * STEP - 8 - barX;
-    const rows = fills
-        .map(
-            ([share, color], i) => `
-        <div class="race-row" style="top:${(i + 1) * STEP}px">
-            <div class="race-rank" data-text>${i + 1}</div>
-            <div class="race-track" style="left:${barX}px;width:${barWidth}px">
-                <div style="width:${Math.round(share * 100)}%;background:${color}"></div>
-            </div>
-        </div>`,
-        )
+    const fills = [C.gold, C.ember, C.green, C.red];
+    const shares = [1, 0.78, 0.56, 0.38];
+    const [ix, iy] = [BANDS.left + (STEP + TILE) / 2, BAND_TOP + 3.5 * STEP + TILE / 2];
+    const floor = BAND_TOP + BAND_ROWS * STEP - 8;
+    const maxHeight = floor - BAND_TOP;
+    const barWidth = (STEP + TILE - 3 * 8) / 4;
+    const bars = shares
+        .map((share, i) => {
+            const h = Math.round(maxHeight * share);
+            return `<rect x="${BANDS.right + i * (barWidth + 8)}" y="${floor - h}" width="${barWidth}" height="${h}" rx="6" fill="${fills[i]}" opacity=".85"/>`;
+        })
         .join('');
-    return `<div class="race" style="left:${ART_X}px;top:${ART_Y}px">
-        <img class="race-icon" src="${icon.src}" width="${icon.width * 3}" height="${icon.height * 3}" alt="">
-        ${rows}
-    </div>`;
-}
-
-async function dataUri(path, type) {
-    return `data:${type};base64,${(await readFile(join(root, path))).toString('base64')}`;
+    return `<svg class="art" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">
+        <rect x="${BANDS.left}" y="${BAND_TOP}" width="${STEP + TILE}" height="${maxHeight}" rx="8" fill="${C.tile}" stroke="${C.tileEdge}"/>
+        <image href="${icon.src}" x="${ix - icon.width * 2}" y="${iy - icon.height * 2}" width="${icon.width * 4}" height="${icon.height * 4}" style="image-rendering:pixelated"/>
+        <rect x="${BANDS.right}" y="${BAND_TOP}" width="${STEP + TILE}" height="${maxHeight}" rx="8" fill="${C.tile}" stroke="${C.tileEdge}"/>
+        ${bars}
+    </svg>`;
 }
 
 async function pngIcon(path) {
@@ -215,7 +215,6 @@ function page(variant, assets) {
     return `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Instrument+Sans:wght@500;600&display=block">
 <style>
-@font-face { font-family: 'RuneScape Bold 12'; src: url('${assets.runescapeFont}') format('opentype'); font-weight: 700; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; }
 body {
@@ -228,52 +227,40 @@ body {
 }
 .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: ${C.gold}; }
 .art { position: absolute; left: 0; top: 0; }
-.left {
-    position: absolute; left: 88px; top: 0; bottom: 110px; width: 690px;
-    display: flex; flex-direction: column; justify-content: center;
+.centre {
+    position: absolute; left: ${SAFE_SQUARE[0]}px; width: ${SAFE_SQUARE[1] - SAFE_SQUARE[0]}px; top: 0; bottom: 96px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
 }
-.brand { display: flex; align-items: center; gap: 20px; }
-.logo { width: 80px; height: 80px; flex: none; shape-rendering: crispEdges; }
-.subtitle-row { display: flex; align-items: center; gap: 20px; margin-top: 22px; }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.logo { width: 72px; height: 72px; flex: none; shape-rendering: crispEdges; }
+.subtitle-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 20px; }
 .badge {
     font-weight: 600; font-size: 32px; line-height: 1;
-    padding: 12px 22px; border-radius: 999px;
+    padding: 10px 18px; border-radius: 999px;
     background: ${C.gold}; color: ${C.bg};
 }
 h1 {
-    font-family: 'Cinzel', serif; font-weight: 700; font-size: 84px; line-height: 1; white-space: nowrap;
+    font-family: 'Cinzel', serif; font-weight: 700; font-size: 80px; line-height: 1; white-space: nowrap;
     color: ${C.gold}; letter-spacing: -0.5px;
 }
-.subtitle { font-weight: 600; font-size: 42px; line-height: 1.15; }
+.subtitle { font-weight: 600; font-size: 40px; line-height: 1.15; }
 .features {
-    position: absolute; left: 88px; right: 88px; bottom: 44px;
-    display: flex; align-items: center; gap: 18px;
-    font-weight: 600; font-size: 32px; line-height: 1; color: ${C.parchment};
+    position: absolute; left: 0; right: 0; bottom: 40px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-weight: 600; font-size: 28px; line-height: 1; color: ${C.parchment};
 }
 .features .promise { color: ${C.gold}; }
 .features .dot { color: ${C.gold}; opacity: .6; }
-.detail { font-weight: 500; font-size: 32px; line-height: 1.3; margin-top: 16px; max-width: 640px; }
-.chips { list-style: none; display: grid; grid-template-columns: max-content max-content; gap: 12px; margin-top: 26px; }
+.detail { font-weight: 500; font-size: 30px; line-height: 1.3; margin-top: 14px; }
+.chips { list-style: none; display: grid; grid-template-columns: max-content max-content; gap: 12px; margin-top: 24px; }
 .chips li {
-    font-weight: 500; font-size: 30px; line-height: 1;
-    padding: 12px 18px; border-radius: 10px;
+    font-weight: 500; font-size: 28px; line-height: 1;
+    padding: 11px 16px; border-radius: 10px;
     background: rgba(0,0,0,.25); border: 2px solid rgba(217,180,94,.45);
 }
-.race { position: absolute; width: ${5 * STEP - 8}px; height: ${5 * STEP - 8}px; }
-.race-icon { position: absolute; left: ${(TILE - 1) / 2}px; top: ${TILE / 2}px; transform: translate(-50%, -50%); image-rendering: pixelated; }
-.race-row { position: absolute; left: 0; right: 0; height: ${TILE}px; }
-.race-rank {
-    position: absolute; left: 0; top: 0; width: ${TILE}px; height: ${TILE}px;
-    display: flex; align-items: center; justify-content: center;
-    background: ${C.tile}; border: 1px solid ${C.tileEdge}; border-radius: 6px;
-    font-family: 'RuneScape Bold 12'; font-size: 36px; color: ${C.parchment};
-    -webkit-font-smoothing: none;
-}
-.race-track { position: absolute; top: 12px; height: 36px; border-radius: 6px; background: ${C.tile}; border: 1px solid ${C.tileEdge}; overflow: hidden; }
-.race-track > div { height: 100%; opacity: .85; }
 body.measure [data-text] { visibility: hidden; }
 </style></head><body>
-<main class="left">
+<main class="centre">
     <div class="brand">${assets.logo}<h1 data-text>OSRS Events</h1></div>
     <div class="subtitle-row"><p class="subtitle" data-text>${escape(variant.subtitle)}</p>${badge}</div>
     ${detail}${chips}
@@ -286,7 +273,7 @@ ${variant.art(assets)}
 
 async function assertFonts(tab) {
     const missing = await tab.evaluate(async () => {
-        const wanted = ['700 84px Cinzel', '600 42px "Instrument Sans"', '500 30px "Instrument Sans"', '700 36px "RuneScape Bold 12"'];
+        const wanted = ['700 80px Cinzel', '600 40px "Instrument Sans"', '500 28px "Instrument Sans"'];
         const out = [];
         for (const font of wanted) {
             const faces = await document.fonts.load(font);
@@ -343,8 +330,8 @@ async function measure(tab, backgroundPng) {
             const box = el.getBoundingClientRect();
             return {
                 text: el.textContent.trim(),
-                inArt: !!el.closest('.race'),
                 inFooter: !!el.closest('.features'),
+                left: Math.min(...rects.map((r) => r.left)),
                 right: Math.max(...rects.map((r) => r.right)),
                 fontSize: parseFloat(getComputedStyle(el).fontSize),
                 contrast: Math.min(ratio(fg, lo), ratio(fg, hi)),
@@ -361,7 +348,6 @@ const logoSvg = (await readFile(join(root, 'resources/images/logo/osrs-events-lo
     .replace(/<svg[^>]*>/, '<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">');
 const assets = {
     logo: logoSvg,
-    runescapeFont: await dataUri('public/fonts/RuneScape-Bold-12.otf', 'font/otf'),
     skillIcon: await pngIcon('public/images/osrs/skills/woodcutting.png'),
     bossIcon: await pngIcon('public/images/osrs/bosses/vorkath.png'),
 };
@@ -392,8 +378,8 @@ try {
         for (const r of results) {
             if (r.contrast < MIN_CONTRAST) problems.push(`"${r.text}" contrast ${r.contrast.toFixed(2)}:1`);
             if (r.fontSize < 28) problems.push(`"${r.text}" is ${r.fontSize}px, under 28px`);
-            if (r.inFooter && r.right > WIDTH - 88) problems.push(`"${r.text}" runs off the right edge`);
-            if (!r.inArt && !r.inFooter && r.right > ART_X - 24) problems.push(`"${r.text}" runs into the artwork (right edge ${Math.round(r.right)}px)`);
+            const [from, to] = r.inFooter ? SAFE_FOOTER : SAFE_SQUARE;
+            if (r.left < from || r.right > to) problems.push(`"${r.text}" leaves the area a cropped preview keeps (${Math.round(r.left)}–${Math.round(r.right)}px, allowed ${Math.round(from)}–${Math.round(to)}px)`);
             if (!r.inFooter && r.bottom > footerTop - 20) problems.push(`"${r.text}" runs into the bottom strip`);
             if (r.bottom > HEIGHT - 30) problems.push(`"${r.text}" runs off the bottom`);
         }
