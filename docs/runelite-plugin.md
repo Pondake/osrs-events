@@ -394,10 +394,10 @@ player, not to other players.
 ### `POST /completions`
 
 ```json
-{ "client_event_id": "uuid", "kind": "item|npc_kill", "name": "Prayer potion(4)",
+{ "client_event_id": "uuid", "kind": "item|npc_kill|player_kill", "name": "Prayer potion(4)",
   "quantity": 1, "rsn": "Iron Sample", "occurred_at": "2026-09-17T12:00:00Z",
   "context": {
-    "source": "npc_kill|loot|collection_log|kill_count|pet",
+    "source": "npc_kill|loot|collection_log|kill_count|pet|player_kill",
     "npc_id": 415,
     "npc_name": "Abyssal demon",
     "npc_level": 124,

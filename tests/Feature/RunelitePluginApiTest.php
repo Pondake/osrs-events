@@ -412,6 +412,21 @@ class RunelitePluginApiTest extends TestCase
         $this->assertSame(3, TargetProgress::count());
     }
 
+    /** The plugin sends a kill without the victim's name; each one counts once. */
+    #[Test]
+    public function player_kills_count_toward_a_player_killing_square(): void
+    {
+        $card = $this->card([0 => $this->task('Player killing')], ['requires_approval' => false]);
+        $card->squares()->where('position', 0)->update(['required_count' => 2]);
+        $kill = fn () => $this->completion('Player killing', ['kind' => 'player_kill', 'context' => ['source' => 'player_kill']]);
+
+        $this->api()->postJson('/api/plugin/v1/completions', $kill())->assertCreated();
+        $this->assertSame(0, BingoCompletion::count());
+
+        $this->api()->postJson('/api/plugin/v1/completions', $kill())->assertCreated();
+        $this->assertSame(1, BingoCompletion::count());
+    }
+
     /**
      * A new collection log item arrives twice: as the drop, with a kill
      * count, and as the log line, without one. Either order is one item.
