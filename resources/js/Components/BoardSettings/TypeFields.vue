@@ -1,0 +1,123 @@
+<template>
+    <div class="space-y-3 py-2">
+        <p class="text-sm text-muted">{{ $t('events.type_desc') }}</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] gap-4 items-start">
+            <div class="flex flex-col gap-2" @mouseleave="hovered = null">
+                <button
+                    v-for="option in options"
+                    :key="option.value"
+                    type="button"
+                    class="flex items-start gap-3 p-3 rounded-lg ring text-left transition-colors"
+                    :class="cardClass(option)"
+                    :disabled="option.disabled"
+                    @click="form.type = option.value"
+                    @mouseenter="hovered = option.value"
+                    @focus="hovered = option.value"
+                    @blur="hovered = null"
+                >
+                    <u-icon :name="option.icon" class="size-5 shrink-0 mt-0.5" :class="form.type === option.value ? 'text-primary' : 'text-muted'" />
+                    <span class="min-w-0">
+                        <span class="flex items-center gap-2 flex-wrap">
+                            <span class="font-medium text-sm">{{ option.label }}</span>
+                            <u-badge v-if="option.disabled" :label="$t('events.type_unavailable')" color="neutral" variant="subtle" size="sm" />
+                        </span>
+                        <span class="block text-xs text-muted mt-0.5">{{ option.description }}</span>
+                    </span>
+                </button>
+            </div>
+
+            <figure v-if="preview" class="w-full max-w-xs mx-auto sm:max-w-none sm:sticky sm:top-0">
+                <!-- Muted, looping and only a few seconds long, so it plays
+                     on its own; someone who asked for reduced motion gets the
+                     still frame. One fixed box for all four clips: a preview
+                     that changed height on hover moved the option under the
+                     pointer. -->
+                <video
+                    :key="preview.video"
+                    :poster="preview.poster"
+                    :width="preview.width"
+                    :height="preview.height"
+                    :aria-label="$t('events.type_preview_alt', { type: previewLabel })"
+                    :autoplay="!reducedMotion"
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                    class="w-full aspect-[4/5] object-contain rounded-lg ring ring-default bg-elevated"
+                >
+                    <source :src="preview.video" type="video/webm" />
+                    <source :src="preview.fallback" type="video/mp4" />
+                </video>
+                <figcaption class="mt-1.5 text-xs text-muted text-center">{{ $t('events.type_preview_caption', { type: previewLabel }) }}</figcaption>
+            </figure>
+        </div>
+    </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+
+const props = defineProps({
+    form: { type: Object, required: true },
+});
+
+const PREVIEWS = {
+    SNAKES_LADDERS: {
+        video: '/videos/sl-board-f0050b86.webm',
+        fallback: '/videos/sl-board-80052149.mp4',
+        poster: '/videos/sl-board-poster-e1e20d11.webp',
+        width: 1168,
+        height: 1256,
+    },
+    BINGO: {
+        video: '/videos/bingo-review-7b6ccd2f.webm',
+        fallback: '/videos/bingo-review-e9250b26.mp4',
+        poster: '/videos/bingo-review-poster-c9187e84.webp',
+        width: 1288,
+        height: 1460,
+    },
+    SKILL_RACE: {
+        video: '/videos/skill-race-f2b51bd7.webm',
+        fallback: '/videos/skill-race-28d819da.mp4',
+        poster: '/videos/skill-race-poster-9d234615.webp',
+        width: 1168,
+        height: 1516,
+    },
+    DROP_RACE: {
+        video: '/videos/drop-race-6bca09a8.webm',
+        fallback: '/videos/drop-race-59efac65.mp4',
+        poster: '/videos/drop-race-poster-a1225460.webp',
+        width: 1168,
+        height: 1516,
+    },
+};
+
+const options = computed(() => (usePage().props?.site?.eventTypes ?? []).map((type) => ({
+    value: type.value,
+    label: trans(`events.type_${type.value.toLowerCase()}`),
+    description: trans(`events.type_${type.value.toLowerCase()}_desc`),
+    icon: type.icon,
+    disabled: !type.available,
+})));
+
+const hovered = ref(null);
+const shown = computed(() => hovered.value ?? props.form.type);
+const preview = computed(() => PREVIEWS[shown.value] ?? null);
+const previewLabel = computed(() => options.value.find((o) => o.value === shown.value)?.label ?? '');
+
+const reducedMotion = ref(false);
+onMounted(() => {
+    reducedMotion.value = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+});
+
+function cardClass(option) {
+    if (option.disabled) return 'ring-default opacity-50 cursor-not-allowed';
+
+    return props.form.type === option.value
+        ? 'ring-primary bg-primary/5'
+        : 'ring-default hover:ring-primary/50 cursor-pointer';
+}
+</script>
