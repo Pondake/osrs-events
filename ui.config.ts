@@ -40,6 +40,7 @@ export const uiConfig = {
     // Same 44px floor for form triggers on phones. Their menus sit above the
     // z-[60] modal, like the popover below.
     input: { slots: { base: 'max-sm:min-h-11' } },
+    formField: { slots: { description: 'text-muted mb-2' } },
     select: { slots: { base: 'max-sm:min-h-11', content: 'z-[70]' } },
     selectMenu: { slots: { base: 'max-sm:min-h-11', content: 'z-[70]' } },
     inputMenu: { slots: { base: 'max-sm:min-h-11', trailing: 'max-sm:min-w-11 justify-center', content: 'z-[70]' } },
