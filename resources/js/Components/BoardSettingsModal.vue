@@ -127,6 +127,13 @@
 
             <u-stepper v-else ref="stepper" v-model="currentStep" :items="steps" size="sm" class="w-full">
                 <template #template>
+                    <draft-list
+                        v-if="drafts.length && !draftId"
+                        :drafts="drafts"
+                        @resume="resumeDraft"
+                        @discard="discardDraft"
+                    />
+
                     <template-fields
                         :blueprints="blueprintResults"
                         :loading="loadingBlueprints"
@@ -139,35 +146,7 @@
                 </template>
 
                 <template #type>
-                    <div class="space-y-3 py-2">
-                        <p class="text-sm text-muted">{{ $t('events.type_desc') }}</p>
-
-                        <!-- A grid of cards, not a dropdown. This is the
-                             first decision and it changes every screen after
-                             it; a collapsed <select> shows one option at a
-                             time and hides that there are four kinds of event
-                             to choose between. -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button
-                                v-for="option in typeOptions"
-                                :key="option.value"
-                                type="button"
-                                class="flex items-start gap-3 p-3 rounded-lg ring text-left transition-colors"
-                                :class="typeCardClass(option)"
-                                :disabled="option.disabled"
-                                @click="form.type = option.value"
-                            >
-                                <u-icon :name="option.icon" class="size-5 shrink-0 mt-0.5" :class="form.type === option.value ? 'text-primary' : 'text-muted'" />
-                                <span class="min-w-0">
-                                    <span class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-medium text-sm">{{ option.label }}</span>
-                                        <u-badge v-if="option.disabled" :label="$t('events.type_unavailable')" color="neutral" variant="subtle" size="sm" />
-                                    </span>
-                                    <span class="block text-xs text-muted mt-0.5">{{ option.description }}</span>
-                                </span>
-                            </button>
-                        </div>
-                    </div>
+                    <type-fields :form="form" />
                 </template>
 
                 <template #basics>
@@ -268,7 +247,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
@@ -283,6 +262,9 @@ import InviteFields from '@/Components/BoardSettings/InviteFields.vue';
 import DangerFields from '@/Components/BoardSettings/DangerFields.vue';
 import TeamFields from '@/Components/BoardSettings/TeamFields.vue';
 import TemplateFields from '@/Components/BoardSettings/TemplateFields.vue';
+import TypeFields from '@/Components/BoardSettings/TypeFields.vue';
+import DraftList from '@/Components/BoardSettings/DraftList.vue';
+import { useEventDrafts } from '@/Composables/useEventDrafts';
 import BlueprintSaveModal from '@/Components/BlueprintSaveModal.vue';
 import { blueprintPatch, decidesType, layoutFits } from '@/Support/blueprint';
 import { defaultEventWindow } from '@/Support/duration';
@@ -407,27 +389,6 @@ const form = useForm(blankForm());
 
 const eventTypes = computed(() => site().eventTypes ?? []);
 
-/**
- * Planned types are listed but disabled rather than hidden — an empty gap
- * where Bingo will be tells nobody anything, and the server rejects them
- * anyway (Event::availableTypes()).
- */
-const typeOptions = computed(() => eventTypes.value.map((type) => ({
-    value: type.value,
-    label: trans(`events.type_${type.value.toLowerCase()}`),
-    description: trans(`events.type_${type.value.toLowerCase()}_desc`),
-    icon: type.icon,
-    disabled: !type.available,
-})));
-
-function typeCardClass(option) {
-    if (option.disabled) return 'ring-default opacity-50 cursor-not-allowed';
-
-    return form.type === option.value
-        ? 'ring-primary bg-primary/5'
-        : 'ring-default hover:ring-primary/50 cursor-pointer';
-}
-
 const selectedType = computed(() => eventTypes.value.find((t) => t.value === form.type));
 const needsMetric = computed(() => Boolean(selectedType.value?.needsMetric));
 const metricKind = computed(() => selectedType.value?.metricKind ?? null);
@@ -512,7 +473,17 @@ watch(() => props.open, (open) => {
     if (! isEdit.value) {
         blueprintSearch.value = '';
         loadBlueprints();
+
+        draftId.value = null;
+        drafts.value = [];
+        loadDrafts();
     }
+});
+
+// Closing a form that already has a draft keeps what was typed since the
+// last step change.
+watch(() => props.open, (open) => {
+    if (! open && ! isEdit.value && draftId.value) persistDraft();
 });
 
 // Flattened for the summary above. useForm keeps errors as
@@ -560,10 +531,23 @@ function validateStep(step) {
     return !form.hasErrors;
 }
 
-function goNext() {
-    if (!validateStep(currentStep.value)) return;
+async function goNext() {
+    const leaving = currentStep.value;
+
+    if (!validateStep(leaving)) return;
 
     stepper.value?.next();
+
+    // A draft starts once the title has been accepted, and is kept up to
+    // date on every step after that.
+    if (stepPosition(leaving) >= stepPosition('basics')) {
+        await nextTick();
+        persistDraft();
+    }
+}
+
+function stepPosition(step) {
+    return steps.value.findIndex((s) => s.value === step);
 }
 
 function goBack() {
@@ -633,6 +617,8 @@ const loadingBlueprints = ref(false);
 // "from scratch", which is a choice too.
 const appliedBlueprintId = ref(null);
 let blueprintSearchTimeout = null;
+
+const { drafts, draftId, loadDrafts, saveDraft, discardDraft } = useEventDrafts();
 
 const selectedAuthors = ref([]);
 const authorSearch = ref('');
@@ -872,6 +858,39 @@ function skipBlueprint() {
     currentStep.value = 'type';
 }
 
+// ----------------------------------------------------------------- drafts
+
+function persistDraft() {
+    if (isEdit.value || !form.title.trim()) return;
+
+    const data = Object.fromEntries(Object.keys(blankForm()).map((key) => [key, form[key]]));
+    data.authors = selectedAuthors.value.map(({ id, discordUsername, nickname, avatarUrl, is_owner }) => ({
+        id, discordUsername, nickname, avatarUrl, is_owner,
+    }));
+
+    saveDraft({ title: form.title.trim(), type: form.type, step: currentStep.value, data });
+}
+
+function resumeDraft(draft) {
+    const data = draft.data ?? {};
+
+    // Type first, for the same reason applyBlueprint() sets it first.
+    if (data.type) form.type = data.type;
+
+    for (const key of Object.keys(blankForm())) {
+        if (key !== 'type' && key in data) form[key] = data[key];
+    }
+
+    if (Array.isArray(data.authors) && data.authors.length) {
+        selectedAuthors.value = data.authors;
+        form.author_ids = data.authors.map((a) => a.id);
+    }
+
+    appliedBlueprintId.value = data.blueprint_id ?? null;
+    draftId.value = draft.id;
+    currentStep.value = stepPosition(draft.step) >= 0 ? draft.step : 'basics';
+}
+
 // ---------------------------------------------------------------- authors
 
 function onAuthorSearch(value) {
@@ -1037,8 +1056,15 @@ function submit() {
 
             if (data.mode !== 'TEAM') delete payload.team_ids;
 
+            payload.draft_id = draftId.value;
+
             return payload;
-        }).post('/events', { onSuccess: () => (isOpen.value = false) });
+        }).post('/events', {
+            onSuccess: () => {
+                draftId.value = null;
+                isOpen.value = false;
+            },
+        });
 
         return;
     }

@@ -9,6 +9,7 @@ use App\Models\BoardAuthor;
 use App\Models\BoardTeam;
 use App\Models\Event;
 use App\Models\EventBlueprint;
+use App\Models\EventDraft;
 use App\Models\EventStanding;
 use App\Models\PlayerBoard;
 use App\Models\Team;
@@ -966,6 +967,7 @@ class BoardController extends Controller
             // The layout cannot work that way: it is up to 81 rows written
             // after the event exists.
             'blueprint_id' => ['nullable', 'uuid', 'exists:event_blueprints,id'],
+            'draft_id' => ['nullable', 'uuid'],
         ]);
 
         // One submission, two rows: the competition and its Snakes &
@@ -1058,6 +1060,10 @@ class BoardController extends Controller
                 : null;
 
             $blueprint?->applyLayoutTo($event->fresh());
+
+            if ($data['draft_id'] ?? null) {
+                EventDraft::where('user_id', $request->user()->id)->whereKey($data['draft_id'])->delete();
+            }
 
             return $event;
         });

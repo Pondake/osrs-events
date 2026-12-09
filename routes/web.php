@@ -25,6 +25,7 @@ use App\Http\Controllers\BoardInviteController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DevFillController;
 use App\Http\Controllers\EventBlueprintController;
+use App\Http\Controllers\EventDraftController;
 use App\Http\Controllers\EventParticipationController;
 use App\Http\Controllers\EventStreamController;
 use App\Http\Controllers\IndexNowKeyController;
@@ -347,6 +348,9 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::get('/event-blueprints', [EventBlueprintController::class, 'suggestions'])->name('blueprints.suggestions');
     Route::post('/events/{event}/blueprint', [EventBlueprintController::class, 'storeFromEvent'])->name('events.blueprint.store');
     Route::get('/my-guilds', [BoardController::class, 'myGuilds'])->name('guilds.mine');
+    Route::get('/event-drafts', [EventDraftController::class, 'index'])->name('event-drafts.index');
+    Route::post('/event-drafts', [EventDraftController::class, 'save'])->middleware('throttle:60,1')->name('event-drafts.save');
+    Route::delete('/event-drafts/{draft}', [EventDraftController::class, 'destroy'])->name('event-drafts.destroy');
 
     Route::post('/onboarding/complete', [OnboardingController::class, 'complete'])->name('onboarding.complete');
     Route::post('/onboarding/email', [OnboardingController::class, 'email'])->middleware('throttle:5,1')->name('onboarding.email');
