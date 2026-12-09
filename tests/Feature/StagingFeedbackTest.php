@@ -358,6 +358,23 @@ class StagingFeedbackTest extends TestCase
     }
 
     #[Test]
+    public function your_ended_events_come_after_the_ones_still_running(): void
+    {
+        $owner = $this->player('Owner');
+        $over = $this->race(['title' => 'Over', 'start_date' => now()->addMonth(), 'end_date' => now()->subDay()]);
+        $running = $this->race(['title' => 'Running', 'start_date' => now()->subWeek(), 'end_date' => now()->addWeek()]);
+
+        foreach ([$over, $running] as $event) {
+            BoardAuthor::create(['event_id' => $event->id, 'user_id' => $owner->id, 'is_owner' => true]);
+        }
+
+        $yours = $this->actingAs($owner)->get('/events')->viewData('page')['props']['yours'];
+
+        $this->assertSame([$running->id, $over->id], array_column($yours, 'id'));
+        $this->assertSame('results', $yours[1]['next']['key']);
+    }
+
+    #[Test]
     public function someone_elses_event_is_not_listed_as_yours(): void
     {
         $event = $this->race();

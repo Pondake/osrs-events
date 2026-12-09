@@ -118,7 +118,8 @@ class BoardController extends Controller
         $events = Event::whereIn('id', $ids)
             ->with(self::EVENT_WITH)
             ->get()
-            ->sortBy(fn (Event $e) => [$e->isEnded() ? 1 : 0, -($e->start_date?->getTimestamp() ?? 0)])
+            ->sortByDesc(fn (Event $e) => $e->start_date?->getTimestamp() ?? 0)
+            ->sortBy(fn (Event $e) => $e->isEnded() ? 1 : 0)
             ->take(self::HUB_SLICE);
 
         $playerBoards = $user->playerBoards()
