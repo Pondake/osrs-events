@@ -27,7 +27,6 @@ export const PAGES = {
         '/privacy',
         '/terms',
         '/events',
-        '/events/all',
         '/login',
         '/register',
         '/forgot-password',

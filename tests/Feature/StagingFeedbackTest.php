@@ -335,8 +335,10 @@ class StagingFeedbackTest extends TestCase
 
         $props = $this->actingAs($user)->get('/events')->viewData('page')['props'];
 
-        $this->assertSame(1, $props['playingTotal']);
-        $this->assertSame($event->id, $props['playing'][0]['id']);
+        $this->assertSame(1, $props['yoursTotal']);
+        $this->assertSame($event->id, $props['yours'][0]['id']);
+        $this->assertSame('player', $props['yours'][0]['role']);
+        $this->assertNotContains($event->id, collect($props['community'])->pluck('id'));
     }
 
     /** An event you run is yours whether or not you also play in it. */
@@ -350,11 +352,8 @@ class StagingFeedbackTest extends TestCase
 
         $props = $this->actingAs($owner)->get('/events')->viewData('page')['props'];
 
-        // Under "events you run", and deliberately NOT under "events you are
-        // in" — hosting a race you have not entered is the normal case, and
-        // the same card in both rows reads as a bug.
-        $this->assertSame($event->id, $props['hosted'][0]['id'] ?? null);
-        $this->assertSame([], $props['playing']);
+        $this->assertSame($event->id, $props['yours'][0]['id'] ?? null);
+        $this->assertSame('host', $props['yours'][0]['role']);
         $this->assertSame(0, EventStanding::count(), 'the host was not entered as a participant');
     }
 
@@ -367,23 +366,39 @@ class StagingFeedbackTest extends TestCase
 
         $props = $this->actingAs($this->player('Stranger'))->get('/events')->viewData('page')['props'];
 
-        $this->assertSame(0, $props['hostedTotal']);
-        $this->assertSame(0, $props['playingTotal']);
+        $this->assertSame(0, $props['yoursTotal']);
+        $this->assertContains($event->id, collect($props['community'])->pluck('id'));
     }
 
     #[Test]
-    public function open_to_join_leaves_out_ended_invite_only_and_your_own_events(): void
+    public function community_events_list_every_listed_event_except_your_own(): void
     {
         $owner = $this->player('Owner');
         $open = $this->race(['title' => 'Open', 'start_date' => now()->subDay(), 'end_date' => now()->addWeek()]);
-        $this->race(['title' => 'Over', 'start_date' => now()->subMonth(), 'end_date' => now()->subWeek()]);
-        $this->race(['title' => 'Invite', 'access_mode' => 'INVITE', 'start_date' => now()->subDay(), 'end_date' => now()->addWeek()]);
+        $over = $this->race(['title' => 'Over', 'start_date' => now()->subMonth(), 'end_date' => now()->subWeek()]);
+        $invite = $this->race(['title' => 'Invite', 'access_mode' => 'INVITE', 'start_date' => now()->subDay(), 'end_date' => now()->addWeek()]);
+        $this->race(['title' => 'Hidden', 'is_listed' => false]);
         $mine = $this->race(['title' => 'Mine', 'start_date' => now()->subDay(), 'end_date' => now()->addWeek()]);
         BoardAuthor::create(['event_id' => $mine->id, 'user_id' => $owner->id, 'is_owner' => true]);
 
-        $joinable = collect($this->actingAs($owner)->get('/events')->viewData('page')['props']['joinable'])->pluck('id');
+        $community = collect($this->actingAs($owner)->get('/events')->viewData('page')['props']['community']);
 
-        $this->assertEquals([$open->id], $joinable->all());
+        $this->assertEqualsCanonicalizing([$open->id, $over->id, $invite->id], $community->pluck('id')->all());
+        $this->assertSame(0, $community->firstWhere('id', $open->id)['participants']);
+    }
+
+    #[Test]
+    public function a_server_only_event_names_the_server_for_its_members(): void
+    {
+        $member = $this->player('Member');
+        $member->userGuilds()->create(['guild_id' => '111', 'guild_name' => 'Iron Legion']);
+        $this->race(['title' => 'Theirs', 'access_mode' => 'GUILD', 'required_guild_id' => '111']);
+        $this->race(['title' => 'Elsewhere', 'access_mode' => 'GUILD', 'required_guild_id' => '222']);
+
+        $community = collect($this->actingAs($member)->get('/events')->viewData('page')['props']['community']);
+
+        $this->assertSame('Iron Legion', $community->firstWhere('title', 'Theirs')['my_guild']['name']);
+        $this->assertNull($community->firstWhere('title', 'Elsewhere')['my_guild']);
     }
 
     /**

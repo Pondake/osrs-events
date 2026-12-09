@@ -459,7 +459,6 @@ const navigation = computed(() => {
             children: [
                 { label: trans('nav.my_boards'), to: '/my-events', icon: 'i-lucide-gamepad-2' },
                 { label: trans('nav.browse_boards'), to: '/events', icon: 'i-lucide-compass' },
-                soon({ label: trans('nav.calendar'), icon: 'i-lucide-calendar-days' }),
             ],
         },
         {

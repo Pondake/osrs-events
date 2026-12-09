@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\BingoCard;
+use App\Models\BingoCompletion;
 use App\Models\Board;
 use App\Models\BoardAuthor;
 use App\Models\BoardTeam;
+use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventBlueprint;
 use App\Models\EventDraft;
@@ -46,8 +48,7 @@ use Inertia\Response;
 
 class BoardController extends Controller
 {
-    /** Which half of the create/edit form each field belongs to. */
-    /** How many of each kind the hub shows before "view all". */
+    /** How many of your own events the hub shows before "view all". */
     private const HUB_SLICE = 3;
 
     private const EVENT_FIELDS = ['title', 'type', 'metric', 'description', 'mode', 'access_mode', 'required_guild_id', 'is_listed', 'start_date', 'end_date', 'finish_rule', 'discord_webhook_url', 'discord_announcements', 'allow_alts'];
@@ -66,87 +67,122 @@ class BoardController extends Controller
     private const EVENT_WITH = ['authors.user:id,discord_username,nickname,avatar_url', 'eventTeams.team', 'board', 'bingoCard'];
 
     /**
-     * Public board list — only listed boards, matching the old
-     * BoardsService::findAll(). Deliberately reachable without auth: it's
-     * the page search engines index, so it can't sit behind a login.
-     * Admins see unlisted ones too via Settings\Admin\BoardController.
+     * Public event list. Deliberately reachable without auth: it's the page
+     * search engines index, so it can't sit behind a login.
      */
     public function index(): Response
     {
-        $events = Event::where('is_listed', true)
-            ->with(self::EVENT_WITH)
-            ->orderByDesc('start_date')
-            ->get()
-            ->map(fn (Event $event) => EventCard::for($event));
-
+        $user = Auth::user();
         $this->shareEventListJsonLd();
 
-        // Three separate rows rather than one "yours" bucket: what you run,
-        // what you play, and what anyone can join are different questions,
-        // and a host is very often not a participant in their own race.
-        //
-        // Scoped by involvement rather than by PlayerBoard: that row only
-        // exists for Snakes & Ladders, so a race you entered or an event you
-        // created yourself never appeared here at all, and the hub read as a
-        // public directory with nothing of yours in it.
-        $user = Auth::user();
+        $guilds = $user
+            ? $user->userGuilds()->get(['guild_id', 'guild_name', 'guild_icon'])->keyBy('guild_id')
+            : collect();
+        $mineIds = $user ? Event::involving($user)->pluck('id')->all() : [];
 
-        $slice = fn ($query) => $query
+        // Your own events sit in the band above, so the community list leaves
+        // them out: the same card twice on one page reads as a bug.
+        $community = Event::where('is_listed', true)
+            ->whereNotIn('id', $mineIds)
             ->with(self::EVENT_WITH)
+            ->withCount('participants')
             ->orderByDesc('start_date')
-            ->take(self::HUB_SLICE)
             ->get()
-            ->map(fn (Event $event) => EventCard::for($event))
+            ->map(fn (Event $event) => [
+                ...EventCard::for($event),
+                'participants' => $event->participants_count,
+                'active_at' => ($event->updated_at ?? $event->created_at)?->toIso8601String(),
+                'my_guild' => $event->access_mode === 'GUILD' && ($g = $guilds->get($event->required_guild_id))
+                    ? ['id' => $g->guild_id, 'name' => $g->guild_name, 'icon' => DiscordCdn::guildIcon($g->guild_id, $g->guild_icon)]
+                    : null,
+            ])
             ->values();
 
-        // Anything you host is already in the row above, so it is left out
-        // here — the same card twice on one page reads as a bug.
-        $playing = fn () => Event::playedBy($user)
-            ->whereDoesntHave('authors', fn ($a) => $a->where('user_id', $user?->id));
-
         return Inertia::render('Boards/Index', [
-            // The full list stays — the hub renders a slice of it and the
-            // "view all" page renders the rest from the same prop.
-            'boards' => $events,
-            'hosted' => $slice(Event::hostedBy($user)),
-            'hostedTotal' => Event::hostedBy($user)->count(),
-            'playing' => $slice($playing()),
-            'playingTotal' => $playing()->count(),
-            // "Open to join" means it: not over, not invite-only, not already yours.
-            'joinable' => Event::where('is_listed', true)
-                ->where('access_mode', '!=', 'INVITE')
-                ->whereNull('closed_at')
-                ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', now()->startOfDay()))
-                ->whereNot(fn ($q) => $q->involving($user))
-                ->with(self::EVENT_WITH)
-                ->orderBy('start_date')
-                ->take(6)
-                ->get()
-                ->map(fn (Event $event) => EventCard::for($event))
-                ->values(),
+            'yours' => $this->yourEvents($user, $mineIds),
+            'yoursTotal' => count($mineIds),
+            'community' => $community,
         ]);
     }
 
     /**
-     * The full public list. Same page component as the hub, without the
-     * slices — the hub links here when there is more than it shows.
+     * The band at the top of the hub: what you host or play in, live first,
+     * each with the one thing it needs from you next.
      */
-    public function all(): Response
+    private function yourEvents(?User $user, array $ids): Collection
     {
-        $events = Event::where('is_listed', true)
+        if (! $user || ! $ids) {
+            return collect();
+        }
+
+        $events = Event::whereIn('id', $ids)
             ->with(self::EVENT_WITH)
-            ->orderByDesc('start_date')
             ->get()
-            ->map(fn (Event $event) => EventCard::for($event));
+            ->sortBy(fn (Event $e) => [$e->isEnded() ? 1 : 0, -($e->start_date?->getTimestamp() ?? 0)])
+            ->take(self::HUB_SLICE);
 
-        $this->shareEventListJsonLd();
+        $playerBoards = $user->playerBoards()
+            ->whereIn('board_id', $events->pluck('board.id')->filter())
+            ->get()
+            ->keyBy('board_id');
 
-        return Inertia::render('Boards/Index', [
-            'boards' => $events,
-            'mine' => [],
-            'mineTotal' => 0,
-            'showAll' => true,
-        ]);
+        return $events->map(function (Event $event) use ($user, $playerBoards) {
+            $isHost = $event->authors->contains(fn ($a) => $a->user_id === $user->id);
+            $pb = $event->board ? $playerBoards->get($event->board->id) : null;
+
+            $progress = null;
+            if ($pb) {
+                $total = $event->board->tileCount();
+                $progress = $total <= 1 ? 0 : min(100, (int) floor(max(0, $pb->current_position) / ($total - 1) * 100));
+            }
+
+            return [
+                ...EventCard::for($event),
+                'role' => $isHost ? 'host' : 'player',
+                'progress' => $progress,
+                'next' => $this->nextStep($event, $isHost, $pb),
+            ];
+        })->values();
+    }
+
+    /** @return array{key: string, count?: int} */
+    private function nextStep(Event $event, bool $isHost, ?PlayerBoard $pb): array
+    {
+        if ($event->isEnded()) {
+            return ['key' => 'results'];
+        }
+
+        if ($event->isUpcoming()) {
+            return ['key' => 'starts'];
+        }
+
+        if ($isHost) {
+            $pending = CompletedTile::where('status', 'PENDING')
+                ->whereHas('playerBoard.board', fn ($b) => $b->where('event_id', $event->id))
+                ->count()
+                + BingoCompletion::where('status', 'PENDING')
+                    ->whereHas('square.card', fn ($c) => $c->where('event_id', $event->id))
+                    ->count();
+
+            if ($pending > 0) {
+                return ['key' => 'review', 'count' => $pending];
+            }
+        }
+
+        if ($pb && ! $event->paused_at) {
+            $limit = $event->board->dice_roll_limit;
+
+            if ($limit === null) {
+                return ['key' => 'roll'];
+            }
+
+            $used = $pb->last_roll_date?->isToday() ? $pb->dice_rolls_today : 0;
+            $left = max(0, $limit - $used);
+
+            return $left > 0 ? ['key' => 'rolls_left', 'count' => $left] : ['key' => 'rolled_out'];
+        }
+
+        return ['key' => 'open'];
     }
 
     /** JSON-LD goes through Blade, not <Head>: see docs/ssr-gotchas.md #2. */

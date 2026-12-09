@@ -27,7 +27,7 @@ class EventsIndexJsonLdTest extends TestCase
         $listed = Event::create(['title' => 'Clan Bingo', 'type' => 'BINGO', 'mode' => 'SOLO', 'access_mode' => 'OPEN', 'is_listed' => true, 'start_date' => '2026-12-01', 'end_date' => '2026-12-31']);
         Event::create(['title' => 'Secret night', 'type' => 'BINGO', 'mode' => 'SOLO', 'access_mode' => 'OPEN', 'is_listed' => false]);
 
-        foreach (['/events', '/events/all'] as $path) {
+        foreach (['/events'] as $path) {
             $list = $this->jsonLd($path);
 
             $this->assertSame(1, $list['numberOfItems'], $path);
