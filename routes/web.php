@@ -28,6 +28,7 @@ use App\Http\Controllers\EventBlueprintController;
 use App\Http\Controllers\EventDraftController;
 use App\Http\Controllers\EventParticipationController;
 use App\Http\Controllers\EventStreamController;
+use App\Http\Controllers\EventWebhookTestController;
 use App\Http\Controllers\IndexNowKeyController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
@@ -255,6 +256,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     // pause itself because they are not the same promise: paused means
     // "back shortly", closed means "that's the result".
     Route::patch('/events/{event}/close', [BoardController::class, 'close'])->name('events.close');
+    Route::post('/events/{event}/webhook-test', EventWebhookTestController::class)->middleware('throttle:6,1')->name('events.webhook-test');
 
     // Participation is rate limited per user. Not because a player can win
     // by spamming — the game rules already bound what a roll or a claim can

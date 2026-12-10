@@ -64,6 +64,10 @@
                     class="mb-6"
                 />
 
+                <client-only>
+                    <event-launchpad v-if="launchpad" :event="liveEvent" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
+                </client-only>
+
                 <div v-if="reviewQueue.length" class="hidden sm:block mb-6">
                     <review-queue-bar :claims="reviewQueue" @open="showReviewModal = true" />
                 </div>
@@ -587,6 +591,7 @@ import JoinEventButton from '@/Components/JoinEventButton.vue';
 import RequirementRail from '@/Components/RequirementRail.vue';
 
 const BingoSquareModal = defineAsyncComponent(() => import('@/Components/BingoSquareModal.vue'));
+const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const BingoClaimModal = defineAsyncComponent(() => import('@/Components/BingoClaimModal.vue'));
 const BingoReviewModal = defineAsyncComponent(() => import('@/Components/BingoReviewModal.vue'));
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
@@ -629,6 +634,7 @@ const props = defineProps({
     // Withheld from a non-editor for the same reason the URL is: it is
     // about a field only a host can reach. See EventNotices.
     webhookFailedAt: { type: String, default: null },
+    launchpad: { type: Object, default: null },
     // The announcements tab's contents, server-resolved. Null for anyone
     // who cannot edit 2014 see BoardController::announcementSettings().
     announcements: { type: Object, default: null },
@@ -729,6 +735,11 @@ const statusIcon = computed(() => ({
 }[status.value] ?? 'i-lucide-circle-play'));
 
 const settingsTab = ref('basics');
+
+function openSettingsTab(tab) {
+    settingsTab.value = tab;
+    showSettingsModal.value = true;
+}
 
 function onManage(key) {
     if (key === 'edit') editing.value = ! editing.value;

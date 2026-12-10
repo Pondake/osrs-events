@@ -159,6 +159,41 @@ class DiscordAnnouncer
     }
 
     /**
+     * One post straight after a host pastes a webhook, so they see it land.
+     *
+     * Skips the trigger checklist and the throttle: the host is looking at
+     * the channel right now. A refusal is reported back rather than recorded
+     * as a broken webhook, since the person who could fix it already knows.
+     */
+    public function sendTest(Event $event, string $message): bool
+    {
+        if (! Setting::get('discord_webhooks_enabled') || ! self::isValidUrl($event->discord_webhook_url)) {
+            return false;
+        }
+
+        try {
+            $response = Http::timeout(self::TIMEOUT_SECONDS)
+                ->asJson()
+                ->post($event->discord_webhook_url, [
+                    'content' => mb_substr($message, 0, self::MAX_CONTENT),
+                    'allowed_mentions' => ['parse' => []],
+                ]);
+        } catch (Throwable $error) {
+            report($error);
+
+            return false;
+        }
+
+        if ($response->successful()) {
+            $this->clearFailure($event);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * A per-event floor for the triggers that can fire back to back.
      *
      * Only RACE_LEAD has one: a close race can swap its lead several times

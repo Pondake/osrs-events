@@ -74,6 +74,10 @@
                     class="mb-6"
                 />
 
+                <client-only>
+                    <event-launchpad v-if="launchpad" :event="liveBoard" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
+                </client-only>
+
                 <div v-if="reviewQueue.length" class="hidden sm:block mb-6">
                     <review-queue-bar :claims="reviewQueue" @open="showReviewModal = true" />
                 </div>
@@ -980,6 +984,7 @@ import { bridgeParts, connection, endTiles, isSameRow, ladderParts, snakeParts, 
 import { useEventStream } from '@/Composables/useEventStream';
 
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
+const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
 const TileEditModal = defineAsyncComponent(() => import('@/Components/TileEditModal.vue'));
 const TileClaimModal = defineAsyncComponent(() => import('@/Components/TileClaimModal.vue'));
@@ -1020,6 +1025,7 @@ const props = defineProps({
     // Withheld from a non-editor for the same reason the URL is: it is
     // about a field only a host can reach. See EventNotices.
     webhookFailedAt: { type: String, default: null },
+    launchpad: { type: Object, default: null },
     // The announcements tab's contents, server-resolved. Null for anyone
     // who cannot edit 2014 see BoardController::announcementSettings().
     announcements: { type: Object, default: null },
@@ -1793,6 +1799,11 @@ const statusIcon = computed(() => ({
 }[eventStatus(liveBoard.value)] ?? 'i-lucide-circle-play'));
 
 const settingsTab = ref('basics');
+
+function openSettingsTab(tab) {
+    settingsTab.value = tab;
+    showSettingsModal.value = true;
+}
 
 const clickedTileTitle = computed(() => clickedTile.value?.title_override ?? clickedTile.value?.task?.title ?? trans('tile_editor.no_task'));
 

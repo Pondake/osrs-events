@@ -33,6 +33,7 @@ use App\Services\TargetProgressService;
 use App\Support\AnnouncementTrigger;
 use App\Support\DiscordCdn;
 use App\Support\EventCard;
+use App\Support\EventLaunchpad;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -569,6 +570,7 @@ class BoardController extends Controller
             // to somebody who can open that field.
             'webhookFailedAt' => $canEdit ? $event->discord_webhook_failed_at : null,
             'announcements' => $this->announcementSettings($event, $canEdit),
+            'launchpad' => EventLaunchpad::for($event, $user, $canEdit),
             'viewingAsAdmin' => $user !== null && app(BoardAccessService::class)->isAdminOnlyView($user, $event),
             'adminEditUrl' => $user === null ? null : $this->adminEditUrl($user, $event),
             // Hosts get the review queue on the same page as the board —
@@ -815,6 +817,7 @@ class BoardController extends Controller
             // to somebody who can open that field.
             'webhookFailedAt' => $canEdit ? $event->discord_webhook_failed_at : null,
             'announcements' => $this->announcementSettings($event, $canEdit),
+            'launchpad' => EventLaunchpad::for($event, $user, $canEdit),
             'viewingAsAdmin' => $user !== null && app(BoardAccessService::class)->isAdminOnlyView($user, $event),
             'adminEditUrl' => $user === null ? null : $this->adminEditUrl($user, $event),
         ]);
@@ -895,6 +898,7 @@ class BoardController extends Controller
             'webhookUrl' => $user?->canEditEvent($event) ? $event->discord_webhook_url : null,
             'webhookFailedAt' => $user?->canEditEvent($event) ? $event->discord_webhook_failed_at : null,
             'announcements' => $this->announcementSettings($event, $user?->canEditEvent($event) ?? false),
+            'launchpad' => EventLaunchpad::for($event, $user, $user?->canEditEvent($event) ?? false),
             'viewingAsAdmin' => $user !== null && app(BoardAccessService::class)->isAdminOnlyView($user, $event),
             'adminEditUrl' => $user === null ? null : $this->adminEditUrl($user, $event),
         ]);

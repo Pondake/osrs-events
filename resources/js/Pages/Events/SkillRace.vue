@@ -104,7 +104,7 @@
                             size="sm"
                             icon="i-lucide-settings"
                             :label="$t('board.event_settings')"
-                            @click="showSettingsModal = true"
+                            @click="openSettingsTab('basics')"
                         />
                     </template>
                 </event-page-header>
@@ -120,6 +120,10 @@
                     :webhook-failed-at="webhookFailedAt"
                     class="mb-6"
                 />
+
+                <client-only>
+                    <event-launchpad v-if="launchpad" :event="liveEvent" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
+                </client-only>
 
                 <!-- The way in, for a listed invite-only event. Since
                      2026-08-31 such an event opens for everyone, so it no
@@ -405,6 +409,7 @@
                 :board="liveEvent"
                 :webhook-url="webhookUrl"
                 :announcements="announcements"
+                :initial-tab="settingsTab"
             />
         </client-only>
 </template>
@@ -431,8 +436,15 @@ import { useEventStream } from '@/Composables/useEventStream';
 // Async, exactly as BoardShow loads it: the modal reaches @nuxt/ui
 // composables that break the SSR build if they enter the module graph.
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
+const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 
 const showSettingsModal = ref(false);
+const settingsTab = ref('basics');
+
+function openSettingsTab(tab) {
+    settingsTab.value = tab;
+    showSettingsModal.value = true;
+}
 
 const syncing = ref(false);
 
@@ -480,6 +492,7 @@ const props = defineProps({
     // Withheld from a non-editor for the same reason the URL is: it is
     // about a field only a host can reach. See EventNotices.
     webhookFailedAt: { type: String, default: null },
+    launchpad: { type: Object, default: null },
     // The announcements tab's contents, server-resolved. Null for anyone
     // who cannot edit 2014 see BoardController::announcementSettings().
     announcements: { type: Object, default: null },
