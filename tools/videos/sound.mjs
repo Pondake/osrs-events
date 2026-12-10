@@ -1,6 +1,5 @@
-// Puts a soundtrack under the two videos that have one (the intro and the plugin
-// demo): the foreground (jingles, plus game sound in the plugin demo) over a
-// looped music bed.
+// Puts a soundtrack under the two videos that have one: the intro (jingles over
+// a quiet music bed) and the plugin demo (game sound and jingles, no music).
 //   node tools/videos/sound.mjs intro  <video.mp4> <video.webm>
 //   SOUND_FROM=<file with the foreground> node tools/videos/sound.mjs plugin <video.mp4> <video.webm>
 // Writes public/videos/<name>-<hash>.{mp4,webm}. Only the video stream of the
@@ -15,14 +14,15 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 const FF = process.env.FFMPEG ?? 'ffmpeg';
-const LUFS = -14;
+// Quieter than the -14 of streaming sites: this plays inside a page.
+const LUFS = -19;
 
 // "The Old Tower Inn" by RandomMind, CC0 (see README, Sound).
 const MUSIC = path.join(HERE, 'Loop_The_Old_Tower_Inn.wav');
 const MUSIC_URL = 'https://opengameart.org/sites/default/files/Loop_The_Old_Tower_Inn.wav';
-// Music loudness below the loudest moment of the foreground (a jingle), and the
-// light duck while the foreground is that loud.
-const MUSIC_BELOW = 12;
+// Per clip: how far the music sits below the loudest moment of the foreground
+// (a jingle), or null for no music.
+const MUSIC_BELOW = { intro: 16, plugin: null };
 const DUCK = { ratio: 2, attack: 30, release: 600, below: 8 };
 const FADE_IN = 1.5;
 const FADE_OUT = 3;
@@ -54,12 +54,11 @@ function introForeground(seconds, out) {
     ff([...inputs, '-filter_complex', [...parts, mix].join(';'), '-ar', '48000', '-ac', '2', out]);
 }
 
-function mixTrack(foreground, seconds, out) {
+function withMusic(foreground, seconds, below, out) {
     const fg = loudness(foreground);
     const bed = loudness(MUSIC);
-    const musicGain = fg.maxShortTerm - MUSIC_BELOW - bed.integrated;
+    const musicGain = fg.maxShortTerm - below - bed.integrated;
     const threshold = 10 ** ((fg.maxShortTerm - DUCK.below) / 20);
-    const raw = out.replace(/\.wav$/, '-raw.wav');
     const graph = [
         `[0:a]aresample=48000,aformat=channel_layouts=stereo,atrim=end=${seconds},asplit[fg][key]`,
         `[1:a]aresample=48000,aformat=channel_layouts=stereo,atrim=end=${seconds},volume=${musicGain.toFixed(2)}dB,`
@@ -67,7 +66,19 @@ function mixTrack(foreground, seconds, out) {
         `[bed][key]sidechaincompress=threshold=${threshold.toFixed(5)}:ratio=${DUCK.ratio}:attack=${DUCK.attack}:release=${DUCK.release}[ducked]`,
         `[fg][ducked]amix=inputs=2:normalize=0:duration=first`,
     ].join(';');
-    ff(['-i', foreground, '-stream_loop', '-1', '-i', MUSIC, '-filter_complex', graph, '-ar', '48000', '-ac', '2', raw]);
+    ff(['-i', foreground, '-stream_loop', '-1', '-i', MUSIC, '-filter_complex', graph, '-ar', '48000', '-ac', '2', out]);
+    console.log(`music ${below} dB under the loudest jingle (${fg.maxShortTerm.toFixed(1)} LUFS short-term), `
+        + `ducked above ${(fg.maxShortTerm - DUCK.below).toFixed(1)} at ${DUCK.ratio}:1`);
+}
+
+function mixTrack(foreground, seconds, below, out) {
+    const raw = out.replace(/\.wav$/, '-raw.wav');
+    if (below === null) {
+        ff(['-i', foreground, '-vn', '-af', `atrim=end=${seconds}`, '-ar', '48000', '-ac', '2', raw]);
+    } else {
+        if (!existsSync(MUSIC)) throw new Error(`Download ${MUSIC_URL} to ${MUSIC}`);
+        withMusic(foreground, seconds, below, raw);
+    }
     // The limiter shaves the jingle peaks and with them some loudness, so the
     // gain is corrected until the limited result lands on the target.
     let gain = LUFS - loudness(raw).integrated;
@@ -78,8 +89,6 @@ function mixTrack(foreground, seconds, out) {
         gain += miss;
     }
     rmSync(raw);
-    console.log(`music ${(bed.integrated + musicGain).toFixed(1)} LUFS, ${MUSIC_BELOW} dB under the loudest jingle `
-        + `(${fg.maxShortTerm.toFixed(1)} LUFS short-term), ducked above ${(fg.maxShortTerm - DUCK.below).toFixed(1)} at ${DUCK.ratio}:1`);
 }
 
 function publish(name, file) {
@@ -92,7 +101,6 @@ function publish(name, file) {
 const [clip, mp4, webm] = process.argv.slice(2);
 const name = { intro: 'intro', plugin: 'plugin-demo' }[clip];
 if (!name || !mp4 || !webm) throw new Error('Usage: sound.mjs intro|plugin <video.mp4> <video.webm>');
-if (!existsSync(MUSIC)) throw new Error(`Download ${MUSIC_URL} to ${MUSIC}`);
 
 const tmp = path.join(tmpdir(), `sound-${Date.now()}`);
 const seconds = duration(mp4);
@@ -107,10 +115,10 @@ if (clip === 'intro') {
     foreground = process.env.SOUND_FROM;
 }
 const track = `${tmp}.wav`;
-mixTrack(foreground, seconds, track);
+mixTrack(foreground, seconds, MUSIC_BELOW[clip], track);
 
-ff(['-i', mp4, '-i', track, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', `${tmp}.mp4`]);
-ff(['-i', webm, '-i', track, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'libopus', '-b:a', '128k', '-shortest', `${tmp}.webm`]);
+ff(['-i', mp4, '-i', track, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${tmp}.mp4`]);
+ff(['-i', webm, '-i', track, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'libopus', '-b:a', '160k', '-shortest', `${tmp}.webm`]);
 publish(name, `${tmp}.mp4`);
 publish(name, `${tmp}.webm`);
 for (const f of [`${tmp}.mp4`, `${tmp}.webm`, track, `${tmp}-fg.wav`]) rmSync(f, { force: true });

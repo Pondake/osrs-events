@@ -63,7 +63,7 @@ sounds are the jingles lowered by 8 dB.
 ### Sound
 
 Only the intro and the plugin demo have sound; the guide loops stay silent.
-`sound.mjs` adds it to the rendered mp4 and webm (AAC and Opus, -14 LUFS),
+`sound.mjs` adds it to the rendered mp4 and webm (AAC 192k and Opus 160k, -19 LUFS),
 copies the video stream unchanged and writes the hashed files to
 `public/videos/`:
 
@@ -80,11 +80,12 @@ carrying that soundtrack works as `SOUND_FROM`, including a previously published
 `plugin-demo-*.mp4`; only the video stream of the inputs is kept. It needs an
 ffmpeg with libopus (`FFMPEG`); Playwright's has no audio encoders.
 
-Under both runs a music bed loops for the full length, fading in over 1.5 s and
-out over the last 3 s. It sits `MUSIC_BELOW` (12 dB) under the loudest moment
-of the foreground and ducks lightly (2:1) while the foreground comes within
-8 dB of that. The whole mix is then brought to -14 LUFS; a limiter catches the
-jingle peaks, so on the intro the effective gap after limiting is about 8 dB.
+Only the intro has music: a quiet bed that loops for the full length, fading in
+over 1.5 s and out over the last 3 s. It sits `MUSIC_BELOW` (16 dB) under the
+loudest jingle and ducks lightly (2:1) while a jingle plays. The plugin demo
+has none (`MUSIC_BELOW.plugin` is `null`). Both mixes end at -19 LUFS, quieter
+than the -14 of streaming sites because they play inside a page; the players
+start at 60% volume on top of that.
 
 The music is "The Old Tower Inn" by RandomMind, loop version, released under
 CC0 (public domain):

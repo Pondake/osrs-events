@@ -69,7 +69,7 @@
                     <div class="relative">
                         <div class="absolute inset-0 -z-10 bg-primary/20 blur-3xl rounded-full scale-90" aria-hidden="true" />
                         <plugin-demo-video
-                            :sources="['/videos/intro-43ff5a16.webm', '/videos/intro-08b91f46.mp4']"
+                            :sources="['/videos/intro-92dcfd64.webm', '/videos/intro-cd51c2f0.mp4']"
                             poster="/videos/intro-poster-b7b5804c.webp"
                             poster-small="/videos/intro-poster-960-6fd9a557.webp"
                             label="home.intro_label"

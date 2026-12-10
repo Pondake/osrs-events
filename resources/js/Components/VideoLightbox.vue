@@ -58,16 +58,7 @@
                         @input="seek"
                         @keydown="step"
                     />
-                    <button
-                        v-if="audio"
-                        type="button"
-                        :aria-label="muted ? $t('landing.video_unmute') : $t('landing.video_mute')"
-                        :aria-pressed="muted"
-                        class="flex size-11 shrink-0 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm cursor-pointer transition hover:bg-primary hover:text-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                        @click="emit('update:muted', !muted)"
-                    >
-                        <u-icon :name="muted ? 'i-lucide-volume-x' : 'i-lucide-volume-2'" class="size-5" />
-                    </button>
+                    <video-sound-control v-if="audio" class="shrink-0" />
                     <span class="shrink-0 font-mono text-xs tabular-nums text-white/90 sm:text-sm">{{ clock(time) }} / {{ clock(duration) }}</span>
                 </div>
             </div>
@@ -87,6 +78,8 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import VideoSoundControl from '@/Components/VideoSoundControl.vue';
+import { useVideoSound } from '@/Composables/useVideoSound';
 import { seekVideo } from '@/Support/video';
 
 const props = defineProps({
@@ -100,13 +93,16 @@ const props = defineProps({
     // Where the small player was, so the large one carries on from there.
     startAt: { type: Number, default: 0 },
     audio: { type: Boolean, default: false },
-    muted: { type: Boolean, default: false },
 });
 
 // The time it was closed at, so the small player can pick up from there.
-const emit = defineEmits(['close', 'update:muted']);
+const emit = defineEmits(['close']);
 
 const video = ref(null);
+const { volume, muted } = useVideoSound();
+watch([video, volume], ([el, level]) => {
+    if (el) el.volume = level;
+}, { immediate: true });
 const closeButton = ref(null);
 const playing = ref(false);
 const time = ref(0);

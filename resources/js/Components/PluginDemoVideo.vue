@@ -44,16 +44,7 @@
             >
                 <u-icon :name="playing ? 'i-lucide-pause' : 'i-lucide-play'" :class="playing ? 'size-5' : 'size-7 ms-1'" />
             </button>
-            <button
-                v-if="audio"
-                type="button"
-                :aria-label="muted ? $t('landing.video_unmute') : $t('landing.video_mute')"
-                :aria-pressed="muted"
-                class="absolute bottom-3 right-16 flex size-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm cursor-pointer transition hover:bg-primary hover:text-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                @click="muted = !muted"
-            >
-                <u-icon :name="muted ? 'i-lucide-volume-x' : 'i-lucide-volume-2'" class="size-5" />
-            </button>
+            <video-sound-control v-if="audio" class="absolute bottom-3 right-16" />
             <button
                 ref="enlargeButton"
                 type="button"
@@ -73,7 +64,6 @@
             :label="$t(label)"
             :start-at="startAt"
             :audio="audio"
-            v-model:muted="muted"
             @close="shrink"
         />
         <figcaption v-if="caption" class="text-xs text-muted" :class="captionClass">{{ $t(caption) }}</figcaption>
@@ -81,13 +71,15 @@
 </template>
 
 <script setup>
-import { nextTick, ref } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import VideoLightbox from '@/Components/VideoLightbox.vue';
+import VideoSoundControl from '@/Components/VideoSoundControl.vue';
+import { useVideoSound } from '@/Composables/useVideoSound';
 import { seekVideo } from '@/Support/video';
 
 defineProps({
     captionClass: { type: String, default: '' },
-    sources: { type: Array, default: () => ['/videos/plugin-demo-6e5be44d.webm', '/videos/plugin-demo-88fec775.mp4'] },
+    sources: { type: Array, default: () => ['/videos/plugin-demo-8b787fa2.webm', '/videos/plugin-demo-ac0c77c4.mp4'] },
     poster: { type: String, default: '/videos/plugin-demo-poster-aa2ae22a.webp' },
     // A 960px-wide copy of `poster`. No default: a caller that swaps the
     // poster but inherits this would show a different video's still on phones.
@@ -105,9 +97,14 @@ const enlargeButton = ref(null);
 const playing = ref(false);
 const started = ref(false);
 const large = ref(false);
-const muted = ref(false);
 const startAt = ref(0);
 let resume = false;
+
+const { volume, muted } = useVideoSound();
+// `volume` is a property, not an attribute, so it cannot be bound in the template.
+watch([video, volume], ([el, level]) => {
+    if (el) el.volume = level;
+}, { immediate: true });
 
 function onPlay() {
     playing.value = true;

@@ -2116,6 +2116,7 @@
     "landing.video_enlarge": "Show the video larger",
     "landing.video_mute": "Turn the sound off",
     "landing.video_unmute": "Turn the sound on",
+    "landing.video_volume": "Volume",
     "landing.video_pause": "Pause the video",
     "landing.video_play": "Play the video",
     "landing.video_seek": "Video position",
