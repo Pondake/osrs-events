@@ -65,6 +65,36 @@
                         </div>
                     </section>
 
+                    <section>
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <h2 class="text-xl font-semibold text-highlighted">{{ $t('nav.leaderboards') }}</h2>
+                            <u-button
+                                href="/leaderboards"
+                                size="sm"
+                                variant="ghost"
+                                color="neutral"
+                                trailing-icon="i-lucide-arrow-right"
+                                :label="$t('events.hub_view_all')"
+                            />
+                        </div>
+
+                        <div v-if="!leaders.length" class="rounded-lg ring ring-default bg-default px-5 py-8 text-center">
+                            <u-icon name="i-lucide-trophy" class="size-10 text-dimmed mx-auto mb-3" />
+                            <p class="text-sm text-muted max-w-md mx-auto">{{ $t('leaderboard.global_empty') }}</p>
+                        </div>
+
+                        <ul v-else class="divide-y divide-default rounded-lg ring ring-default bg-default">
+                            <li v-for="entry in leaders" :key="entry.name" class="flex items-center gap-3 px-4 py-2.5">
+                                <span class="w-8 shrink-0 text-center font-bold text-primary">{{ entry.rank }}</span>
+                                <u-avatar :alt="entry.name" size="sm" />
+                                <span class="min-w-0 flex-1 truncate font-medium">{{ entry.name }}</span>
+                                <span class="shrink-0 text-sm text-muted">
+                                    {{ $tChoice('leaderboard.global_tiles_count', entry.value, { count: entry.value }) }}
+                                </span>
+                            </li>
+                        </ul>
+                    </section>
+
                     <!-- Advertised in the nav as Soon already; explaining what
                          it will actually show beats a section that silently
                          isn't there — same convention as the Boards hub's own
@@ -94,10 +124,10 @@ import TeamAvatar from '@/Components/TeamAvatar.vue';
 defineProps({
     teams: { type: Array, required: true },
     teamsTotal: { type: Number, required: true },
+    leaders: { type: Array, default: () => [] },
 });
 
 const soonSections = computed(() => [
-    { key: 'leaderboards', title: trans('nav.leaderboards'), icon: 'i-lucide-trophy', desc: trans('community.leaderboards_desc') },
     { key: 'clans', title: trans('nav.clans'), icon: 'i-lucide-shield', desc: trans('community.clans_desc') },
 ]);
 </script>

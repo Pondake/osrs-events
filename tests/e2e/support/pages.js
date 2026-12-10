@@ -28,6 +28,7 @@ export const PAGES = {
         '/terms',
         '/events',
         '/events/all',
+        '/leaderboards',
         '/login',
         '/register',
         '/forgot-password',
@@ -42,6 +43,7 @@ export const PAGES = {
         '/settings/account',
         '/settings/connections',
         '/settings/notifications',
+        '/settings/privacy',
         '/settings/animations',
     ],
     admin: () => [

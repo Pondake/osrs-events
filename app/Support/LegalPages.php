@@ -52,7 +52,7 @@ final class LegalPages
     public static function privacy(): array
     {
         return [
-            ['type' => 'prose', 'props' => ['text' => 'OSRS Events is run by one person as a free, ad-free hobby project. This page says exactly what it stores about you and why. Last updated August 2026.']],
+            ['type' => 'prose', 'props' => ['text' => 'OSRS Events is run by one person as a free, ad-free hobby project. This page says exactly what it stores about you and why. Last updated December 2026.']],
             ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
@@ -66,6 +66,7 @@ final class LegalPages
                         ['text' => '**A display name**, if you set one instead of using your Discord name.'],
                         ['text' => '**Your Discord servers**, cached from Discord when you log in, so events restricted to a server know whether you are in it.'],
                         ['text' => '**Event progress** — which events you joined, your position on a board, tiles you completed, and XP figures read from the hiscores.'],
+                        ['text' => '**Global leaderboards** — your OSRS name and totals from public, open events that have ended (tiles completed, events played and hosted, your biggest XP and kill-count gains) are shown on the public leaderboards. Nothing is stored for this beyond your event progress, and you can turn it off under Settings → Privacy.'],
                     ]]],
                 ],
             ],

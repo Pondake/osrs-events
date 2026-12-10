@@ -40,6 +40,7 @@ class SitemapController extends Controller
     private const STATIC_PATHS = [
         '/' => ['priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => '2026-11-01'],
         '/events' => ['priority' => '0.8', 'changefreq' => 'daily'],
+        '/leaderboards' => ['priority' => '0.6', 'changefreq' => 'daily'],
         '/osrs-snakes-and-ladders' => ['priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => '2026-11-01'],
         '/osrs-clan-events' => ['priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => '2026-08-27'],
         '/osrs-event-ideas' => ['priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => '2026-10-21'],
@@ -71,11 +72,11 @@ class SitemapController extends Controller
     {
         $urls = [];
 
-        // Behind the lock /events only redirects to the door.
+        // Behind the lock these only redirect to the door.
         $locked = Setting::get('site_lock_enabled') || Setting::get('admin_lockdown_enabled');
 
         foreach (self::STATIC_PATHS as $path => $meta) {
-            if ($locked && $path === '/events') {
+            if ($locked && in_array($path, ['/events', '/leaderboards'], true)) {
                 continue;
             }
 

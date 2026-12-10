@@ -17,6 +17,7 @@ import { measureContrast, measureRoles } from './support/contrast.js';
 const PAGES = [
     { seat: null, path: () => '/', name: 'landing' },
     { seat: null, path: () => '/events', name: 'events list' },
+    { seat: null, path: () => '/leaderboards', name: 'leaderboards' },
     { seat: null, path: () => `/events/${eventId('E2E Ladder')}`, name: 'event page' },
     { seat: 'unreachable', path: () => '/settings/profile', name: 'settings' },
     { seat: 'admin', path: () => '/admin/users', name: 'admin' },

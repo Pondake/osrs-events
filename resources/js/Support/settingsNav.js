@@ -15,6 +15,7 @@ export function settingsItems() {
         { key: 'account', to: '/settings/account', icon: 'i-lucide-shield', label: trans('settings.nav_account') },
         { key: 'connections', to: '/settings/connections', icon: 'i-lucide-plug', label: trans('settings.nav_connections') },
         { key: 'notifications', to: '/settings/notifications', icon: 'i-lucide-bell', label: trans('settings.nav_notifications') },
+        { key: 'privacy', to: '/settings/privacy', icon: 'i-lucide-eye-off', label: trans('settings.nav_privacy') },
         { key: 'animations', to: '/settings/animations', icon: 'i-lucide-play', label: trans('settings.nav_animations') },
         ...(pluginAvailable()
             ? [{ key: 'runelite', to: '/settings/runelite', icon: 'i-lucide-puzzle', label: trans('settings.nav_runelite') }]

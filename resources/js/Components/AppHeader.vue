@@ -441,6 +441,7 @@ const navigation = computed(() => {
     if (!isAuthenticated.value) {
         return [
             { label: trans('nav.boards'), to: '/events', icon: 'i-lucide-layout-grid' },
+            { label: trans('nav.leaderboards_short'), to: '/leaderboards', icon: 'i-lucide-trophy' },
             { label: trans('nav.guides'), icon: 'i-lucide-book-open', children: guideChildren() },
             { label: trans('nav.about'), to: '/about', icon: 'i-lucide-info' },
         ];
@@ -479,7 +480,7 @@ const navigation = computed(() => {
                 // so an ordinary player has both a reason to open it and
                 // something to see there.
                 { label: trans('nav.teams'), to: '/teams', icon: 'i-lucide-users' },
-                soon({ label: trans('nav.leaderboards'), icon: 'i-lucide-trophy' }),
+                { label: trans('nav.leaderboards'), to: '/leaderboards', icon: 'i-lucide-trophy' },
                 soon({ label: trans('nav.clans'), icon: 'i-lucide-shield' }),
             ],
         },

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Team;
+use App\Services\GlobalLeaderboardService;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,15 +15,14 @@ use Inertia\Response;
  * Community: the nav advertises Teams/Leaderboards/Clans as one group and
  * none of them were discoverable from a shared landing spot.
  *
- * Two of the three are still "Soon" — see nav.leaderboards/nav.clans — so
- * this renders real content for Teams and an explained placeholder for the
- * other two, same convention Boards/Index.vue uses for its own Calendar row.
+ * Clans is still "Soon" — see nav.clans — so it gets an explained
+ * placeholder, same convention Boards/Index.vue uses for its Calendar row.
  */
 class CommunityController extends Controller
 {
     private const HUB_SLICE = 3;
 
-    public function index(): Response
+    public function index(GlobalLeaderboardService $leaderboards): Response
     {
         $user = Auth::user();
 
@@ -40,6 +40,7 @@ class CommunityController extends Controller
         return Inertia::render('Community/Index', [
             'teams' => $teams,
             'teamsTotal' => (clone $query)->count(),
+            'leaders' => array_slice($leaderboards->for(null, $user)['boards']['tiles']['entries'], 0, self::HUB_SLICE),
         ]);
     }
 }

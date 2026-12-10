@@ -23,6 +23,7 @@ use App\Http\Controllers\BingoController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardInviteController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\GlobalLeaderboardController;
 use App\Http\Controllers\DevFillController;
 use App\Http\Controllers\EventBlueprintController;
 use App\Http\Controllers\EventParticipationController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PlayerBoardController;
 use App\Http\Controllers\Settings\AccountController;
 use App\Http\Controllers\Settings\AnimationController;
+use App\Http\Controllers\Settings\PrivacyController;
 use App\Http\Controllers\Settings\ConnectionsController;
 use App\Http\Controllers\Settings\NotificationController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
@@ -192,6 +194,7 @@ Route::get('/discord', function () {
 // backlog for why that rename is sequenced separately.
 Route::get('/events', [BoardController::class, 'index'])->name('events.index');
 Route::get('/events/all', [BoardController::class, 'all'])->name('events.all');
+Route::get('/leaderboards', [GlobalLeaderboardController::class, 'index'])->name('leaderboards.index');
 Route::get('/my-events', [BoardController::class, 'mine'])
     ->middleware(['auth', 'require-osrs-username'])
     ->name('events.mine');
@@ -361,6 +364,8 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::patch('/settings/profile', [SettingsProfileController::class, 'update'])->name('settings.profile.update');
     Route::get('/settings/animations', [AnimationController::class, 'show'])->name('settings.animations');
     Route::put('/settings/animations', [AnimationController::class, 'update'])->name('settings.animations.update');
+    Route::get('/settings/privacy', [PrivacyController::class, 'show'])->name('settings.privacy');
+    Route::put('/settings/privacy', [PrivacyController::class, 'update'])->name('settings.privacy.update');
     Route::get('/settings/runelite', [RunelitePluginController::class, 'show'])->name('settings.runelite');
     Route::post('/settings/runelite/code', [RunelitePluginController::class, 'store'])->middleware('throttle:10,1')->name('settings.runelite.code');
     Route::delete('/settings/runelite/code', [RunelitePluginController::class, 'destroy'])->name('settings.runelite.revoke');

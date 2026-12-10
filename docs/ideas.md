@@ -32,23 +32,11 @@ dus al aan wie hem leest.
 
 ## Community
 
-Allebei staan ze als "Soon"-placeholder op `/community`, met uitleg in plaats
-van lege ruimte. Wat die twee placeholders beschrijven is echt scopewerk, geen
-vulcopy.
+De clan directory staat nog als "Soon"-placeholder op `/community`, met uitleg
+in plaats van lege ruimte. Wat die placeholder beschrijft is echt scopewerk,
+geen vulcopy. (De globale leaderboards zijn gebouwd op 2026-12-10, zie de
+backlog.)
 
-- **Globale leaderboards.** Site-brede ranglijsten over elk event waar een
-  speler aan meedeed, in plaats van per event zoals `LeaderboardController` en
-  `EventStandingsService` allebei nu werken. Concrete startvorm: totaal aantal
-  afgeronde tegels over alle Snakes & Ladders-borden ooit, aantal events
-  gehost tegenover meegespeeld, en een hall of fame voor de grootste enkele
-  XP-winst en kill-count-winst die `EventStandingsService` ooit opnam — die
-  cijfers bestaan al per event, dit is een aggregatievraag en geen nieuwe
-  databron. Twee dingen om eerst te beslissen: is het all-time of heeft het een
-  eigen venster (een seizoen?), en houdt een account dat door de
-  verwijderflow is gegaan zijn plek als "Deleted player" — consistent met hoe
-  de standings van een afgelopen event dat al doen — of valt het juist uit een
-  *globale* ranglijst. Die vraag heeft deze app nog nooit hoeven beantwoorden,
-  omdat elke ranglijst tot nu toe binnen één event viel.
 - **Clan directory.** Een doorbladerbare, publieke gids van clans die open
   staan voor nieuwe leden. Iets anders dan `/teams`, dat alleen teams toont waar
   een account al in zit of een Discord-server mee deelt (`Team::scopeVisibleTo`)
