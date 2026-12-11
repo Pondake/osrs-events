@@ -154,6 +154,38 @@
                     :title="$t('bingo.no_team')"
                 />
 
+                <!-- Closing the list right after creating the event left a
+                     blank card with nothing pointing back to it. -->
+                <div
+                    v-if="canEdit && status !== 'ended' && emptySquares > 0"
+                    class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg ring ring-primary/60 bg-primary/5 p-4"
+                >
+                    <u-icon name="i-lucide-grid-3x3" class="hidden sm:block size-6 text-primary shrink-0" />
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-highlighted">
+                            {{ emptySquares === squares.length
+                                ? $t('bingo.setup_empty_title')
+                                : $t('bingo.setup_partial_title', { count: emptySquares, total: squares.length }) }}
+                        </p>
+                        <p class="text-sm text-muted">{{ $t('bingo.setup_desc') }}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <u-button
+                            icon="i-lucide-dices"
+                            :loading="rollingCard"
+                            :label="emptySquares === squares.length ? $t('tile_list.start_random_title') : $t('tile_list.fill_empty')"
+                            @click="rollCard"
+                        />
+                        <u-button
+                            color="neutral"
+                            variant="outline"
+                            icon="i-lucide-list-ordered"
+                            :label="$t('tile_list.title')"
+                            @click="showTileList = true"
+                        />
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                     <div class="lg:col-span-2">
                         <!-- The "click a square" line moved into the
@@ -556,6 +588,7 @@
                     type="BINGO"
                     :items="squares"
                     :total="liveCard.size * liveCard.size"
+                    :reviewing="reviewingRoll"
                 />
                 <bingo-review-modal v-model:open="showReviewModal" :event-id="liveEvent.id" :claims="pending" />
                 <!-- The single-claim path onSquareClick() takes for a
@@ -1175,6 +1208,27 @@ onMounted(() => {
         showTileList.value = true;
     }
 });
+
+const emptySquares = computed(() => squares.value.filter((square) => !square.label && !square.isWildcard && !square.hidden).length);
+const rollingCard = ref(false);
+const reviewingRoll = ref(false);
+
+watch(showTileList, (open) => {
+    if (!open) reviewingRoll.value = false;
+});
+
+function rollCard() {
+    router.post(`/events/${liveEvent.value.id}/bingo/fill`, {}, {
+        preserveScroll: true,
+        onStart: () => { rollingCard.value = true; },
+        onSuccess: () => {
+            reviewingRoll.value = true;
+            showTileList.value = true;
+        },
+        onError: (errors) => console.error(errors),
+        onFinish: () => { rollingCard.value = false; },
+    });
+}
 const showSettingsModal = ref(false);
 const showReviewModal = ref(false);
 const squareModalOpen = ref(false);

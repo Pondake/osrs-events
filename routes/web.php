@@ -23,7 +23,6 @@ use App\Http\Controllers\BingoController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardInviteController;
 use App\Http\Controllers\CommunityController;
-use App\Http\Controllers\DevFillController;
 use App\Http\Controllers\EventBlueprintController;
 use App\Http\Controllers\EventDraftController;
 use App\Http\Controllers\EventParticipationController;
@@ -292,6 +291,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::patch('/events/{event}/bingo/claims/{completion}', [BingoController::class, 'review'])->name('events.bingo.review');
     Route::patch('/events/{event}/bingo/squares/{square}', [BingoController::class, 'updateSquare'])->name('events.bingo.square');
     Route::patch('/events/{event}/bingo', [BingoController::class, 'updateCard'])->name('events.bingo.card');
+    Route::post('/events/{event}/bingo/fill', [BingoController::class, 'fill'])->name('events.bingo.fill');
     Route::post('/events/{event}/bingo/reveal', [BingoController::class, 'reveal'])->name('events.bingo.reveal');
 
     // Entering a race is a separate decision from being allowed to look at
@@ -601,8 +601,6 @@ if (app()->environment('local')) {
 
         return redirect('/');
     })->middleware('signed')->withoutMiddleware(EnsureSiteUnlocked::class)->name('dev.login');
-
-    Route::post('/dev/events/{event}/fill-random', DevFillController::class)->middleware('auth')->name('dev.fill-random');
 }
 
 Route::get('/{page}', [PageController::class, 'show'])->name('pages.show');

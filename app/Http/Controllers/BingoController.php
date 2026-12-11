@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\BingoCard;
 use App\Models\BingoCompletion;
 use App\Models\BingoSquare;
 use App\Models\Event;
 use App\Models\EventParticipant;
+use App\Models\Task;
+use App\Services\BingoFillService;
 use App\Services\BingoNotifier;
 use App\Services\BingoService;
 use App\Services\BoardAccessService;
@@ -346,6 +349,40 @@ class BingoController extends Controller
         ]);
 
         return back()->with('board-save', trans('bingo.square_saved'));
+    }
+
+    /** Random tasks: every empty square, or a new roll for the squares in `positions`. */
+    public function fill(Request $request, Event $event, BingoFillService $filler): RedirectResponse
+    {
+        abort_unless($event->type === 'BINGO', 404);
+        $this->assertCanEditEvent($request->user(), $event);
+
+        $card = $event->bingoCard;
+        abort_unless($card !== null, 404);
+
+        $data = $request->validate([
+            'positions' => ['sometimes', 'array', 'min:1'],
+            'positions.*' => ['integer', 'min:0'],
+        ]);
+
+        if (! Task::query()->exists()) {
+            return back()->with('board-save-error', trans('tile_list.fill_random_no_tasks'));
+        }
+
+        $positions = isset($data['positions']) ? array_map('intval', $data['positions']) : null;
+        $count = $filler->fill($card, $positions);
+
+        if ($count === 0) {
+            return back()->with('board-save', trans('tile_list.fill_nothing_left'));
+        }
+
+        AuditLog::record('bingo.auto_filled', $event, ['squares' => $count, 'reroll' => $positions !== null]);
+
+        if ($positions !== null && count($positions) === 1) {
+            return back()->with('board-save', trans('tile_list.rerolled', ['n' => $positions[0] + 1]));
+        }
+
+        return back()->with('board-save', trans('tile_list.fill_random_done', ['count' => $count]));
     }
 
     /**

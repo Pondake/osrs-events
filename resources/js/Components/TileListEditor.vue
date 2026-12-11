@@ -10,7 +10,7 @@
                 <!-- How far along you are. A grid of 49 tiles gives no answer
                      to "am I done", and counting empty squares by eye is the
                      job this list exists to replace. -->
-                <div>
+                <div v-if="!isBingo || filled > 0">
                     <div class="flex items-center justify-between text-sm mb-1.5">
                         <span class="text-muted">{{ $t('tile_list.progress', { filled, total: rows.length }) }}</span>
                         <span class="tabular-nums text-highlighted">{{ pct }}%</span>
@@ -35,83 +35,143 @@
                     />
                 </div>
 
+                <div v-if="isBingo && filled === 0" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                        type="button"
+                        class="flex flex-col items-start gap-1.5 rounded-lg p-4 text-left ring ring-primary/60 bg-primary/5 hover:bg-primary/10 transition-colors disabled:opacity-60"
+                        :disabled="rolling"
+                        @click="roll()"
+                    >
+                        <span class="flex items-center gap-2 font-semibold text-highlighted">
+                            <u-icon :name="rolling ? 'i-lucide-loader-circle' : 'i-lucide-dices'" class="size-5 text-primary" :class="rolling ? 'animate-spin' : ''" />
+                            {{ $t('tile_list.start_random_title') }}
+                        </span>
+                        <span class="text-sm text-muted">{{ $t('tile_list.start_random_desc') }}</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="flex flex-col items-start gap-1.5 rounded-lg p-4 text-left ring ring-default hover:bg-elevated transition-colors"
+                        @click="toggle(0)"
+                    >
+                        <span class="flex items-center gap-2 font-semibold text-highlighted">
+                            <u-icon name="i-lucide-pencil" class="size-5 text-muted" />
+                            {{ $t('tile_list.start_manual_title') }}
+                        </span>
+                        <span class="text-sm text-muted">{{ $t('tile_list.start_manual_desc') }}</span>
+                    </button>
+                </div>
+
+                <div
+                    v-else-if="isBingo && filled < rows.length"
+                    class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg ring ring-primary/60 bg-primary/5 p-3"
+                >
+                    <p class="text-sm text-muted flex-1">{{ $t('tile_list.fill_empty_hint', { count: rows.length - filled }) }}</p>
+                    <u-button
+                        color="primary"
+                        icon="i-lucide-dices"
+                        class="shrink-0 justify-center"
+                        :loading="rolling"
+                        :label="$t('tile_list.fill_empty')"
+                        @click="roll()"
+                    />
+                </div>
+
+                <u-alert
+                    v-else-if="isBingo && (justRolled || reviewing)"
+                    color="success"
+                    variant="subtle"
+                    icon="i-lucide-dices"
+                    :title="$t('tile_list.review_title')"
+                    :description="$t('tile_list.review_desc')"
+                />
+
                 <!-- Which way the numbering runs. The two grids genuinely
                      disagree — a Snakes & Ladders board is a track that
                      starts bottom-left and snakes upward, a bingo card is
                      read like text — and a numbered list with no stated
                      direction is a list you cannot map onto the board. -->
-                <u-alert
-                    color="neutral"
-                    variant="subtle"
-                    :icon="isBingo ? 'i-lucide-corner-down-right' : 'i-lucide-move-up-right'"
-                    :description="$t(isBingo ? 'tile_list.direction_bingo' : 'tile_list.direction_board')"
-                />
-
-                <div class="flex items-center gap-2">
-                    <u-switch v-model="onlyEmpty" :label="$t('tile_list.only_empty')" />
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p class="flex items-start gap-2 text-xs text-muted">
+                        <u-icon :name="isBingo ? 'i-lucide-corner-down-right' : 'i-lucide-move-up-right'" class="size-4 shrink-0" />
+                        {{ $t(isBingo ? 'tile_list.direction_bingo' : 'tile_list.direction_board') }}
+                    </p>
+                    <u-switch v-if="filled > 0" v-model="onlyEmpty" class="shrink-0" :label="$t('tile_list.only_empty')" />
                 </div>
 
                 <div class="divide-y divide-default rounded-lg ring ring-default max-h-[26rem] overflow-y-auto">
                     <div v-for="row in visibleRows" :key="row.position">
-                        <button
-                            type="button"
-                            class="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-elevated transition-colors"
-                            :class="expanded === row.position ? 'bg-elevated' : ''"
-                            @click="toggle(row.position)"
-                        >
-                            <span class="w-8 shrink-0 text-xs font-semibold tabular-nums text-muted">
-                                {{ row.label }}
-                            </span>
+                        <div class="flex items-center" :class="expanded === row.position ? 'bg-elevated' : ''">
+                            <button
+                                type="button"
+                                class="flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 text-left hover:bg-elevated transition-colors"
+                                @click="toggle(row.position)"
+                            >
+                                <span class="w-8 shrink-0 text-xs font-semibold tabular-nums text-muted">
+                                    {{ row.label }}
+                                </span>
 
-                            <img v-if="row.iconUrl" :src="row.iconUrl" alt="" class="size-6 object-contain shrink-0" />
-                            <u-icon v-else-if="row.isWildcard" name="i-lucide-star" class="size-5 text-warning shrink-0" />
-                            <!-- A snake or a ladder is not an unfilled tile
-                                 waiting for a task, so it does not get the
-                                 dashed square and the word "Empty" — the
-                                 badge to the right says what it is instead. -->
-                            <u-icon
-                                v-else-if="row.type === 'SNAKE'"
-                                name="i-lucide-move-down"
-                                class="size-5 text-error shrink-0"
-                            />
-                            <u-icon
-                                v-else-if="row.type === 'LADDER'"
-                                name="i-lucide-move-up"
-                                class="size-5 text-success shrink-0"
-                            />
-                            <u-icon v-else name="i-lucide-square-dashed" class="size-5 text-dimmed shrink-0" />
+                                <img v-if="row.iconUrl" :src="row.iconUrl" alt="" class="size-6 object-contain shrink-0" />
+                                <u-icon v-else-if="row.isWildcard" name="i-lucide-star" class="size-5 text-warning shrink-0" />
+                                <!-- A snake or a ladder is not an unfilled tile
+                                     waiting for a task, so it does not get the
+                                     dashed square and the word "Empty" — the
+                                     badge to the right says what it is instead. -->
+                                <u-icon
+                                    v-else-if="row.type === 'SNAKE'"
+                                    name="i-lucide-move-down"
+                                    class="size-5 text-error shrink-0"
+                                />
+                                <u-icon
+                                    v-else-if="row.type === 'LADDER'"
+                                    name="i-lucide-move-up"
+                                    class="size-5 text-success shrink-0"
+                                />
+                                <u-icon v-else name="i-lucide-square-dashed" class="size-5 text-dimmed shrink-0" />
 
-                            <span class="flex-1 min-w-0 truncate text-sm" :class="rowLabel(row).muted ? 'text-dimmed italic' : ''">
-                                {{ rowLabel(row).text }}
-                            </span>
+                                <span class="flex-1 min-w-0 truncate text-sm" :class="rowLabel(row).muted ? 'text-dimmed italic' : ''">
+                                    {{ rowLabel(row).text }}
+                                </span>
 
-                            <!-- Snakes and ladders say where they go, since
-                                 that is the whole of what makes them one. -->
-                            <u-badge
-                                v-if="isDirty(row.position)"
-                                :label="$t('tile_list.unsaved')"
-                                color="warning"
-                                variant="subtle"
-                                size="sm"
-                                class="shrink-0"
-                            />
+                                <!-- Snakes and ladders say where they go, since
+                                     that is the whole of what makes them one. -->
+                                <u-badge
+                                    v-if="isDirty(row.position)"
+                                    :label="$t('tile_list.unsaved')"
+                                    color="warning"
+                                    variant="subtle"
+                                    size="sm"
+                                    class="shrink-0"
+                                />
 
-                            <u-badge
-                                v-if="row.type && row.type !== 'NORMAL'"
-                                :label="row.type === 'SNAKE'
-                                    ? $t('tile_list.snake_to', { n: (row.targetPosition ?? 0) + 1 })
-                                    : $t('tile_list.ladder_to', { n: (row.targetPosition ?? 0) + 1 })"
-                                :color="row.type === 'SNAKE' ? 'error' : 'success'"
-                                variant="subtle"
-                                size="sm"
-                                class="shrink-0"
-                            />
+                                <u-badge
+                                    v-if="row.type && row.type !== 'NORMAL'"
+                                    :label="row.type === 'SNAKE'
+                                        ? $t('tile_list.snake_to', { n: (row.targetPosition ?? 0) + 1 })
+                                        : $t('tile_list.ladder_to', { n: (row.targetPosition ?? 0) + 1 })"
+                                    :color="row.type === 'SNAKE' ? 'error' : 'success'"
+                                    variant="subtle"
+                                    size="sm"
+                                    class="shrink-0"
+                                />
 
-                            <u-icon
-                                :name="expanded === row.position ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                                class="size-4 text-muted shrink-0"
+                                <u-icon
+                                    :name="expanded === row.position ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                                    class="size-4 text-muted shrink-0"
+                                />
+                            </button>
+                            <u-button
+                                v-if="isBingo && !row.isWildcard"
+                                color="neutral"
+                                variant="ghost"
+                                icon="i-lucide-dices"
+                                class="shrink-0 self-stretch px-3 rounded-none"
+                                :loading="rollingPosition === row.position"
+                                :disabled="rolling || isDirty(row.position)"
+                                :aria-label="$t('tile_list.reroll', { n: row.label })"
+                                :title="$t('tile_list.reroll', { n: row.label })"
+                                @click="roll([row.position])"
                             />
-                        </button>
+                        </div>
 
                         <!-- Inline rather than a nested dialog. A modal on top
                              of a modal traps focus twice and hides the list
@@ -223,17 +283,6 @@
             <p v-if="dirtyCount" class="text-xs text-warning w-full sm:w-auto">
                 {{ $t('tile_list.unsaved_count', { count: dirtyCount }) }}
             </p>
-            <!-- Local only: fills every empty square with a random task. A
-                 board has "Fill the rest" above instead. -->
-            <u-button
-                v-if="isLocal && isBingo"
-                color="neutral"
-                variant="ghost"
-                icon="i-lucide-shuffle"
-                :loading="filling"
-                :label="$t('tile_list.fill_random')"
-                @click="fillRandomly"
-            />
             <u-button color="neutral" variant="outline" class="ms-auto" :label="$t('tile_list.done')" @click="isOpen = false" />
         </template>
     </u-modal>
@@ -241,7 +290,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import TaskPicker from '@/Components/TaskPicker.vue';
 import { canHoldJump, jumpTargetPositions } from '@/Support/board';
@@ -270,6 +319,8 @@ const props = defineProps({
     // tile is only created on first edit.
     items: { type: Array, default: () => [] },
     total: { type: Number, required: true },
+    // Opened straight after a random fill from the board, to review it.
+    reviewing: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update:open']);
@@ -278,14 +329,26 @@ const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open',
 
 const isBingo = computed(() => props.type === 'BINGO');
 
-const isLocal = computed(() => Boolean(usePage().props?.site?.isLocal));
-const filling = ref(false);
+const rolling = ref(false);
+const rollingPosition = ref(null);
+const justRolled = ref(false);
 
-function fillRandomly() {
-    filling.value = true;
-    router.post(`/dev/events/${props.eventId}/fill-random`, {}, {
+/** Random tasks: every empty square, or a new roll for the given positions. */
+function roll(positions = null) {
+    rolling.value = true;
+    rollingPosition.value = positions?.length === 1 ? positions[0] : null;
+
+    router.post(`/events/${props.eventId}/bingo/fill`, positions ? { positions } : {}, {
         preserveScroll: true,
-        onFinish: () => (filling.value = false),
+        onSuccess: () => {
+            if (!positions) justRolled.value = true;
+            positions?.forEach((position) => delete drafts.value[position]);
+        },
+        onError: (errors) => console.error(errors),
+        onFinish: () => {
+            rolling.value = false;
+            rollingPosition.value = null;
+        },
     });
 }
 
@@ -430,7 +493,10 @@ function discard(position) {
 }
 
 watch(() => props.open, (open) => {
-    if (!open) expanded.value = null;
+    if (!open) {
+        expanded.value = null;
+        justRolled.value = false;
+    }
 });
 
 function tileTypeOptions(position) {

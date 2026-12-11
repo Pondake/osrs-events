@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Task;
+use Illuminate\Support\Collection;
+
+class RandomTaskPicker
+{
+    /**
+     * Tasks from the library in random order, the ones not in use yet first.
+     * Once the library runs out, the least-used come round again rather than
+     * leaving squares empty.
+     *
+     * @param  Collection<int, string|null>  $inUse  task ids already on the board
+     * @return array<int, string>
+     */
+    public function pick(int $needed, Collection $inUse): array
+    {
+        if ($needed <= 0) {
+            return [];
+        }
+
+        $library = Task::query()->pluck('id');
+
+        if ($library->isEmpty()) {
+            return [];
+        }
+
+        $used = $inUse->filter()->countBy();
+        $picked = [];
+
+        while (count($picked) < $needed) {
+            $round = $library
+                ->shuffle()
+                ->sortBy(fn (string $id) => $used->get($id, 0))
+                ->take($needed - count($picked));
+
+            foreach ($round as $id) {
+                $picked[] = $id;
+                $used->put($id, $used->get($id, 0) + 1);
+            }
+        }
+
+        return $picked;
+    }
+}
