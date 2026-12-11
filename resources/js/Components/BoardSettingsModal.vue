@@ -4,7 +4,7 @@
         :title="isEdit ? $t('admin.edit_board') : $t('admin.create_board')"
         :description="isEdit ? undefined : $t('admin.create_board_desc')"
         :dismissible="false"
-        :ui="{ content: 'max-w-2xl' }"
+        :ui="{ content: isEdit ? 'max-w-2xl' : 'max-w-3xl' }"
     >
         <template #body>
             <!-- Every problem with the form, in one place, before the tabs.

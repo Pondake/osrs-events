@@ -2,7 +2,7 @@
     <div class="space-y-3 py-2">
         <p class="text-sm text-muted">{{ $t('events.type_desc') }}</p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] gap-4 items-start">
+        <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] gap-4 items-start">
             <div class="flex flex-col gap-2" @mouseleave="hovered = null">
                 <button
                     v-for="option in options"
@@ -64,34 +64,35 @@ const props = defineProps({
     form: { type: Object, required: true },
 });
 
+// Board or standings only, made by tools/videos/preview.
 const PREVIEWS = {
     SNAKES_LADDERS: {
-        video: '/videos/sl-board-f0050b86.webm',
-        fallback: '/videos/sl-board-80052149.mp4',
-        poster: '/videos/sl-board-poster-e1e20d11.webp',
-        width: 1168,
-        height: 1256,
+        video: '/videos/preview-snakes-ladders-66b1e1f3.webm',
+        fallback: '/videos/preview-snakes-ladders-360be177.mp4',
+        poster: '/videos/preview-snakes-ladders-poster-ecb74a8c.webp',
+        width: 640,
+        height: 640,
     },
     BINGO: {
-        video: '/videos/bingo-review-7b6ccd2f.webm',
-        fallback: '/videos/bingo-review-e9250b26.mp4',
-        poster: '/videos/bingo-review-poster-c9187e84.webp',
-        width: 1288,
-        height: 1460,
+        video: '/videos/preview-bingo-10fff434.webm',
+        fallback: '/videos/preview-bingo-d301f95d.mp4',
+        poster: '/videos/preview-bingo-poster-06a0891f.webp',
+        width: 640,
+        height: 640,
     },
     SKILL_RACE: {
-        video: '/videos/skill-race-f2b51bd7.webm',
-        fallback: '/videos/skill-race-28d819da.mp4',
-        poster: '/videos/skill-race-poster-9d234615.webp',
-        width: 1168,
-        height: 1516,
+        video: '/videos/preview-skill-race-e2e53e57.webm',
+        fallback: '/videos/preview-skill-race-bfa4478c.mp4',
+        poster: '/videos/preview-skill-race-poster-21db0f45.webp',
+        width: 640,
+        height: 804,
     },
     DROP_RACE: {
-        video: '/videos/drop-race-6bca09a8.webm',
-        fallback: '/videos/drop-race-59efac65.mp4',
-        poster: '/videos/drop-race-poster-a1225460.webp',
-        width: 1168,
-        height: 1516,
+        video: '/videos/preview-drop-race-e13d06ad.webm',
+        fallback: '/videos/preview-drop-race-13dd48e3.mp4',
+        poster: '/videos/preview-drop-race-poster-9f0a46dd.webp',
+        width: 640,
+        height: 804,
     },
 };
 
