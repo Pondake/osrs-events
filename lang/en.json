@@ -2124,6 +2124,7 @@
     "landing.video_time": ":current of :total",
     "launchpad.title": "Get ready",
     "launchpad.progress": ":done of :total done",
+    "launchpad.go_to_step": "Go to step :n: :title",
     "launchpad.hide": "Hide",
     "launchpad.skip": "Skip",
     "launchpad.step_of": "Step :n of :total",

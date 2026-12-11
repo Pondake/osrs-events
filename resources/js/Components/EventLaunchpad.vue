@@ -1,15 +1,26 @@
 <template>
-    <section v-if="visible" class="space-y-3" aria-labelledby="launchpad-title">
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <section v-if="visible" class="space-y-3 rounded-lg ring ring-default bg-elevated p-3 sm:p-4" aria-labelledby="launchpad-title">
+        <div class="flex flex-wrap items-center justify-between gap-x-4">
+            <div class="flex flex-wrap items-center gap-x-3">
                 <h2 id="launchpad-title" class="text-sm font-semibold">{{ $t('launchpad.title') }}</h2>
-                <div class="flex items-center gap-1" aria-hidden="true">
-                    <span
-                        v-for="step in steps"
+                <div class="flex items-center">
+                    <button
+                        v-for="(step, index) in steps"
                         :key="step.key"
-                        class="block h-1.5 w-4 rounded-full"
-                        :class="step.state === 'done' ? 'bg-primary' : 'bg-elevated'"
-                    />
+                        type="button"
+                        class="group flex h-11 items-center px-0.5"
+                        :aria-label="$t('launchpad.go_to_step', { n: index + 1, title: $t(`launchpad.${step.key}_title`) })"
+                        :aria-current="index === shown ? 'step' : undefined"
+                        @click="focus = index"
+                    >
+                        <span
+                            class="block h-1.5 rounded-full transition-all group-hover:bg-primary/70"
+                            :class="[
+                                step.state === 'done' ? 'bg-primary' : 'bg-accented',
+                                index === shown ? 'w-8' : 'w-4',
+                            ]"
+                        />
+                    </button>
                 </div>
                 <span class="text-xs text-muted">{{ $t('launchpad.progress', { done: doneCount, total: steps.length }) }}</span>
             </div>
@@ -21,23 +32,23 @@
         <div class="overflow-x-clip -mx-1 px-1 py-1">
             <div
                 class="flex items-stretch gap-3 transition-transform duration-300 ease-out motion-reduce:transition-none"
-                :style="{ transform: `translateX(calc(${-lead} * (${CARD_WIDTH} + 0.75rem)))` }"
+                :style="{ transform: `translateX(calc(${-shown} * (${CARD_WIDTH} + 0.75rem)))` }"
             >
                 <div
                     v-for="(step, index) in steps"
                     :key="step.key"
                     class="flex-none flex flex-col gap-2 rounded-lg p-3 ring transition-opacity"
                     :class="[
-                        step.key === activeKey ? 'ring-primary/60 bg-primary/5' : 'ring-default bg-default',
-                        step.state ? 'opacity-60' : '',
+                        index === shown ? 'ring-primary/60 bg-primary/5' : 'ring-default bg-default',
+                        step.state && index !== shown ? 'opacity-60' : '',
                     ]"
                     :style="{ width: CARD_WIDTH }"
-                    :inert="index < lead || undefined"
+                    :inert="index < shown || undefined"
                 >
                     <div class="flex items-center justify-between gap-2 min-h-7">
                         <span
                             class="text-xs font-semibold"
-                            :class="step.state === 'done' ? 'text-success' : step.key === activeKey ? 'text-primary' : 'text-muted'"
+                            :class="step.state === 'done' ? 'text-success' : index === shown ? 'text-primary' : 'text-muted'"
                         >
                             {{ stepLabel(step, index) }}
                         </span>
@@ -168,7 +179,7 @@ const props = defineProps({
 
 const emit = defineEmits(['settings']);
 
-const CARD_WIDTH = 'min(20rem, calc(100vw - 3rem))';
+const CARD_WIDTH = 'min(20rem, calc(100vw - 5.5rem))';
 
 const storageKey = computed(() => `launchpad:${props.event.id}`);
 const local = ref({});
@@ -197,9 +208,15 @@ function save(next) {
     }
 }
 
-const mark = (key, state) => save({ [key]: state });
+function mark(key, state) {
+    focus.value = null;
+    save({ [key]: state });
+}
 const hide = () => save({ hidden: true });
-const unskip = () => save(Object.fromEntries(Object.entries(local.value).filter(([, v]) => v !== 'skipped')));
+function unskip() {
+    focus.value = null;
+    save(Object.fromEntries(Object.entries(local.value).filter(([, v]) => v !== 'skipped')));
+}
 
 const visible = computed(() => !local.value.hidden);
 
@@ -226,7 +243,10 @@ const lead = computed(() => {
     return index === -1 ? steps.value.length : index;
 });
 
-const activeKey = computed(() => steps.value[lead.value]?.key ?? null);
+// A pill picks a step to look at; finishing or skipping one moves on again.
+const focus = ref(null);
+const shown = computed(() => focus.value ?? lead.value);
+
 const doneCount = computed(() => steps.value.filter((step) => step.state === 'done').length);
 const allDone = computed(() => doneCount.value === steps.value.length);
 const anySkipped = computed(() => steps.value.some((step) => step.state === 'skipped'));
