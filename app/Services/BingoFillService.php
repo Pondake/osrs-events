@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Random tasks for a bingo card: every empty square at once, or a new roll
- * for the squares a host points at. Free squares are never touched.
+ * for the squares a host points at. Free squares are never touched, and no
+ * task lands on the card twice: a square left empty is better than a card of
+ * repeats.
  */
 class BingoFillService
 {
@@ -16,9 +18,9 @@ class BingoFillService
 
     /**
      * @param  array<int, int>|null  $positions  null fills every empty square
-     * @return int how many squares got a task
+     * @return array{filled: int, left: int}
      */
-    public function fill(BingoCard $card, ?array $positions = null): int
+    public function fill(BingoCard $card, ?array $positions = null): array
     {
         return DB::transaction(function () use ($card, $positions) {
             $squares = $card->squares()->orderBy('position')->get();
@@ -32,7 +34,7 @@ class BingoFillService
 
             // The squares being rerolled count as in use too, so a new roll
             // lands on a different task rather than the one it replaces.
-            $taskIds = $this->picker->pick($targets->count(), $squares->pluck('task_id'));
+            $taskIds = $this->picker->pickUnused($targets->count(), $squares->pluck('task_id'));
 
             foreach ($targets as $i => $square) {
                 if (! isset($taskIds[$i])) {
@@ -47,7 +49,9 @@ class BingoFillService
                 ]);
             }
 
-            return min($targets->count(), count($taskIds));
+            $filled = min($targets->count(), count($taskIds));
+
+            return ['filled' => $filled, 'left' => $targets->count() - $filled];
         });
     }
 }

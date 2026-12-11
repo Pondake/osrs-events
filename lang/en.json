@@ -2811,6 +2811,8 @@
     "tile_list.fill_random_no_tasks": "There are no tasks to fill with yet",
     "tile_list.fill_rest": "Fill the rest",
     "tile_list.fill_rest_hint": "Puts a task from the library on every empty tile, and adds snakes and ladders if the board has none. Tiles you already set stay as they are.",
+    "tile_list.fill_library_used_up": "Every task in the library is already on this card. Pick the rest from the wiki yourself.",
+    "tile_list.fill_random_partial": "Filled :count squares. The library has no more different tasks, so pick the last :left yourself.",
     "tile_list.rerolled": "Square :n got a new random task",
     "tile_list.reroll": "Roll a random task for square :n",
     "tile_list.start_random_title": "Roll a random card",

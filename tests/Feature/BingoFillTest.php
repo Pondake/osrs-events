@@ -69,14 +69,31 @@ class BingoFillTest extends TestCase
     }
 
     #[Test]
-    public function a_small_library_still_fills_the_whole_card(): void
+    public function a_small_library_never_repeats_a_task_on_the_card(): void
     {
         [$owner, $event, $card] = $this->card(5);
         $this->library(3);
 
-        $this->actingAs($owner)->post("/events/{$event->id}/bingo/fill");
+        $this->actingAs($owner)->post("/events/{$event->id}/bingo/fill")
+            ->assertSessionHas('board-save-error', trans('tile_list.fill_random_partial', ['count' => 3, 'left' => 22]));
 
-        $this->assertSame(0, $card->squares()->whereNull('task_id')->count());
+        $taskIds = $card->squares()->whereNotNull('task_id')->pluck('task_id');
+        $this->assertCount(3, $taskIds);
+        $this->assertCount(3, $taskIds->unique());
+    }
+
+    #[Test]
+    public function a_reroll_with_nothing_new_left_keeps_the_square(): void
+    {
+        [$owner, $event, $card] = $this->card();
+        $this->library(1);
+        $task = Task::first();
+        $card->squares()->where('position', 0)->update(['task_id' => $task->id]);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/bingo/fill", ['positions' => [0]])
+            ->assertSessionHas('board-save-error', trans('tile_list.fill_library_used_up'));
+
+        $this->assertSame($task->id, $card->squares()->where('position', 0)->value('task_id'));
     }
 
     #[Test]

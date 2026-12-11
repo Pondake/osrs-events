@@ -44,4 +44,25 @@ class RandomTaskPicker
 
         return $picked;
     }
+
+    /**
+     * Tasks that are not in use yet, in random order, never repeating.
+     * Fewer than asked for when the library runs out.
+     *
+     * @param  Collection<int, string|null>  $inUse
+     * @return array<int, string>
+     */
+    public function pickUnused(int $needed, Collection $inUse): array
+    {
+        if ($needed <= 0) {
+            return [];
+        }
+
+        return Task::query()
+            ->whereNotIn('id', $inUse->filter()->unique()->values())
+            ->inRandomOrder()
+            ->limit($needed)
+            ->pluck('id')
+            ->all();
+    }
 }

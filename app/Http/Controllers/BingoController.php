@@ -370,19 +370,27 @@ class BingoController extends Controller
         }
 
         $positions = isset($data['positions']) ? array_map('intval', $data['positions']) : null;
-        $count = $filler->fill($card, $positions);
+        ['filled' => $filled, 'left' => $left] = $filler->fill($card, $positions);
 
-        if ($count === 0) {
-            return back()->with('board-save', trans('tile_list.fill_nothing_left'));
+        if ($filled > 0) {
+            AuditLog::record('bingo.auto_filled', $event, ['squares' => $filled, 'reroll' => $positions !== null]);
         }
 
-        AuditLog::record('bingo.auto_filled', $event, ['squares' => $count, 'reroll' => $positions !== null]);
+        if ($filled === 0) {
+            return $left > 0
+                ? back()->with('board-save-error', trans('tile_list.fill_library_used_up'))
+                : back()->with('board-save', trans('tile_list.fill_nothing_left'));
+        }
+
+        if ($left > 0) {
+            return back()->with('board-save-error', trans('tile_list.fill_random_partial', ['count' => $filled, 'left' => $left]));
+        }
 
         if ($positions !== null && count($positions) === 1) {
             return back()->with('board-save', trans('tile_list.rerolled', ['n' => $positions[0] + 1]));
         }
 
-        return back()->with('board-save', trans('tile_list.fill_random_done', ['count' => $count]));
+        return back()->with('board-save', trans('tile_list.fill_random_done', ['count' => $filled]));
     }
 
     /**
