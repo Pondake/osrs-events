@@ -198,8 +198,8 @@ onMounted(async () => {
     toast = useToast();
 });
 
-function save(next) {
-    local.value = { ...local.value, ...next };
+function save(next, { replace = false } = {}) {
+    local.value = replace ? next : { ...local.value, ...next };
 
     try {
         localStorage.setItem(storageKey.value, JSON.stringify(local.value));
@@ -215,7 +215,7 @@ function mark(key, state) {
 const hide = () => save({ hidden: true });
 function unskip() {
     focus.value = null;
-    save(Object.fromEntries(Object.entries(local.value).filter(([, v]) => v !== 'skipped')));
+    save(Object.fromEntries(Object.entries(local.value).filter(([, v]) => v !== 'skipped')), { replace: true });
 }
 
 const visible = computed(() => !local.value.hidden);
