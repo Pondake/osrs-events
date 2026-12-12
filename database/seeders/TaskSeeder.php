@@ -128,7 +128,7 @@ class TaskSeeder extends Seeder
             ],
             'Kill 5 Zulrah' => [
                 'description' => 'Learn the rotation or bring a guide — it changes phase on you.',
-                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Zulrah.png/100px-Zulrah.png',
+                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Zulrah_%28serpentine%29.png/100px-Zulrah_%28serpentine%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Zulrah',
             ],
             'Kill the Kraken' => [
@@ -167,7 +167,7 @@ class TaskSeeder extends Seeder
             ],
             'Kill the Alchemical Hydra' => [
                 'description' => 'Karuulm Slayer Dungeon, level 95 Slayer. Four phases, watch the attack switches.',
-                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Alchemical_Hydra.png/100px-Alchemical_Hydra.png',
+                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Alchemical_Hydra_%28serpentine%29.png/100px-Alchemical_Hydra_%28serpentine%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Alchemical_Hydra',
             ],
 
@@ -208,13 +208,13 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Castle_Wars',
             ],
             'Complete a Tempoross kill' => [
-                'description' => 'Southwest of Land\'s End. Reward pool spinning counts as complete.',
+                'description' => 'Take the Spirit Anglers\' boat from the Ruins of Unkah. A subdued Tempoross counts.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Tempoross.png/100px-Tempoross.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Tempoross',
             ],
             'Complete a Wintertodt kill' => [
-                'description' => 'Ver Sinhaza, north of the Feldip Hills. Any subdued Wintertodt counts.',
-                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Wintertodt.png/100px-Wintertodt.png',
+                'description' => 'Behind the Doors of Dinh in the Northern Tundras of Great Kourend. Any subdued Wintertodt counts.',
+                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Phoenix_%28follower%29.png/100px-Phoenix_%28follower%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Wintertodt',
             ],
             'Catch a Guardian at Zalcano' => [
