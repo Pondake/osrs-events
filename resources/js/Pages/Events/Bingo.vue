@@ -1208,6 +1208,16 @@ onMounted(() => {
         showTileList.value = true;
     }
 });
+watch(showTileList, (open) => {
+    if (open) return;
+
+    const url = new URL(window.location.href);
+
+    if (!url.searchParams.has('setup')) return;
+
+    url.searchParams.delete('setup');
+    window.history.replaceState(window.history.state, '', url);
+});
 
 const emptySquares = computed(() => squares.value.filter((square) => !square.label && !square.isWildcard && !square.hidden).length);
 const rollingCard = ref(false);

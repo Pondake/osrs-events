@@ -1114,9 +1114,9 @@ class BoardController extends Controller
         // squares" is not a next step anybody guesses — so the step that
         // actually finishes the job is offered rather than waited for. It is
         // a query parameter rather than a flash so a reload keeps it, and
-        // dismissing the dialog clears it.
+        // dismissing the dialog clears it. A race has nothing to fill in.
         return redirect()
-            ->route('events.show', ['event' => $event, 'setup' => 'tiles'])
+            ->route('events.show', $event->needsMetric() ? ['event' => $event] : ['event' => $event, 'setup' => 'tiles'])
             ->with('board-save', trans('admin.board_created'));
     }
 

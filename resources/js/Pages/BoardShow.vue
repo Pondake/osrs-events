@@ -1208,6 +1208,16 @@ onMounted(() => {
         showTileList.value = true;
     }
 });
+watch(showTileList, (open) => {
+    if (open) return;
+
+    const url = new URL(window.location.href);
+
+    if (!url.searchParams.has('setup')) return;
+
+    url.searchParams.delete('setup');
+    window.history.replaceState(window.history.state, '', url);
+});
 const editMode = ref(false);
 
 // ------------------------------------------------------- tile context menu
