@@ -98,6 +98,15 @@
                              stood 32px tall beside 28px siblings — the same
                              mismatch the Manage badge caused. -->
                         <u-button
+                            v-if="launchpadHidden"
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            icon="i-lucide-rocket"
+                            :label="$t('launchpad.show')"
+                            @click="saveLaunchpad({ hidden: false })"
+                        />
+                        <u-button
                             v-if="canEdit"
                             color="neutral"
                             variant="outline"
@@ -423,6 +432,7 @@ import { eventStatus, ordinal } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { formatMetricValue, metricLabel, rankedByLabel } from '@/Support/metrics';
 import { useMetricIcon } from '@/Composables/useMetricIcon';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import { useEventStream } from '@/Composables/useEventStream';
 
 // Async, exactly as BoardShow loads it: the modal reaches @nuxt/ui
@@ -432,6 +442,10 @@ const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaun
 
 const showSettingsModal = ref(false);
 const settingsTab = ref('basics');
+
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.event.id);
+onMounted(loadLaunchpad);
+const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
 
 function openSettingsTab(tab) {
     settingsTab.value = tab;

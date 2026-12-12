@@ -11,7 +11,7 @@
                         class="group flex h-11 items-center px-0.5"
                         :aria-label="$t('launchpad.go_to_step', { n: index + 1, title: $t(`launchpad.${step.key}_title`) })"
                         :aria-current="index === shown ? 'step' : undefined"
-                        @click="focus = index"
+                        @click="goTo(index)"
                     >
                         <span
                             class="block h-1.5 rounded-full transition-all group-hover:bg-primary/70"
@@ -27,23 +27,18 @@
             <u-button color="neutral" variant="ghost" size="sm" :label="$t('launchpad.hide')" @click="hide" />
         </div>
 
-        <!-- Done and skipped cards slide off to the left, so the next open
-             step always sits first. -->
-        <div class="overflow-x-clip -mx-1 px-1 py-1">
-            <div
-                class="flex items-stretch gap-3 transition-transform duration-300 ease-out motion-reduce:transition-none"
-                :style="{ transform: `translateX(calc(${-shown} * (${CARD_WIDTH} + 0.75rem)))` }"
-            >
+        <!-- Every step stays in the row; it scrolls to the open one. -->
+        <div class="-mx-1 px-1 py-1 overflow-x-auto snap-x snap-mandatory scroll-px-1 overscroll-x-contain">
+            <div ref="track" class="flex items-stretch gap-3">
                 <div
                     v-for="(step, index) in steps"
                     :key="step.key"
-                    class="flex-none flex flex-col gap-2 rounded-lg p-3 ring transition-opacity"
+                    class="flex-none snap-start flex flex-col gap-2 rounded-lg p-3 ring transition-opacity"
                     :class="[
                         index === shown ? 'ring-primary/60 bg-primary/5' : 'ring-default bg-default',
                         step.state && index !== shown ? 'opacity-60' : '',
                     ]"
                     :style="{ width: CARD_WIDTH }"
-                    :inert="index < shown || undefined"
                 >
                     <div class="flex items-center justify-between gap-2 min-h-7">
                         <span
@@ -142,7 +137,7 @@
                 </div>
 
                 <div
-                    class="flex-none flex flex-col justify-center gap-2 rounded-lg p-3 border border-dashed border-default"
+                    class="flex-none snap-start flex flex-col justify-center gap-2 rounded-lg p-3 border border-dashed border-default"
                     :style="{ width: CARD_WIDTH }"
                 >
                     <p class="font-semibold">{{ allDone ? $t('launchpad.end_done_title') : $t('launchpad.end_title') }}</p>
@@ -166,11 +161,12 @@
  * and the plugin are done comes from the server, so those steps tick
  * themselves however the host got there.
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { formatDate } from '@/Support/board';
 import { useInvites } from '@/Composables/useInvites';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 
 const props = defineProps({
     event: { type: Object, required: true },
@@ -181,32 +177,19 @@ const emit = defineEmits(['settings']);
 
 const CARD_WIDTH = 'min(20rem, calc(100vw - 5.5rem))';
 
-const storageKey = computed(() => `launchpad:${props.event.id}`);
-const local = ref({});
+const { local, load, save } = useLaunchpadState(props.event.id);
 
 let toast;
 onMounted(async () => {
-    try {
-        local.value = JSON.parse(localStorage.getItem(storageKey.value) ?? '{}') ?? {};
-    } catch (error) {
-        console.error(error);
-    }
+    load();
+
+    nextTick(() => scrollToShown('auto'));
 
     if (isInvite.value) fetchInvites();
 
     const { useToast } = await import('@nuxt/ui/composables/useToast');
     toast = useToast();
 });
-
-function save(next, { replace = false } = {}) {
-    local.value = replace ? next : { ...local.value, ...next };
-
-    try {
-        localStorage.setItem(storageKey.value, JSON.stringify(local.value));
-    } catch (error) {
-        console.error(error);
-    }
-}
 
 function mark(key, state) {
     focus.value = null;
@@ -219,6 +202,10 @@ function unskip() {
 }
 
 const visible = computed(() => !local.value.hidden);
+
+watch(visible, (shownNow) => {
+    if (shownNow) nextTick(() => scrollToShown('auto'));
+});
 
 const steps = computed(() => {
     const list = [
@@ -246,6 +233,25 @@ const lead = computed(() => {
 // A pill picks a step to look at; finishing or skipping one moves on again.
 const focus = ref(null);
 const shown = computed(() => focus.value ?? lead.value);
+
+const track = ref(null);
+
+function scrollToShown(behavior) {
+    const row = track.value;
+    const card = row?.children[shown.value];
+
+    if (!row || !card) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.parentElement.scrollTo({ left: card.offsetLeft - row.firstElementChild.offsetLeft, behavior: reduced ? 'auto' : behavior });
+}
+
+watch(shown, () => nextTick(() => scrollToShown('smooth')));
+
+function goTo(index) {
+    focus.value = index;
+    nextTick(() => scrollToShown('smooth'));
+}
 
 const doneCount = computed(() => steps.value.filter((step) => step.state === 'done').length);
 const allDone = computed(() => doneCount.value === steps.value.length);

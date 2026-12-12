@@ -615,6 +615,7 @@ import TileSurface from '@/Components/TileSurface.vue';
 import { openLinesThrough, strokesFor } from '@/Support/bingoLines';
 import { celebrate } from '@/Support/celebrate';
 import { useEventStream } from '@/Composables/useEventStream';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
@@ -722,6 +723,7 @@ const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
  * own state: a mode it toggles, a dialog it owns, a queue it counts.
  */
 const manageItems = computed(() => [
+    ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
     { key: 'edit', label: editing.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editing.value },
     { key: 'tiles', label: trans('tile_list.open'), icon: 'i-lucide-list-checks' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
@@ -771,6 +773,10 @@ const statusIcon = computed(() => ({
 
 const settingsTab = ref('basics');
 
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.event.id);
+onMounted(loadLaunchpad);
+const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
+
 function openSettingsTab(tab) {
     settingsTab.value = tab;
     showSettingsModal.value = true;
@@ -784,6 +790,7 @@ onMounted(() => {
 });
 
 function onManage(key) {
+    if (key === 'launchpad') saveLaunchpad({ hidden: false });
     if (key === 'edit') editing.value = ! editing.value;
     if (key === 'tiles') showTileList.value = true;
     if (key === 'review') showReviewModal.value = true;

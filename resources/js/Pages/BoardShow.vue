@@ -983,6 +983,7 @@ import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, claimAreaIsShown
 import { celebrate } from '@/Support/celebrate';
 import { bridgeParts, connection, endTiles, isSameRow, ladderParts, snakeParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
@@ -1745,6 +1746,7 @@ const isUpcoming = computed(() => eventStatus(liveBoard.value) === 'upcoming');
 
 /** The host's tools, in one menu — see EventManageMenu. */
 const manageItems = computed(() => [
+    ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
     { key: 'edit', label: editMode.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editMode.value },
     { key: 'tiles', label: trans('tile_list.open'), icon: 'i-lucide-list-checks' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
@@ -1775,6 +1777,7 @@ function onMore(key) {
 }
 
 function onManage(key) {
+    if (key === 'launchpad') saveLaunchpad({ hidden: false });
     if (key === 'edit') editMode.value = ! editMode.value;
     if (key === 'tiles') showTileList.value = true;
     if (key === 'settings') showSettingsModal.value = true;
@@ -1804,6 +1807,10 @@ const statusIcon = computed(() => ({
 }[eventStatus(liveBoard.value)] ?? 'i-lucide-circle-play'));
 
 const settingsTab = ref('basics');
+
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.board.id);
+onMounted(loadLaunchpad);
+const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
 
 function openSettingsTab(tab) {
     settingsTab.value = tab;
