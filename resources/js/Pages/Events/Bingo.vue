@@ -725,7 +725,7 @@ const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
 const manageItems = computed(() => [
     ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
     { key: 'edit', label: editing.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editing.value },
-    { key: 'tiles', label: trans('tile_list.open'), icon: 'i-lucide-list-checks' },
+    { key: 'tiles', label: trans(emptySquares.value ? 'tile_list.open' : 'tile_list.open_full'), icon: emptySquares.value ? 'i-lucide-list-checks' : 'i-lucide-list-ordered' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
     // Same entry BoardShow's menu carries, for the same reason: where the
     // event stands is what a host opens this menu for most often.

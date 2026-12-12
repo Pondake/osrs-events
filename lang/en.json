@@ -2836,6 +2836,7 @@
     "tile_list.ladder_to": "Ladder to :n",
     "tile_list.only_empty": "Only show what is still empty",
     "tile_list.open": "Fill in tiles",
+    "tile_list.open_full": "Tile list",
     "tile_list.progress": ":filled of :total filled in",
     "tile_list.snake_to": "Snake to :n",
     "tile_list.tile_n": "Tile :n",

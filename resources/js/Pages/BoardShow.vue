@@ -1607,6 +1607,7 @@ const minWidthClass = computed(() => BOARD_MIN_WIDTH[liveBoard.value.size] ?? BO
 
 const cols = computed(() => ({ SIZE_5X5: 5, SIZE_7X7: 7, SIZE_9X9: 9 }[liveBoard.value.size] ?? 7));
 const tileCount = computed(() => BOARD_TILE_COUNT[liveBoard.value.size] ?? 49);
+const boardIsFull = computed(() => props.tiles.filter((t) => t.task_id || t.title_override || t.type !== 'NORMAL').length >= tileCount.value);
 
 // Ported from the old Sidebar.vue's "your task" panel — shows the task
 // (icon/title/description) for whichever real tile the player is currently
@@ -1748,7 +1749,7 @@ const isUpcoming = computed(() => eventStatus(liveBoard.value) === 'upcoming');
 const manageItems = computed(() => [
     ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
     { key: 'edit', label: editMode.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editMode.value },
-    { key: 'tiles', label: trans('tile_list.open'), icon: 'i-lucide-list-checks' },
+    { key: 'tiles', label: trans(boardIsFull.value ? 'tile_list.open_full' : 'tile_list.open'), icon: boardIsFull.value ? 'i-lucide-list-ordered' : 'i-lucide-list-checks' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
     // Its own entry rather than "go to settings, then the last tab": where
     // an event stands — and pausing, ending or reopening it — is the thing a
