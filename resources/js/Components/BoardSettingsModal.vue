@@ -489,8 +489,10 @@ watch(() => props.open, (open) => {
 // Flattened for the summary above. useForm keeps errors as
 // { field: 'message' }, and the template needs both halves — the message to
 // show and the field to navigate by.
+// While creating, an error on the step on screen already sits under its field.
 const errorList = computed(() => Object.entries(form.errors ?? {})
     .filter(([, message]) => Boolean(message))
+    .filter(([field]) => isEdit.value || stepFor(field) !== currentStep.value)
     .map(([field, message]) => ({ field, message })));
 
 // ------------------------------------------------------- step validation
@@ -1156,9 +1158,17 @@ const FIELD_TABS = {
     team_ids: 'teams',
 };
 
+const stepFor = (field) => (field === 'type' ? 'type' : FIELD_TABS[field]);
+
 function showTabFor(errors) {
     const field = Object.keys(errors ?? {})[0];
     const tab = FIELD_TABS[field];
+
+    if (!isEdit.value) {
+        if (steps.value.some((s) => s.value === stepFor(field))) currentStep.value = stepFor(field);
+
+        return;
+    }
 
     // Only move if the target tab is actually on offer — the Teams tab does
     // not exist on a solo event, and jumping to a tab that is not rendered
