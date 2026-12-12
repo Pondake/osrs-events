@@ -60,11 +60,22 @@ export const uiConfig = {
     // and leave the header bright above its own dialog.
     // `wrapper` keeps a description that wraps clear of the close button,
     // which is absolutely positioned in the header's corner.
+    // On a phone the dialog takes almost the full width and gets a roomier
+    // header. Header and footer must not shrink: a tall body squeezed them
+    // and cut the title off at the top.
     modal: {
         slots: {
             overlay: 'z-[60]',
-            content: 'z-[60]',
+            content: 'z-[60] max-sm:max-h-[calc(100dvh-1rem)]',
+            header: 'shrink-0 max-sm:py-5',
+            footer: 'shrink-0',
             wrapper: 'pe-10',
+            close: 'max-sm:top-5',
+        },
+        variants: {
+            fullscreen: {
+                false: { content: 'max-sm:w-[calc(100vw-1rem)]' },
+            },
         },
     },
     // Above the z-[60] modal, or a popover opened from inside a dialog sits
