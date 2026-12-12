@@ -184,6 +184,10 @@ class BoardController extends Controller
             return $left > 0 ? ['key' => 'rolls_left', 'count' => $left] : ['key' => 'rolled_out'];
         }
 
+        if ($isHost) {
+            return ['key' => $event->needsMetric() ? 'standings' : 'nothing_to_review'];
+        }
+
         return ['key' => 'open'];
     }
 
