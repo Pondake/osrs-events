@@ -146,7 +146,7 @@
                 <!-- A TEAM event where you are on no assigned team: you can
                      look, but a claim would score against nobody. -->
                 <u-alert
-                    v-if="!hasWon && !canPlay && !canEdit"
+                    v-if="!hasWon && !canPlay && !canEdit && joined && liveEvent.mode === 'TEAM'"
                     icon="i-lucide-users"
                     color="warning"
                     variant="subtle"
