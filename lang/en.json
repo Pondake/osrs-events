@@ -243,7 +243,7 @@
     "admin.invite_uses_of": ":count of :max",
     "admin.invite_uses_suffix": "uses",
     "admin.invite_uses_unlimited": ":count used",
-    "admin.invites_after_create": "Invite links are created per event, so this fills in once the event exists. Create it, then reopen its settings to hand out links.",
+    "admin.invites_after_create": "Invite links belong to an event, so they can only be made once it exists. You can make the first one straight after creating it.",
     "admin.invites_empty": "No invites have been created yet.",
     "admin.invites_empty_filtered": "No invites match these filters.",
     "admin.invites_search_placeholder": "Search by label, code or event…",
