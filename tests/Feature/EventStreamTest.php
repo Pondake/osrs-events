@@ -409,6 +409,21 @@ class EventStreamTest extends TestCase
         $this->assertSame(9, $payload['players'][0]['current_position']);
     }
 
+    /** The page swaps its player list for this one, so it has to carry what the leaderboard row shows. */
+    #[Test]
+    public function a_board_payload_carries_how_far_each_player_has_to_go(): void
+    {
+        $event = $this->event('SNAKES_LADDERS');
+        $board = Board::create(['event_id' => $event->id, 'size' => 'SIZE_5X5']);
+        PlayerBoard::create(['user_id' => $this->player('One')->id, 'board_id' => $board->id, 'current_position' => 4]);
+
+        $player = $this->resolver()->for($event)->payload($event)['players'][0];
+
+        $this->assertSame(20, $player['tilesRemaining']);
+        $this->assertFalse($player['pathHasLadder']);
+        $this->assertFalse($player['pathHasSnake']);
+    }
+
     /** A new host must reach their open page; the stream carries no per-viewer rights, only that they changed. */
     #[Test]
     public function every_fingerprint_changes_when_the_hosts_do(): void

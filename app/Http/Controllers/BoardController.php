@@ -20,6 +20,7 @@ use App\Models\UserGuild;
 use App\Notifications\EventStatusChanged;
 use App\Services\BingoService;
 use App\Services\BoardAccessService;
+use App\Services\BoardLeaderboardService;
 use App\Services\BoardReviewService;
 use App\Services\DiscordAnnouncer;
 use App\Services\EventFinishService;
@@ -434,9 +435,7 @@ class BoardController extends Controller
 
         // Every player/team on the board with their current position — feeds
         // BoardShow.vue's "show other players" avatar stacks on tiles and the
-        // sidebar's mini leaderboard preview. pathHasSnake/pathHasLadder mirror
-        // BoardLeaderboardService's same computation (kept duplicated rather than
-        // extracted — it's a handful of lines with exactly two call sites).
+        // sidebar's mini leaderboard preview.
         $tiles = $event->board?->tiles ?? collect();
         // From the board size, not the tile rows: only configured tiles have a row.
         $maxPosition = max(($event->board?->tileCount() ?? 1) - 1, 0);
@@ -461,8 +460,6 @@ class BoardController extends Controller
                 'player_boards.last_move_jump',
             ])
             ->map(function ($pb) use ($tiles, $maxPosition, $namesArePublic) {
-                $pathTiles = $tiles->filter(fn ($t) => $t->position > $pb->current_position && $t->position <= $maxPosition);
-
                 return [
                     ...$pb->only(['id', 'current_position', 'move_seq', 'last_move_from', 'last_move_landed', 'last_move_jump']),
                     // Identity only where it is public — see
@@ -474,9 +471,7 @@ class BoardController extends Controller
                     'team_id' => $namesArePublic ? $pb->team_id : null,
                     'user' => $namesArePublic ? $pb->user : null,
                     'team' => $namesArePublic ? $pb->team : null,
-                    'tilesRemaining' => $maxPosition - $pb->current_position,
-                    'pathHasLadder' => $pathTiles->contains(fn ($t) => $t->type === 'LADDER' && $t->target_position !== null),
-                    'pathHasSnake' => $pathTiles->contains(fn ($t) => $t->type === 'SNAKE' && $t->target_position !== null),
+                    ...BoardLeaderboardService::pathAhead($pb->current_position, $tiles, $maxPosition),
                 ];
             });
 
