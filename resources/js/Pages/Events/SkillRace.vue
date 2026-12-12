@@ -202,7 +202,6 @@
                                         <span :title="lastSynced ?? undefined">
                                             {{ lastSynced ? $t('events.sync_last', { when: syncedLabel }) : $t('events.sync_never') }}
                                         </span>
-                                        <span>{{ rankedBy }}</span>
                                     </div>
                                 </div>
                             </template>
@@ -361,14 +360,6 @@
 
                             <div class="space-y-2 text-sm">
                                 <div class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-trophy" class="size-4 text-muted shrink-0" />
-                                    <span>{{ rankedBy }}</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-calendar" class="size-4 text-muted shrink-0" />
-                                    <span>{{ dateRange }}</span>
-                                </div>
-                                <div class="flex items-center gap-2">
                                     <u-icon name="i-lucide-users" class="size-4 text-muted shrink-0" />
                                     <span>{{ $t('events.participants', { count: rows.length }) }}</span>
                                 </div>
@@ -427,7 +418,7 @@ import HostInviteCard from '@/Components/HostInviteCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
 import { trans } from 'laravel-vue-i18n';
 import RichText from '@/Components/RichText.vue';
-import { eventStatus, formatDate, ordinal } from '@/Support/board';
+import { eventStatus, ordinal } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { formatMetricValue, metricLabel, rankedByLabel } from '@/Support/metrics';
 import { useMetricIcon } from '@/Composables/useMetricIcon';
@@ -625,12 +616,6 @@ const breadcrumbs = computed(() => [
     { label: trans('nav.events'), href: '/events' },
     { label: liveEvent.value.title },
 ]);
-
-const dateRange = computed(() => {
-    if (!liveEvent.value.start_date && !liveEvent.value.end_date) return trans('boards.no_dates');
-
-    return `${formatDate(liveEvent.value.start_date)} – ${formatDate(liveEvent.value.end_date)}`;
-});
 
 function goToProfile() {
     router.visit('/settings/connections');
