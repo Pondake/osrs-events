@@ -452,7 +452,7 @@ const tabs = computed(() => [
     { value: 'danger', slot: 'danger', label: trans('admin.step_status') },
 ]);
 
-const activeTab = ref('basics');
+const activeTab = ref(props.initialTab);
 
 // Back to the first tab whenever the dialog is opened, rather than whenever
 // the board prop changes — see the note in the watch on `props.board`.
