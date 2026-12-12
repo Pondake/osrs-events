@@ -58,10 +58,13 @@ export const uiConfig = {
     // once instead of per modal, because every dialog in the app is under
     // that header. The overlay is lifted with it, or it would dim the page
     // and leave the header bright above its own dialog.
+    // `wrapper` keeps a description that wraps clear of the close button,
+    // which is absolutely positioned in the header's corner.
     modal: {
         slots: {
             overlay: 'z-[60]',
             content: 'z-[60]',
+            wrapper: 'pe-10',
         },
     },
     // Above the z-[60] modal, or a popover opened from inside a dialog sits
