@@ -958,7 +958,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, defineComponent, onMounted, ref, shallowRef, watch } from 'vue';
-import { takeQueryParam } from '@/Support/queryParam';
+import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -1211,14 +1211,7 @@ onMounted(() => {
     }
 });
 watch(showTileList, (open) => {
-    if (open) return;
-
-    const url = new URL(window.location.href);
-
-    if (!url.searchParams.has('setup')) return;
-
-    url.searchParams.delete('setup');
-    window.history.replaceState(window.history.state, '', url);
+    if (!open) dropQueryParam('setup');
 });
 const editMode = ref(false);
 
