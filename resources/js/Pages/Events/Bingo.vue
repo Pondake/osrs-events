@@ -603,6 +603,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import { trans } from 'laravel-vue-i18n';
@@ -773,6 +774,13 @@ function openSettingsTab(tab) {
     settingsTab.value = tab;
     showSettingsModal.value = true;
 }
+
+// "Event settings" on the participants page links here with ?settings=<tab>.
+onMounted(() => {
+    const tab = takeQueryParam('settings');
+
+    if (tab && props.canEdit) openSettingsTab(tab);
+});
 
 function onManage(key) {
     if (key === 'edit') editing.value = ! editing.value;

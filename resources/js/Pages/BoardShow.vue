@@ -958,6 +958,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, defineComponent, onMounted, ref, shallowRef, watch } from 'vue';
+import { takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -1814,6 +1815,13 @@ function openSettingsTab(tab) {
     settingsTab.value = tab;
     showSettingsModal.value = true;
 }
+
+// "Event settings" on the participants page links here with ?settings=<tab>.
+onMounted(() => {
+    const tab = takeQueryParam('settings');
+
+    if (tab && props.canEdit) openSettingsTab(tab);
+});
 
 const clickedTileTitle = computed(() => clickedTile.value?.title_override ?? clickedTile.value?.task?.title ?? trans('tile_editor.no_task'));
 

@@ -407,6 +407,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -436,6 +437,13 @@ function openSettingsTab(tab) {
     settingsTab.value = tab;
     showSettingsModal.value = true;
 }
+
+// "Event settings" on the participants page links here with ?settings=<tab>.
+onMounted(() => {
+    const tab = takeQueryParam('settings');
+
+    if (tab && props.canEdit) openSettingsTab(tab);
+});
 
 const syncing = ref(false);
 

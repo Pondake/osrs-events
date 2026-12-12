@@ -25,7 +25,7 @@
 
                     <u-button
                         v-if="canEdit"
-                        :href="`/events/${event.id}`"
+                        :href="`/events/${event.id}?settings=basics`"
                         color="neutral"
                         variant="outline"
                         icon="i-lucide-settings"
@@ -127,7 +127,6 @@
                         <template #header>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-semibold">{{ $t('participants.people') }}</span>
-                                <u-badge :label="String(participantCount)" color="neutral" variant="subtle" size="sm" />
                             </div>
                         </template>
 
