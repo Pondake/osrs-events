@@ -443,10 +443,6 @@ const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaun
 const showSettingsModal = ref(false);
 const settingsTab = ref('basics');
 
-const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.event.id);
-onMounted(loadLaunchpad);
-const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
-
 function openSettingsTab(tab) {
     settingsTab.value = tab;
     showSettingsModal.value = true;
@@ -511,6 +507,10 @@ const props = defineProps({
     // who cannot edit 2014 see BoardController::announcementSettings().
     announcements: { type: Object, default: null },
 });
+
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.event.id);
+onMounted(loadLaunchpad);
+const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
 
 /**
  * The event as it is now.
