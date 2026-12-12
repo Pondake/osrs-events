@@ -69,7 +69,7 @@ export const uiConfig = {
             content: 'z-[60] max-sm:max-h-[calc(100dvh-1rem)]',
             header: 'shrink-0 max-sm:py-5',
             footer: 'shrink-0',
-            wrapper: 'pe-10',
+            wrapper: 'pe-10 max-sm:pe-12',
             close: 'max-sm:top-5',
         },
         variants: {
