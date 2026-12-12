@@ -44,7 +44,7 @@
                         <!-- Bingo had no way of saying you were playing at
                              all: taking part was inferred from having claimed
                              a square, so an empty card meant an empty event. -->
-                        <join-event-button v-if="!joined && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
+                        <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
 
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                         <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
@@ -635,6 +635,7 @@ const props = defineProps({
     // True when this reader is looking at an invite-only event they are
     // not in yet — the code field lives on the page now, not on a gate.
     needsInvite: { type: Boolean, default: false },
+    canStream: { type: Boolean, default: true },
     event: { type: Object, required: true },
     card: { type: Object, required: true },
     claims: { type: Object, default: () => ({}) },
@@ -947,7 +948,7 @@ function applyClaimsVersion(version) {
 const { streaming, stale } = useEventStream({
     // A finished card cannot change. Holding a PHP worker open to watch it
     // not change is the one cost this feature has.
-    url: () => (status.value === 'ended' ? null : `/events/${liveEvent.value.id}/stream`),
+    url: () => (status.value === 'ended' || !props.canStream ? null : `/events/${liveEvent.value.id}/stream`),
     event: 'bingo',
     onMessage: (payload) => {
         rows.value = payload.standings;

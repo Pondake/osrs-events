@@ -61,7 +61,7 @@
                              The same component every other type uses, with the
                              race's own words on it. -->
                         <join-event-button
-                            v-if="isParticipant || (status !== 'ended' && status !== 'paused')"
+                            v-if="isParticipant || (!needsInvite && status !== 'ended' && status !== 'paused')"
                             :event-id="liveEvent.id"
                             :joined="isParticipant"
                             size="sm"
@@ -476,6 +476,7 @@ const props = defineProps({
     // True when this reader is looking at an invite-only event they are
     // not in yet — the code field lives on the page now, not on a gate.
     needsInvite: { type: Boolean, default: false },
+    canStream: { type: Boolean, default: true },
     event: { type: Object, required: true },
     standings: { type: Array, default: () => [] },
     osrsUsername: { type: String, default: null },
@@ -635,7 +636,7 @@ function goToProfile() {
 const { streaming, stale } = useEventStream({
     // A finished race's numbers cannot change. Holding a PHP worker open to
     // watch them not change is the one cost this feature has, so don't.
-    url: () => (status.value === 'ended' ? null : `/events/${liveEvent.value.id}/stream`),
+    url: () => (status.value === 'ended' || !props.canStream ? null : `/events/${liveEvent.value.id}/stream`),
     event: 'standings',
     onMessage: (payload) => {
         rows.value = payload.standings;

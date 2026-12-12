@@ -47,7 +47,7 @@
                                  join card sits beside this header, and two
                                  identical buttons in one view compete. Below
                                  lg that card falls under the whole board. -->
-                            <div v-if="!joined && !isPaused && !isEnded" class="contents lg:hidden">
+                            <div v-if="!joined && !needsInvite && !isPaused && !isEnded" class="contents lg:hidden">
                                 <join-event-button
                                     :event-id="liveBoard.id"
                                     :needs-team="needsTeam"
@@ -465,12 +465,12 @@
                              never checked isUpcoming, only isPaused). Only
                              the dice — actually playing — wait for the start
                              date, same as everywhere else this pass touched. -->
-                        <u-card v-if="!playerBoard">
+                        <u-card v-if="!playerBoard && !needsInvite">
                             <p class="text-sm text-muted">
                                 {{ sidebarStateText }}
                             </p>
                             <div v-if="!isPaused && !isEnded" class="mt-3 flex flex-col gap-3">
-                                <join-event-button v-if="!joined" :event-id="liveBoard.id" :joined="false" :needs-team="needsTeam" :teams="teamOptions" />
+                                <join-event-button v-if="!joined && !needsInvite" :event-id="liveBoard.id" :joined="false" :needs-team="needsTeam" :teams="teamOptions" />
                                 <!-- No die without a team: rolling creates the
                                      board you play on, and on a team event
                                      that board is the TEAM's — so the server
@@ -995,6 +995,7 @@ const props = defineProps({
     // True when this reader is looking at an invite-only event they are
     // not in yet — the code field lives on the page now, not on a gate.
     needsInvite: { type: Boolean, default: false },
+    canStream: { type: Boolean, default: true },
     // Local development only — see BoardController::show.
     canForceRoll: { type: Boolean, default: false },
     board: { type: Object, required: true },
@@ -1143,7 +1144,7 @@ function applyClaimsVersion(version) {
 // connection — see EventTypeHeading. This page never showed a live indicator
 // at all, so a board quietly kept itself up to date and never said so.
 const { streaming, stale } = useEventStream({
-    url: () => `/events/${liveBoard.value.id}/stream`,
+    url: () => (props.canStream ? `/events/${liveBoard.value.id}/stream` : null),
     event: 'players',
     onMessage: (payload) => {
         livePlayers.value = payload.players;

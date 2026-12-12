@@ -547,6 +547,8 @@ class BoardController extends Controller
             // A listed invite-only event opens for everyone now, so the
             // code field moved onto the page — see InviteCodeCard.
             'needsInvite' => $access->needsInvite($user, $event),
+            // EventStreamController refuses everybody else.
+            'canStream' => $namesArePublic,
             // TEAM boards where the user isn't on any assigned team can't
             // play at all — BoardShow.vue renders a dedicated "no team on
             // this board" empty state instead of the grid for this case.
@@ -791,6 +793,7 @@ class BoardController extends Controller
             // the live channel pushes, so a card that updates mid-event does
             // not disagree with the one that was rendered.
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
+            'canStream' => app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'approvedBy' => $bingoNamesArePublic
                 ? $bingo->approvedBy($card)
                 : self::withoutHolderNames($bingo->approvedBy($card)),
@@ -884,6 +887,7 @@ class BoardController extends Controller
             // the page is complete before any JavaScript runs, which matters
             // for SSR and for anyone the stream never reaches.
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
+            'canStream' => app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'standings' => app(BoardAccessService::class)->canSeeParticipants($user, $event)
                 ? $standings->forEvent($event)
                 : self::withoutCompetitorNames($standings->forEvent($event)),
