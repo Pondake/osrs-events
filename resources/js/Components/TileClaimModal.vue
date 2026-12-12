@@ -158,14 +158,7 @@
                 <u-form-field :label="$t('board.claim_note')" :error="form.errors.note">
                     <u-input v-model="form.note" class="w-full" />
                 </u-form-field>
-
-                <!-- A preview of Phase 4's plan (docs/runelite-plugin.md,
-                     ROADMAP.md), not a working control — completed_via
-                     already has a RUNELITE case in the schema with nowhere
-                     that said so. Disabled and inert on purpose: nothing
-                     here should look clickable before the plugin exists to
-                     answer it. -->
-                <div class="rounded-lg ring ring-default/60 px-3 py-2.5 opacity-60">
+                <div v-if="pluginOff" class="rounded-lg ring ring-default/60 px-3 py-2.5 opacity-60">
                     <div class="flex items-center gap-2 mb-1.5">
                         <u-icon name="i-lucide-puzzle" class="size-4 text-muted shrink-0" />
                         <span class="text-xs font-medium text-muted">{{ $t('board.runelite_teaser_title') }}</span>
@@ -215,8 +208,12 @@ import TargetHolderList from '@/Components/TargetHolderList.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
 import OsrsProofNotice from '@/Components/OsrsProofNotice.vue';
 import { computed, ref, watch } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+
+const page = usePage();
+// The "coming soon" teaser, only while the plugin really isn't out.
+const pluginOff = computed(() => (page.props.site?.runelitePluginMode ?? 'off') === 'off');
 
 /**
  * One tile's claim: making it, or looking at the one that is already there.
