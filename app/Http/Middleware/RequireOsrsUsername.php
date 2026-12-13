@@ -93,14 +93,27 @@ class RequireOsrsUsername
         // A safe request comes back to itself. Anything else is a write, and
         // its URL only answers that verb, so the page it was made from is the
         // honest destination.
-        $request->session()->put(
-            'url.intended',
-            $request->isMethodSafe() ? $request->fullUrl() : url()->previous(),
-        );
+        $request->session()->put('url.intended', $this->resumeUrl($request));
 
         // Inertia follows a 302 as a client-side visit, so this lands as a
         // normal page change rather than the "all Inertia responses must be
         // Inertia responses" error a bare redirect can otherwise cause.
         return redirect()->route('osrs.create');
+    }
+
+    /** A join with an invite code picks up where it left off, instead of asking for the code again. */
+    private function resumeUrl(Request $request): string
+    {
+        if ($request->isMethodSafe()) {
+            return $request->fullUrl();
+        }
+
+        $code = $request->input('token_or_code');
+
+        if ($request->route()?->getName() === 'events.join' && is_string($code) && $code !== '') {
+            return route('events.join-link', ['event' => $request->route('event'), 'token' => $code]);
+        }
+
+        return url()->previous();
     }
 }

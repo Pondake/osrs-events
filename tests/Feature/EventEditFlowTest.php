@@ -209,6 +209,59 @@ class EventEditFlowTest extends TestCase
         $this->assertTrue($user->fresh()->canEditEvent($event->fresh()));
     }
 
+    #[Test]
+    public function a_cohost_cannot_change_the_editor_list(): void
+    {
+        $owner = $this->author();
+        $event = $this->createEvent($owner);
+        $cohost = User::factory()->create();
+        $stranger = User::factory()->create();
+        BoardAuthor::create(['event_id' => $event->id, 'user_id' => $cohost->id, 'is_owner' => false]);
+
+        $this->actingAs($cohost)->patch("/events/{$event->id}", [
+            'author_ids' => [$owner->id, $cohost->id, $stranger->id],
+        ])->assertSessionHasErrors('author_ids');
+
+        $this->assertFalse(BoardAuthor::where(['event_id' => $event->id, 'user_id' => $stranger->id])->exists());
+
+        $this->actingAs($cohost)->patch("/events/{$event->id}", [
+            'author_ids' => [$owner->id],
+        ])->assertSessionHasErrors('author_ids');
+
+        $this->assertTrue(BoardAuthor::where(['event_id' => $event->id, 'user_id' => $cohost->id])->exists());
+    }
+
+    /** The form resends the list on every save, so an unchanged list must pass. */
+    #[Test]
+    public function a_cohost_can_still_save_other_settings(): void
+    {
+        $owner = $this->author();
+        $event = $this->createEvent($owner);
+        $cohost = User::factory()->create();
+        BoardAuthor::create(['event_id' => $event->id, 'user_id' => $cohost->id, 'is_owner' => false]);
+
+        $this->actingAs($cohost)->patch("/events/{$event->id}", [
+            'title' => 'Renamed by cohost',
+            'author_ids' => [$cohost->id, $owner->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Renamed by cohost', $event->fresh()->title);
+        $this->assertTrue(BoardAuthor::where(['event_id' => $event->id, 'user_id' => $cohost->id])->exists());
+    }
+
+    #[Test]
+    public function the_owner_can_change_the_editor_list(): void
+    {
+        $owner = $this->author();
+        $event = $this->createEvent($owner);
+        $cohost = User::factory()->create();
+        BoardAuthor::create(['event_id' => $event->id, 'user_id' => $cohost->id, 'is_owner' => false]);
+
+        $this->actingAs($owner)->patch("/events/{$event->id}", ['author_ids' => [$owner->id]])->assertSessionHasNoErrors();
+
+        $this->assertFalse(BoardAuthor::where(['event_id' => $event->id, 'user_id' => $cohost->id])->exists());
+    }
+
     /**
      * The detail page renders its edit button on `canEdit`, so the button
      * being missing and the prop being false are the same bug seen from two

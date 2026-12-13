@@ -95,3 +95,29 @@ test('a claim reaches the host, and the player can roll once it is approved', as
 
     await expect.poll(() => position('e2e_member')).not.toBe(before);
 });
+
+test('a host removes a player from the participants page, and the player is out', async ({ as }) => {
+    const player = await as('creator');
+    const host = await as('owner');
+
+    await player.goto(`/events/${eventId(LADDER)}`);
+    await hydrated(player);
+
+    const join = player.getByRole('button', { name: 'Join event' }).first();
+    if (await join.isVisible().catch(() => false)) {
+        await join.click();
+        await offersLeave(player);
+    }
+
+    await host.goto(`/events/${eventId(LADDER)}/participants`);
+    await hydrated(host);
+
+    await host.getByRole('button', { name: 'Remove Creator from this event' }).click();
+    await host.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(host.getByText('Creator was removed from the event.').first()).toBeVisible();
+    await expect(host.getByRole('button', { name: 'Remove Creator from this event' })).toHaveCount(0);
+
+    await player.reload();
+    await hydrated(player);
+    await expect(player.getByRole('button', { name: 'Join event' }).first()).toBeVisible();
+});

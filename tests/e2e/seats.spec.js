@@ -73,7 +73,7 @@ test.describe('the event page', () => {
         await openEvent(page);
         await manage(page).click();
 
-        for (const item of ['Edit tiles', 'Fill in tiles', 'Event settings', 'Event status', 'Review']) {
+        for (const item of ['Edit tiles', 'Tile list', 'Event settings', 'Event status', 'Review']) {
             await expect(page.getByRole('menuitem', { name: item })).toBeVisible();
         }
 
@@ -83,6 +83,30 @@ test.describe('the event page', () => {
         await expect(page.getByRole('dialog').getByRole('button', { name: 'Pause event' })).toBeVisible();
         await expect(page.getByRole('dialog').getByRole('button', { name: 'End event' })).toBeVisible();
         await expect(page.getByRole('dialog').getByRole('button', { name: 'Delete event' })).toHaveCount(0);
+    });
+
+    test('a co-host sees who edits the event but only the owner may change it', async ({ as }) => {
+        for (const [seat, canChange] of [['cohost', false], ['owner', true]]) {
+            const page = await as(seat);
+
+            await openEvent(page);
+            await manage(page).click();
+            await page.getByRole('menuitem', { name: 'Event settings' }).click();
+
+            const dialog = page.getByRole('dialog');
+            await dialog.getByRole('tab', { name: 'Access' }).click();
+
+            const ownerOnly = dialog.getByText('Only the event owner can change who edits this event.');
+            const search = dialog.getByPlaceholder('Search');
+
+            if (canChange) {
+                await expect(search).toBeVisible();
+                await expect(ownerOnly).toHaveCount(0);
+            } else {
+                await expect(ownerOnly).toBeVisible();
+                await expect(search).toHaveCount(0);
+            }
+        }
     });
 
     test('the owner is offered everything the co-host is, and deleting', async ({ as }) => {

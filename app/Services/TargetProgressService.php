@@ -6,6 +6,7 @@ use App\Models\BingoCard;
 use App\Models\PlayerBoard;
 use App\Models\PluginCompletion;
 use App\Models\TargetProgress;
+use App\Support\RuneliteName;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
@@ -24,6 +25,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
  */
 class TargetProgressService
 {
+    private const ECHO_MINUTES = 10;
+
     /** The competitor a bingo claim is made by — the split competitorFor() makes. */
     public static function bingoKey(array $competitor): string
     {
@@ -53,6 +56,10 @@ class TargetProgressService
     {
         $killCount = $completion->context['kill_count'] ?? null;
 
+        if ($this->isEcho($kind, $targetId, $competitorKey, $completion)) {
+            return null;
+        }
+
         try {
             TargetProgress::create([
                 'kind' => $kind,
@@ -67,6 +74,45 @@ class TargetProgressService
         }
 
         return $this->count($kind, $targetId, $competitorKey);
+    }
+
+    /**
+     * The same item reaching us by a second road. A new collection log item
+     * arrives as the drop and as the "New item added to your collection log"
+     * line, a pet as the follower message and that same line. Only the drop
+     * carries a kill count, so the unique index cannot see that it is one
+     * item, and a "get 2" square would reach 2/2 on a single drop.
+     *
+     * The log line only ever fires for an item's first copy, so a log report
+     * and another report of that item by the same person are one item. The
+     * window is wide because raid loot is announced at the end of the raid
+     * and taken from the chest minutes later.
+     */
+    private function isEcho(string $kind, string $targetId, string $competitorKey, PluginCompletion $completion): bool
+    {
+        $echoSources = ['collection_log', 'pet'];
+        $source = $completion->context['source'] ?? null;
+        $occurredAt = $completion->occurred_at ?? now();
+        $name = RuneliteName::normalize($completion->name);
+
+        return TargetProgress::query()
+            ->where('kind', $kind)
+            ->where('target_id', $targetId)
+            ->where('competitor_key', $competitorKey)
+            ->whereHas('pluginCompletion', fn ($q) => $q
+                ->where('user_id', $completion->user_id)
+                ->whereKeyNot($completion->id)
+                ->whereBetween('occurred_at', [$occurredAt->copy()->subMinutes(self::ECHO_MINUTES), $occurredAt->copy()->addMinutes(self::ECHO_MINUTES)]))
+            ->with('pluginCompletion')
+            ->get()
+            ->map(fn (TargetProgress $row) => $row->pluginCompletion)
+            ->contains(function (PluginCompletion $other) use ($name, $source, $echoSources) {
+                $otherSource = $other->context['source'] ?? null;
+
+                return RuneliteName::normalize($other->name) === $name
+                    && $otherSource !== $source
+                    && (in_array($source, $echoSources, true) || in_array($otherSource, $echoSources, true));
+            });
     }
 
     public function count(string $kind, string $targetId, string $competitorKey): int

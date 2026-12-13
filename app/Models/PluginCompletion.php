@@ -11,7 +11,7 @@ class PluginCompletion extends Model
 {
     use HasUuids;
 
-    public const KINDS = ['item', 'npc_kill'];
+    public const KINDS = ['item', 'npc_kill', 'player_kill'];
 
     protected $fillable = ['user_id', 'client_event_id', 'kind', 'name', 'quantity', 'rsn', 'plugin_version', 'occurred_at', 'context', 'claims', 'progress', 'finishes', 'doubts'];
 

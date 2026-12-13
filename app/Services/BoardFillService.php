@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Board;
-use App\Models\Task;
 use App\Models\Tile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  */
 class BoardFillService
 {
+    public function __construct(private RandomTaskPicker $picker) {}
+
     /** Snakes and ladders each, per board size: roughly one per row. */
     private const JUMPS = [
         'SIZE_5X5' => 2,
@@ -41,7 +42,7 @@ class BoardFillService
             $tiles = $board->tiles()->get()->keyBy('position');
             $empty = collect(range(0, $total - 1))->filter(fn (int $position) => $this->isEmpty($tiles->get($position)));
 
-            $taskIds = $this->taskIdsFor($empty->count(), $tiles);
+            $taskIds = $this->picker->pick($empty->count(), $tiles->pluck('task_id'));
 
             foreach ($empty->values() as $i => $position) {
                 if (! isset($taskIds[$i])) {
@@ -121,42 +122,6 @@ class BoardFillService
         }
 
         return [$placed['SNAKE'], $placed['LADDER']];
-    }
-
-    /**
-     * Tasks not on the board yet, in random order. Once the library runs
-     * out, the least-used come round again rather than leaving tiles empty.
-     *
-     * @return array<int, string>
-     */
-    private function taskIdsFor(int $needed, Collection $tiles): array
-    {
-        if ($needed === 0) {
-            return [];
-        }
-
-        $library = Task::query()->pluck('id');
-
-        if ($library->isEmpty()) {
-            return [];
-        }
-
-        $used = $tiles->pluck('task_id')->filter()->countBy();
-        $picked = [];
-
-        while (count($picked) < $needed) {
-            $round = $library
-                ->shuffle()
-                ->sortBy(fn (string $id) => $used->get($id, 0))
-                ->take($needed - count($picked));
-
-            foreach ($round as $id) {
-                $picked[] = $id;
-                $used->put($id, $used->get($id, 0) + 1);
-            }
-        }
-
-        return $picked;
     }
 
     private function isEmpty(?Tile $tile): bool

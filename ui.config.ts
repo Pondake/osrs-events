@@ -40,6 +40,7 @@ export const uiConfig = {
     // Same 44px floor for form triggers on phones. Their menus sit above the
     // z-[60] modal, like the popover below.
     input: { slots: { base: 'max-sm:min-h-11' } },
+    formField: { slots: { description: 'text-muted mb-2' } },
     select: { slots: { base: 'max-sm:min-h-11', content: 'z-[70]' } },
     selectMenu: { slots: { base: 'max-sm:min-h-11', content: 'z-[70]' } },
     inputMenu: { slots: { base: 'max-sm:min-h-11', trailing: 'max-sm:min-w-11 justify-center', content: 'z-[70]' } },
@@ -57,10 +58,24 @@ export const uiConfig = {
     // once instead of per modal, because every dialog in the app is under
     // that header. The overlay is lifted with it, or it would dim the page
     // and leave the header bright above its own dialog.
+    // `wrapper` keeps a description that wraps clear of the close button,
+    // which is absolutely positioned in the header's corner.
+    // On a phone the dialog takes almost the full width and gets a roomier
+    // header. Header and footer must not shrink: a tall body squeezed them
+    // and cut the title off at the top.
     modal: {
         slots: {
             overlay: 'z-[60]',
-            content: 'z-[60]',
+            content: 'z-[60] max-sm:max-h-[calc(100dvh-1rem)]',
+            header: 'shrink-0 max-sm:py-5',
+            footer: 'shrink-0',
+            wrapper: 'pe-10 max-sm:pe-12',
+            close: 'max-sm:top-5',
+        },
+        variants: {
+            fullscreen: {
+                false: { content: 'max-sm:w-[calc(100vw-1rem)]' },
+            },
         },
     },
     // Above the z-[60] modal, or a popover opened from inside a dialog sits

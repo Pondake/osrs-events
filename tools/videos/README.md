@@ -63,7 +63,7 @@ sounds are the jingles lowered by 8 dB.
 ### Sound
 
 Only the intro and the plugin demo have sound; the guide loops stay silent.
-`sound.mjs` adds it to the rendered mp4 and webm (AAC and Opus, -14 LUFS),
+`sound.mjs` adds it to the rendered mp4 and webm (AAC 192k and Opus 160k, -19 LUFS),
 copies the video stream unchanged and writes the hashed files to
 `public/videos/`:
 
@@ -75,8 +75,23 @@ SOUND_FROM=<reddit.mp4> node tools/videos/sound.mjs plugin <plugin.mp4> <plugin.
 The intro gets the site's own finish jingles from `public/sounds/` (times in
 `INTRO`): quest when the claim goes in, triumph on the bingo line, medal when
 Bob takes first place. The 16:9 plugin demo shares its timeline with the 9:16
-cut, so it takes that cut's mixed soundtrack (`plugin/reddit.jsonl`). It needs
-an ffmpeg with libopus (`FFMPEG`); Playwright's has no audio encoders.
+cut, so it takes that cut's mixed soundtrack (`plugin/reddit.jsonl`). Any file
+carrying that soundtrack works as `SOUND_FROM`, including a previously published
+`plugin-demo-*.mp4`; only the video stream of the inputs is kept. It needs an
+ffmpeg with libopus (`FFMPEG`); Playwright's has no audio encoders.
+
+Only the intro has music: a quiet bed that loops for the full length, fading in
+over 1.5 s and out over the last 3 s. It sits `MUSIC_BELOW` (16 dB) under the
+loudest jingle and ducks lightly (2:1) while a jingle plays. The plugin demo
+has none (`MUSIC_BELOW.plugin` is `null`). Both mixes end at -19 LUFS, quieter
+than the -14 of streaming sites because they play inside a page; the players
+start at 60% volume on top of that.
+
+The music is "The Old Tower Inn" by RandomMind, loop version, released under
+CC0 (public domain):
+https://opengameart.org/content/medieval-the-old-tower-inn. Download
+`Loop_The_Old_Tower_Inn.wav` from that page into `tools/videos/`; it is not
+committed.
 
 | Clip | Page | Notes |
 |---|---|---|

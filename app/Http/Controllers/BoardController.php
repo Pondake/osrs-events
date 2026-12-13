@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\BingoCard;
+use App\Models\BingoCompletion;
 use App\Models\Board;
 use App\Models\BoardAuthor;
 use App\Models\BoardTeam;
+use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventBlueprint;
+use App\Models\EventDraft;
 use App\Models\EventStanding;
 use App\Models\PlayerBoard;
 use App\Models\Team;
@@ -17,6 +20,7 @@ use App\Models\UserGuild;
 use App\Notifications\EventStatusChanged;
 use App\Services\BingoService;
 use App\Services\BoardAccessService;
+use App\Services\BoardLeaderboardService;
 use App\Services\BoardReviewService;
 use App\Services\DiscordAnnouncer;
 use App\Services\EventFinishService;
@@ -30,12 +34,15 @@ use App\Services\TargetProgressService;
 use App\Support\AnnouncementTrigger;
 use App\Support\DiscordCdn;
 use App\Support\EventCard;
+use App\Support\EventLaunchpad;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -43,8 +50,7 @@ use Inertia\Response;
 
 class BoardController extends Controller
 {
-    /** Which half of the create/edit form each field belongs to. */
-    /** How many of each kind the hub shows before "view all". */
+    /** How many of your own events the hub shows before "view all". */
     private const HUB_SLICE = 3;
 
     private const EVENT_FIELDS = ['title', 'type', 'metric', 'description', 'mode', 'access_mode', 'required_guild_id', 'is_listed', 'start_date', 'end_date', 'finish_rule', 'discord_webhook_url', 'discord_announcements', 'allow_alts'];
@@ -63,83 +69,158 @@ class BoardController extends Controller
     private const EVENT_WITH = ['authors.user:id,discord_username,nickname,avatar_url', 'eventTeams.team', 'board', 'bingoCard'];
 
     /**
-     * Public board list — only listed boards, matching the old
-     * BoardsService::findAll(). Deliberately reachable without auth: it's
-     * the page search engines index, so it can't sit behind a login.
-     * Admins see unlisted ones too via Settings\Admin\BoardController.
+     * Public event list. Deliberately reachable without auth: it's the page
+     * search engines index, so it can't sit behind a login.
      */
     public function index(): Response
     {
-        $events = Event::where('is_listed', true)
-            ->with(self::EVENT_WITH)
-            ->orderByDesc('start_date')
-            ->get()
-            ->map(fn (Event $event) => EventCard::for($event));
-
-        // Three separate rows rather than one "yours" bucket: what you run,
-        // what you play, and what anyone can join are different questions,
-        // and a host is very often not a participant in their own race.
-        //
-        // Scoped by involvement rather than by PlayerBoard: that row only
-        // exists for Snakes & Ladders, so a race you entered or an event you
-        // created yourself never appeared here at all, and the hub read as a
-        // public directory with nothing of yours in it.
         $user = Auth::user();
+        $this->shareEventListJsonLd();
 
-        $slice = fn ($query) => $query
+        $guilds = $user
+            ? $user->userGuilds()->get(['guild_id', 'guild_name', 'guild_icon'])->keyBy('guild_id')
+            : collect();
+        $mineIds = $user ? Event::involving($user)->pluck('id')->all() : [];
+
+        // Your own events sit in the band above, so the community list leaves
+        // them out: the same card twice on one page reads as a bug.
+        $community = Event::where('is_listed', true)
+            ->whereNotIn('id', $mineIds)
             ->with(self::EVENT_WITH)
+            ->withCount('participants')
             ->orderByDesc('start_date')
-            ->take(self::HUB_SLICE)
             ->get()
-            ->map(fn (Event $event) => EventCard::for($event))
+            ->map(fn (Event $event) => [
+                ...EventCard::for($event),
+                'participants' => $event->participants_count,
+                'active_at' => ($event->updated_at ?? $event->created_at)?->toIso8601String(),
+                'my_guild' => $event->access_mode === 'GUILD' && ($g = $guilds->get($event->required_guild_id))
+                    ? ['id' => $g->guild_id, 'name' => $g->guild_name, 'icon' => DiscordCdn::guildIcon($g->guild_id, $g->guild_icon)]
+                    : null,
+            ])
             ->values();
 
-        // Anything you host is already in the row above, so it is left out
-        // here — the same card twice on one page reads as a bug.
-        $playing = fn () => Event::playedBy($user)
-            ->whereDoesntHave('authors', fn ($a) => $a->where('user_id', $user?->id));
-
         return Inertia::render('Boards/Index', [
-            // The full list stays — the hub renders a slice of it and the
-            // "view all" page renders the rest from the same prop.
-            'boards' => $events,
-            'hosted' => $slice(Event::hostedBy($user)),
-            'hostedTotal' => Event::hostedBy($user)->count(),
-            'playing' => $slice($playing()),
-            'playingTotal' => $playing()->count(),
-            // "Open to join" means it: not over, not invite-only, not already yours.
-            'joinable' => Event::where('is_listed', true)
-                ->where('access_mode', '!=', 'INVITE')
-                ->whereNull('closed_at')
-                ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', now()->startOfDay()))
-                ->whereNot(fn ($q) => $q->involving($user))
-                ->with(self::EVENT_WITH)
-                ->orderBy('start_date')
-                ->take(6)
-                ->get()
-                ->map(fn (Event $event) => EventCard::for($event))
-                ->values(),
+            'yours' => $this->yourEvents($user, $mineIds),
+            'yoursTotal' => count($mineIds),
+            'community' => $community,
         ]);
     }
 
     /**
-     * The full public list. Same page component as the hub, without the
-     * slices — the hub links here when there is more than it shows.
+     * The band at the top of the hub: what you host or play in, live first,
+     * each with the one thing it needs from you next.
      */
-    public function all(): Response
+    private function yourEvents(?User $user, array $ids): Collection
+    {
+        if (! $user || ! $ids) {
+            return collect();
+        }
+
+        $events = Event::whereIn('id', $ids)
+            ->with(self::EVENT_WITH)
+            ->get()
+            ->sortByDesc(fn (Event $e) => $e->start_date?->getTimestamp() ?? 0)
+            ->sortBy(fn (Event $e) => $e->isEnded() ? 1 : 0)
+            ->take(self::HUB_SLICE);
+
+        $playerBoards = $user->playerBoards()
+            ->whereIn('board_id', $events->pluck('board.id')->filter())
+            ->get()
+            ->keyBy('board_id');
+
+        return $events->map(function (Event $event) use ($user, $playerBoards) {
+            $isHost = $event->authors->contains(fn ($a) => $a->user_id === $user->id);
+            $pb = $event->board ? $playerBoards->get($event->board->id) : null;
+
+            $progress = null;
+            if ($pb) {
+                $total = $event->board->tileCount();
+                $progress = $total <= 1 ? 0 : min(100, (int) floor(max(0, $pb->current_position) / ($total - 1) * 100));
+            }
+
+            return [
+                ...EventCard::for($event),
+                'role' => $isHost ? 'host' : 'player',
+                'progress' => $progress,
+                'next' => $this->nextStep($event, $isHost, $pb),
+            ];
+        })->values();
+    }
+
+    /** @return array{key: string, count?: int} */
+    private function nextStep(Event $event, bool $isHost, ?PlayerBoard $pb): array
+    {
+        if ($event->isEnded()) {
+            return ['key' => 'results'];
+        }
+
+        if ($event->isUpcoming()) {
+            return ['key' => 'starts'];
+        }
+
+        if ($isHost) {
+            $pending = CompletedTile::where('status', 'PENDING')
+                ->whereHas('playerBoard.board', fn ($b) => $b->where('event_id', $event->id))
+                ->count()
+                + BingoCompletion::where('status', 'PENDING')
+                    ->whereHas('square.card', fn ($c) => $c->where('event_id', $event->id))
+                    ->count();
+
+            if ($pending > 0) {
+                return ['key' => 'review', 'count' => $pending];
+            }
+        }
+
+        if ($pb && ! $event->paused_at) {
+            $limit = $event->board->dice_roll_limit;
+
+            if ($limit === null) {
+                return ['key' => 'roll'];
+            }
+
+            $used = $pb->last_roll_date?->isToday() ? $pb->dice_rolls_today : 0;
+            $left = max(0, $limit - $used);
+
+            return $left > 0 ? ['key' => 'rolls_left', 'count' => $left] : ['key' => 'rolled_out'];
+        }
+
+        if ($isHost) {
+            return ['key' => $event->needsMetric() ? 'standings' : 'nothing_to_review'];
+        }
+
+        return ['key' => 'open'];
+    }
+
+    /** JSON-LD goes through Blade, not <Head>: see docs/ssr-gotchas.md #2. */
+    private function shareEventListJsonLd(): void
     {
         $events = Event::where('is_listed', true)
-            ->with(self::EVENT_WITH)
             ->orderByDesc('start_date')
-            ->get()
-            ->map(fn (Event $event) => EventCard::for($event));
+            ->get(['id', 'title', 'description', 'start_date', 'end_date', 'paused_at']);
 
-        return Inertia::render('Boards/Index', [
-            'boards' => $events,
-            'mine' => [],
-            'mineTotal' => 0,
-            'showAll' => true,
-        ]);
+        View::share('jsonLd', [json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'ItemList',
+            'name' => 'OSRS clan events',
+            'numberOfItems' => $events->count(),
+            'itemListElement' => $events->values()->map(fn (Event $event, int $i) => [
+                '@type' => 'ListItem',
+                'position' => $i + 1,
+                'url' => url("/events/{$event->id}"),
+                'item' => array_filter([
+                    '@type' => 'Event',
+                    'name' => $event->title,
+                    'url' => url("/events/{$event->id}"),
+                    'description' => $event->description ? Str::limit(strip_tags($event->description), 300) : null,
+                    'startDate' => $event->start_date?->toIso8601String(),
+                    'endDate' => $event->end_date?->toIso8601String(),
+                    'eventAttendanceMode' => 'https://schema.org/OnlineEventAttendanceMode',
+                    'eventStatus' => 'https://schema.org/EventScheduled',
+                    'location' => ['@type' => 'VirtualLocation', 'url' => url("/events/{$event->id}")],
+                ]),
+            ])->all(),
+        ])]);
     }
 
     /**
@@ -354,9 +435,7 @@ class BoardController extends Controller
 
         // Every player/team on the board with their current position — feeds
         // BoardShow.vue's "show other players" avatar stacks on tiles and the
-        // sidebar's mini leaderboard preview. pathHasSnake/pathHasLadder mirror
-        // BoardLeaderboardService's same computation (kept duplicated rather than
-        // extracted — it's a handful of lines with exactly two call sites).
+        // sidebar's mini leaderboard preview.
         $tiles = $event->board?->tiles ?? collect();
         // From the board size, not the tile rows: only configured tiles have a row.
         $maxPosition = max(($event->board?->tileCount() ?? 1) - 1, 0);
@@ -381,8 +460,6 @@ class BoardController extends Controller
                 'player_boards.last_move_jump',
             ])
             ->map(function ($pb) use ($tiles, $maxPosition, $namesArePublic) {
-                $pathTiles = $tiles->filter(fn ($t) => $t->position > $pb->current_position && $t->position <= $maxPosition);
-
                 return [
                     ...$pb->only(['id', 'current_position', 'move_seq', 'last_move_from', 'last_move_landed', 'last_move_jump']),
                     // Identity only where it is public — see
@@ -394,9 +471,7 @@ class BoardController extends Controller
                     'team_id' => $namesArePublic ? $pb->team_id : null,
                     'user' => $namesArePublic ? $pb->user : null,
                     'team' => $namesArePublic ? $pb->team : null,
-                    'tilesRemaining' => $maxPosition - $pb->current_position,
-                    'pathHasLadder' => $pathTiles->contains(fn ($t) => $t->type === 'LADDER' && $t->target_position !== null),
-                    'pathHasSnake' => $pathTiles->contains(fn ($t) => $t->type === 'SNAKE' && $t->target_position !== null),
+                    ...BoardLeaderboardService::pathAhead($pb->current_position, $tiles, $maxPosition),
                 ];
             });
 
@@ -472,6 +547,8 @@ class BoardController extends Controller
             // A listed invite-only event opens for everyone now, so the
             // code field moved onto the page — see InviteCodeCard.
             'needsInvite' => $access->needsInvite($user, $event),
+            // EventStreamController refuses everybody else.
+            'canStream' => $namesArePublic,
             // TEAM boards where the user isn't on any assigned team can't
             // play at all — BoardShow.vue renders a dedicated "no team on
             // this board" empty state instead of the grid for this case.
@@ -494,6 +571,7 @@ class BoardController extends Controller
             // to somebody who can open that field.
             'webhookFailedAt' => $canEdit ? $event->discord_webhook_failed_at : null,
             'announcements' => $this->announcementSettings($event, $canEdit),
+            'launchpad' => EventLaunchpad::for($event, $user, $canEdit),
             'viewingAsAdmin' => $user !== null && app(BoardAccessService::class)->isAdminOnlyView($user, $event),
             'adminEditUrl' => $user === null ? null : $this->adminEditUrl($user, $event),
             // Hosts get the review queue on the same page as the board —
@@ -715,6 +793,7 @@ class BoardController extends Controller
             // the live channel pushes, so a card that updates mid-event does
             // not disagree with the one that was rendered.
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
+            'canStream' => app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'approvedBy' => $bingoNamesArePublic
                 ? $bingo->approvedBy($card)
                 : self::withoutHolderNames($bingo->approvedBy($card)),
@@ -740,6 +819,7 @@ class BoardController extends Controller
             // to somebody who can open that field.
             'webhookFailedAt' => $canEdit ? $event->discord_webhook_failed_at : null,
             'announcements' => $this->announcementSettings($event, $canEdit),
+            'launchpad' => EventLaunchpad::for($event, $user, $canEdit),
             'viewingAsAdmin' => $user !== null && app(BoardAccessService::class)->isAdminOnlyView($user, $event),
             'adminEditUrl' => $user === null ? null : $this->adminEditUrl($user, $event),
         ]);
@@ -807,6 +887,7 @@ class BoardController extends Controller
             // the page is complete before any JavaScript runs, which matters
             // for SSR and for anyone the stream never reaches.
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
+            'canStream' => app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'standings' => app(BoardAccessService::class)->canSeeParticipants($user, $event)
                 ? $standings->forEvent($event)
                 : self::withoutCompetitorNames($standings->forEvent($event)),
@@ -820,6 +901,7 @@ class BoardController extends Controller
             'webhookUrl' => $user?->canEditEvent($event) ? $event->discord_webhook_url : null,
             'webhookFailedAt' => $user?->canEditEvent($event) ? $event->discord_webhook_failed_at : null,
             'announcements' => $this->announcementSettings($event, $user?->canEditEvent($event) ?? false),
+            'launchpad' => EventLaunchpad::for($event, $user, $user?->canEditEvent($event) ?? false),
             'viewingAsAdmin' => $user !== null && app(BoardAccessService::class)->isAdminOnlyView($user, $event),
             'adminEditUrl' => $user === null ? null : $this->adminEditUrl($user, $event),
         ]);
@@ -929,6 +1011,7 @@ class BoardController extends Controller
             // The layout cannot work that way: it is up to 81 rows written
             // after the event exists.
             'blueprint_id' => ['nullable', 'uuid', 'exists:event_blueprints,id'],
+            'draft_id' => ['nullable', 'uuid'],
         ]);
 
         // One submission, two rows: the competition and its Snakes &
@@ -1022,6 +1105,10 @@ class BoardController extends Controller
 
             $blueprint?->applyLayoutTo($event->fresh());
 
+            if ($data['draft_id'] ?? null) {
+                EventDraft::where('user_id', $request->user()->id)->whereKey($data['draft_id'])->delete();
+            }
+
             return $event;
         });
 
@@ -1030,9 +1117,9 @@ class BoardController extends Controller
         // squares" is not a next step anybody guesses — so the step that
         // actually finishes the job is offered rather than waited for. It is
         // a query parameter rather than a flash so a reload keeps it, and
-        // dismissing the dialog clears it.
+        // dismissing the dialog clears it. A race has nothing to fill in.
         return redirect()
-            ->route('events.show', ['event' => $event, 'setup' => 'tiles'])
+            ->route('events.show', $event->needsMetric() ? ['event' => $event] : ['event' => $event, 'setup' => 'tiles'])
             ->with('board-save', trans('admin.board_created'));
     }
 
@@ -1154,6 +1241,20 @@ class BoardController extends Controller
             if ($cardChanges !== [] && ! app(BingoService::class)->applyCardSettings($event->bingoCard, $cardChanges)) {
                 throw ValidationException::withMessages(['bingo_size' => trans('bingo.cannot_shrink')]);
             }
+        }
+
+        // The form always sends the editor list, so a co-host saving other
+        // settings resubmits it unchanged; only an actual change is refused.
+        if (array_key_exists('author_ids', $data) && ! $asAdmin && ! $request->user()->isEventOwner($event)) {
+            $ownerIds = $event->authors()->where('is_owner', true)->pluck('user_id');
+            $current = $event->authors()->where('is_owner', false)->pluck('user_id')->sort()->values();
+            $submitted = collect($data['author_ids'])->diff($ownerIds)->unique()->sort()->values();
+
+            if ($current->all() !== $submitted->all()) {
+                throw ValidationException::withMessages(['author_ids' => trans('admin.editors_owner_only')]);
+            }
+
+            unset($data['author_ids']);
         }
 
         DB::transaction(function () use ($data, $event) {

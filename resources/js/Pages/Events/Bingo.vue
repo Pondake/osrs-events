@@ -44,7 +44,7 @@
                         <!-- Bingo had no way of saying you were playing at
                              all: taking part was inferred from having claimed
                              a square, so an empty card meant an empty event. -->
-                        <join-event-button v-if="!joined && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
+                        <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
 
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                         <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
@@ -63,6 +63,10 @@
                     :webhook-failed-at="webhookFailedAt"
                     class="mb-6"
                 />
+
+                <client-only>
+                    <event-launchpad v-if="launchpad" :event="liveEvent" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
+                </client-only>
 
                 <div v-if="reviewQueue.length" class="hidden sm:block mb-6">
                     <review-queue-bar :claims="reviewQueue" @open="showReviewModal = true" />
@@ -142,13 +146,45 @@
                 <!-- A TEAM event where you are on no assigned team: you can
                      look, but a claim would score against nobody. -->
                 <u-alert
-                    v-if="!hasWon && !canPlay && !canEdit"
+                    v-if="!hasWon && !canPlay && !canEdit && joined && liveEvent.mode === 'TEAM'"
                     icon="i-lucide-users"
                     color="warning"
                     variant="subtle"
                     class="mb-6"
                     :title="$t('bingo.no_team')"
                 />
+
+                <!-- Closing the list right after creating the event left a
+                     blank card with nothing pointing back to it. -->
+                <div
+                    v-if="canEdit && status !== 'ended' && emptySquares > 0"
+                    class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg ring ring-primary/60 bg-primary/5 p-4"
+                >
+                    <u-icon name="i-lucide-grid-3x3" class="hidden sm:block size-6 text-primary shrink-0" />
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-highlighted">
+                            {{ emptySquares === squares.length
+                                ? $t('bingo.setup_empty_title')
+                                : $t('bingo.setup_partial_title', { count: emptySquares, total: squares.length }) }}
+                        </p>
+                        <p class="text-sm text-muted">{{ $t('bingo.setup_desc') }}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <u-button
+                            icon="i-lucide-dices"
+                            :loading="rollingCard"
+                            :label="emptySquares === squares.length ? $t('tile_list.start_random_title') : $t('tile_list.fill_empty')"
+                            @click="rollCard"
+                        />
+                        <u-button
+                            color="neutral"
+                            variant="outline"
+                            icon="i-lucide-list-ordered"
+                            :label="$t('tile_list.title')"
+                            @click="showTileList = true"
+                        />
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                     <div class="lg:col-span-2">
@@ -552,6 +588,7 @@
                     type="BINGO"
                     :items="squares"
                     :total="liveCard.size * liveCard.size"
+                    :reviewing="reviewingRoll"
                 />
                 <bingo-review-modal v-model:open="showReviewModal" :event-id="liveEvent.id" :claims="pending" />
                 <!-- The single-claim path onSquareClick() takes for a
@@ -566,6 +603,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import { trans } from 'laravel-vue-i18n';
@@ -577,6 +615,7 @@ import TileSurface from '@/Components/TileSurface.vue';
 import { openLinesThrough, strokesFor } from '@/Support/bingoLines';
 import { celebrate } from '@/Support/celebrate';
 import { useEventStream } from '@/Composables/useEventStream';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
@@ -587,6 +626,7 @@ import JoinEventButton from '@/Components/JoinEventButton.vue';
 import RequirementRail from '@/Components/RequirementRail.vue';
 
 const BingoSquareModal = defineAsyncComponent(() => import('@/Components/BingoSquareModal.vue'));
+const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const BingoClaimModal = defineAsyncComponent(() => import('@/Components/BingoClaimModal.vue'));
 const BingoReviewModal = defineAsyncComponent(() => import('@/Components/BingoReviewModal.vue'));
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
@@ -596,6 +636,7 @@ const props = defineProps({
     // True when this reader is looking at an invite-only event they are
     // not in yet — the code field lives on the page now, not on a gate.
     needsInvite: { type: Boolean, default: false },
+    canStream: { type: Boolean, default: true },
     event: { type: Object, required: true },
     card: { type: Object, required: true },
     claims: { type: Object, default: () => ({}) },
@@ -629,6 +670,7 @@ const props = defineProps({
     // Withheld from a non-editor for the same reason the URL is: it is
     // about a field only a host can reach. See EventNotices.
     webhookFailedAt: { type: String, default: null },
+    launchpad: { type: Object, default: null },
     // The announcements tab's contents, server-resolved. Null for anyone
     // who cannot edit 2014 see BoardController::announcementSettings().
     announcements: { type: Object, default: null },
@@ -681,8 +723,9 @@ const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
  * own state: a mode it toggles, a dialog it owns, a queue it counts.
  */
 const manageItems = computed(() => [
+    ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
     { key: 'edit', label: editing.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editing.value },
-    { key: 'tiles', label: trans('tile_list.open'), icon: 'i-lucide-list-checks' },
+    { key: 'tiles', label: trans(emptySquares.value ? 'tile_list.open' : 'tile_list.open_full'), icon: emptySquares.value ? 'i-lucide-list-checks' : 'i-lucide-list-ordered' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
     // Same entry BoardShow's menu carries, for the same reason: where the
     // event stands is what a host opens this menu for most often.
@@ -730,7 +773,24 @@ const statusIcon = computed(() => ({
 
 const settingsTab = ref('basics');
 
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.event.id);
+onMounted(loadLaunchpad);
+const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
+
+function openSettingsTab(tab) {
+    settingsTab.value = tab;
+    showSettingsModal.value = true;
+}
+
+// "Event settings" on the participants page links here with ?settings=<tab>.
+onMounted(() => {
+    const tab = takeQueryParam('settings');
+
+    if (tab && props.canEdit) openSettingsTab(tab);
+});
+
 function onManage(key) {
+    if (key === 'launchpad') saveLaunchpad({ hidden: false });
     if (key === 'edit') editing.value = ! editing.value;
     if (key === 'tiles') showTileList.value = true;
     if (key === 'review') showReviewModal.value = true;
@@ -895,7 +955,7 @@ function applyClaimsVersion(version) {
 const { streaming, stale } = useEventStream({
     // A finished card cannot change. Holding a PHP worker open to watch it
     // not change is the one cost this feature has.
-    url: () => (status.value === 'ended' ? null : `/events/${liveEvent.value.id}/stream`),
+    url: () => (status.value === 'ended' || !props.canStream ? null : `/events/${liveEvent.value.id}/stream`),
     event: 'bingo',
     onMessage: (payload) => {
         rows.value = payload.standings;
@@ -1164,6 +1224,30 @@ onMounted(() => {
         showTileList.value = true;
     }
 });
+watch(showTileList, (open) => {
+    if (!open) dropQueryParam('setup');
+});
+
+const emptySquares = computed(() => squares.value.filter((square) => !square.label && !square.isWildcard && !square.hidden).length);
+const rollingCard = ref(false);
+const reviewingRoll = ref(false);
+
+watch(showTileList, (open) => {
+    if (!open) reviewingRoll.value = false;
+});
+
+function rollCard() {
+    router.post(`/events/${liveEvent.value.id}/bingo/fill`, {}, {
+        preserveScroll: true,
+        onStart: () => { rollingCard.value = true; },
+        onSuccess: () => {
+            reviewingRoll.value = true;
+            showTileList.value = true;
+        },
+        onError: (errors) => console.error(errors),
+        onFinish: () => { rollingCard.value = false; },
+    });
+}
 const showSettingsModal = ref(false);
 const showReviewModal = ref(false);
 const squareModalOpen = ref(false);

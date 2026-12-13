@@ -23,10 +23,11 @@ use App\Http\Controllers\BingoController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardInviteController;
 use App\Http\Controllers\CommunityController;
-use App\Http\Controllers\DevFillController;
 use App\Http\Controllers\EventBlueprintController;
+use App\Http\Controllers\EventDraftController;
 use App\Http\Controllers\EventParticipationController;
 use App\Http\Controllers\EventStreamController;
+use App\Http\Controllers\EventWebhookTestController;
 use App\Http\Controllers\IndexNowKeyController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
@@ -191,7 +192,7 @@ Route::get('/discord', function () {
 // so the public vocabulary is events now. The model is still Board — see the
 // backlog for why that rename is sequenced separately.
 Route::get('/events', [BoardController::class, 'index'])->name('events.index');
-Route::get('/events/all', [BoardController::class, 'all'])->name('events.all');
+Route::permanentRedirect('/events/all', '/events')->name('events.all');
 Route::get('/my-events', [BoardController::class, 'mine'])
     ->middleware(['auth', 'require-osrs-username'])
     ->name('events.mine');
@@ -254,6 +255,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     // pause itself because they are not the same promise: paused means
     // "back shortly", closed means "that's the result".
     Route::patch('/events/{event}/close', [BoardController::class, 'close'])->name('events.close');
+    Route::post('/events/{event}/webhook-test', EventWebhookTestController::class)->middleware('throttle:6,1')->name('events.webhook-test');
 
     // Participation is rate limited per user. Not because a player can win
     // by spamming — the game rules already bound what a roll or a claim can
@@ -277,6 +279,9 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::delete('/events/{event}/join', [EventParticipationController::class, 'destroy'])
         ->middleware('throttle:10,1')
         ->name('events.leave-event');
+    Route::delete('/events/{event}/participants/{user}', [ParticipantController::class, 'destroy'])
+        ->middleware('throttle:30,1')
+        ->name('events.participants.remove');
 
     // Bingo. Toggling is a player action gated on access; editing a square
     // or the card is an author action — the same split TileController makes.
@@ -286,6 +291,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::patch('/events/{event}/bingo/claims/{completion}', [BingoController::class, 'review'])->name('events.bingo.review');
     Route::patch('/events/{event}/bingo/squares/{square}', [BingoController::class, 'updateSquare'])->name('events.bingo.square');
     Route::patch('/events/{event}/bingo', [BingoController::class, 'updateCard'])->name('events.bingo.card');
+    Route::post('/events/{event}/bingo/fill', [BingoController::class, 'fill'])->name('events.bingo.fill');
     Route::post('/events/{event}/bingo/reveal', [BingoController::class, 'reveal'])->name('events.bingo.reveal');
 
     // Entering a race is a separate decision from being allowed to look at
@@ -344,6 +350,9 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::get('/event-blueprints', [EventBlueprintController::class, 'suggestions'])->name('blueprints.suggestions');
     Route::post('/events/{event}/blueprint', [EventBlueprintController::class, 'storeFromEvent'])->name('events.blueprint.store');
     Route::get('/my-guilds', [BoardController::class, 'myGuilds'])->name('guilds.mine');
+    Route::get('/event-drafts', [EventDraftController::class, 'index'])->name('event-drafts.index');
+    Route::post('/event-drafts', [EventDraftController::class, 'save'])->middleware('throttle:60,1')->name('event-drafts.save');
+    Route::delete('/event-drafts/{draft}', [EventDraftController::class, 'destroy'])->name('event-drafts.destroy');
 
     Route::post('/onboarding/complete', [OnboardingController::class, 'complete'])->name('onboarding.complete');
     Route::post('/onboarding/email', [OnboardingController::class, 'email'])->middleware('throttle:5,1')->name('onboarding.email');
@@ -592,8 +601,6 @@ if (app()->environment('local')) {
 
         return redirect('/');
     })->middleware('signed')->withoutMiddleware(EnsureSiteUnlocked::class)->name('dev.login');
-
-    Route::post('/dev/events/{event}/fill-random', DevFillController::class)->middleware('auth')->name('dev.fill-random');
 }
 
 Route::get('/{page}', [PageController::class, 'show'])->name('pages.show');

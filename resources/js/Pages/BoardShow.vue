@@ -47,7 +47,7 @@
                                  join card sits beside this header, and two
                                  identical buttons in one view compete. Below
                                  lg that card falls under the whole board. -->
-                            <div v-if="!joined && !isPaused && !isEnded" class="contents lg:hidden">
+                            <div v-if="!joined && !needsInvite && !isPaused && !isEnded" class="contents lg:hidden">
                                 <join-event-button
                                     :event-id="liveBoard.id"
                                     :needs-team="needsTeam"
@@ -73,6 +73,10 @@
                     :webhook-failed-at="webhookFailedAt"
                     class="mb-6"
                 />
+
+                <client-only>
+                    <event-launchpad v-if="launchpad" :event="liveBoard" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
+                </client-only>
 
                 <div v-if="reviewQueue.length" class="hidden sm:block mb-6">
                     <review-queue-bar :claims="reviewQueue" @open="showReviewModal = true" />
@@ -461,12 +465,12 @@
                              never checked isUpcoming, only isPaused). Only
                              the dice — actually playing — wait for the start
                              date, same as everywhere else this pass touched. -->
-                        <u-card v-if="!playerBoard">
+                        <u-card v-if="!playerBoard && !needsInvite">
                             <p class="text-sm text-muted">
                                 {{ sidebarStateText }}
                             </p>
                             <div v-if="!isPaused && !isEnded" class="mt-3 flex flex-col gap-3">
-                                <join-event-button v-if="!joined" :event-id="liveBoard.id" :joined="false" :needs-team="needsTeam" :teams="teamOptions" />
+                                <join-event-button v-if="!joined && !needsInvite" :event-id="liveBoard.id" :joined="false" :needs-team="needsTeam" :teams="teamOptions" />
                                 <!-- No die without a team: rolling creates the
                                      board you play on, and on a team event
                                      that board is the TEAM's — so the server
@@ -954,6 +958,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, defineComponent, onMounted, ref, shallowRef, watch } from 'vue';
+import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -978,8 +983,10 @@ import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, claimAreaIsShown
 import { celebrate } from '@/Support/celebrate';
 import { bridgeParts, connection, endTiles, isSameRow, ladderParts, snakeParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
+const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
 const TileEditModal = defineAsyncComponent(() => import('@/Components/TileEditModal.vue'));
 const TileClaimModal = defineAsyncComponent(() => import('@/Components/TileClaimModal.vue'));
@@ -989,6 +996,7 @@ const props = defineProps({
     // True when this reader is looking at an invite-only event they are
     // not in yet — the code field lives on the page now, not on a gate.
     needsInvite: { type: Boolean, default: false },
+    canStream: { type: Boolean, default: true },
     // Local development only — see BoardController::show.
     canForceRoll: { type: Boolean, default: false },
     board: { type: Object, required: true },
@@ -1020,6 +1028,7 @@ const props = defineProps({
     // Withheld from a non-editor for the same reason the URL is: it is
     // about a field only a host can reach. See EventNotices.
     webhookFailedAt: { type: String, default: null },
+    launchpad: { type: Object, default: null },
     // The announcements tab's contents, server-resolved. Null for anyone
     // who cannot edit 2014 see BoardController::announcementSettings().
     announcements: { type: Object, default: null },
@@ -1136,7 +1145,7 @@ function applyClaimsVersion(version) {
 // connection — see EventTypeHeading. This page never showed a live indicator
 // at all, so a board quietly kept itself up to date and never said so.
 const { streaming, stale } = useEventStream({
-    url: () => `/events/${liveBoard.value.id}/stream`,
+    url: () => (props.canStream ? `/events/${liveBoard.value.id}/stream` : null),
     event: 'players',
     onMessage: (payload) => {
         livePlayers.value = payload.players;
@@ -1201,6 +1210,9 @@ onMounted(() => {
     if (props.canEdit && new URLSearchParams(window.location.search).get('setup') === 'tiles') {
         showTileList.value = true;
     }
+});
+watch(showTileList, (open) => {
+    if (!open) dropQueryParam('setup');
 });
 const editMode = ref(false);
 
@@ -1595,6 +1607,7 @@ const minWidthClass = computed(() => BOARD_MIN_WIDTH[liveBoard.value.size] ?? BO
 
 const cols = computed(() => ({ SIZE_5X5: 5, SIZE_7X7: 7, SIZE_9X9: 9 }[liveBoard.value.size] ?? 7));
 const tileCount = computed(() => BOARD_TILE_COUNT[liveBoard.value.size] ?? 49);
+const boardIsFull = computed(() => props.tiles.filter((t) => t.task_id || t.title_override || t.type !== 'NORMAL').length >= tileCount.value);
 
 // Ported from the old Sidebar.vue's "your task" panel — shows the task
 // (icon/title/description) for whichever real tile the player is currently
@@ -1734,8 +1747,9 @@ const isUpcoming = computed(() => eventStatus(liveBoard.value) === 'upcoming');
 
 /** The host's tools, in one menu — see EventManageMenu. */
 const manageItems = computed(() => [
+    ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
     { key: 'edit', label: editMode.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editMode.value },
-    { key: 'tiles', label: trans('tile_list.open'), icon: 'i-lucide-list-checks' },
+    { key: 'tiles', label: trans(boardIsFull.value ? 'tile_list.open_full' : 'tile_list.open'), icon: boardIsFull.value ? 'i-lucide-list-ordered' : 'i-lucide-list-checks' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
     // Its own entry rather than "go to settings, then the last tab": where
     // an event stands — and pausing, ending or reopening it — is the thing a
@@ -1764,6 +1778,7 @@ function onMore(key) {
 }
 
 function onManage(key) {
+    if (key === 'launchpad') saveLaunchpad({ hidden: false });
     if (key === 'edit') editMode.value = ! editMode.value;
     if (key === 'tiles') showTileList.value = true;
     if (key === 'settings') showSettingsModal.value = true;
@@ -1793,6 +1808,22 @@ const statusIcon = computed(() => ({
 }[eventStatus(liveBoard.value)] ?? 'i-lucide-circle-play'));
 
 const settingsTab = ref('basics');
+
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.board.id);
+onMounted(loadLaunchpad);
+const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
+
+function openSettingsTab(tab) {
+    settingsTab.value = tab;
+    showSettingsModal.value = true;
+}
+
+// "Event settings" on the participants page links here with ?settings=<tab>.
+onMounted(() => {
+    const tab = takeQueryParam('settings');
+
+    if (tab && props.canEdit) openSettingsTab(tab);
+});
 
 const clickedTileTitle = computed(() => clickedTile.value?.title_override ?? clickedTile.value?.task?.title ?? trans('tile_editor.no_task'));
 

@@ -4,7 +4,7 @@
         :title="isEdit ? $t('admin.edit_board') : $t('admin.create_board')"
         :description="isEdit ? undefined : $t('admin.create_board_desc')"
         :dismissible="false"
-        :ui="{ content: 'max-w-2xl' }"
+        :ui="{ content: isEdit ? 'max-w-2xl' : 'max-w-3xl' }"
     >
         <template #body>
             <!-- Every problem with the form, in one place, before the tabs.
@@ -71,6 +71,7 @@
                         :author-search="authorSearch"
                         :author-results="authorResults"
                         :current-user-id="currentUser?.id"
+                        :can-manage-editors="canManageEditors"
                         @update:author-search="onAuthorSearch"
                         @add-author="addAuthor"
                         @remove-author="removeAuthor"
@@ -126,6 +127,13 @@
 
             <u-stepper v-else ref="stepper" v-model="currentStep" :items="steps" size="sm" class="w-full">
                 <template #template>
+                    <draft-list
+                        v-if="drafts.length && !draftId"
+                        :drafts="drafts"
+                        @resume="resumeDraft"
+                        @discard="discardDraft"
+                    />
+
                     <template-fields
                         :blueprints="blueprintResults"
                         :loading="loadingBlueprints"
@@ -138,35 +146,7 @@
                 </template>
 
                 <template #type>
-                    <div class="space-y-3 py-2">
-                        <p class="text-sm text-muted">{{ $t('events.type_desc') }}</p>
-
-                        <!-- A grid of cards, not a dropdown. This is the
-                             first decision and it changes every screen after
-                             it; a collapsed <select> shows one option at a
-                             time and hides that there are four kinds of event
-                             to choose between. -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button
-                                v-for="option in typeOptions"
-                                :key="option.value"
-                                type="button"
-                                class="flex items-start gap-3 p-3 rounded-lg ring text-left transition-colors"
-                                :class="typeCardClass(option)"
-                                :disabled="option.disabled"
-                                @click="form.type = option.value"
-                            >
-                                <u-icon :name="option.icon" class="size-5 shrink-0 mt-0.5" :class="form.type === option.value ? 'text-primary' : 'text-muted'" />
-                                <span class="min-w-0">
-                                    <span class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-medium text-sm">{{ option.label }}</span>
-                                        <u-badge v-if="option.disabled" :label="$t('events.type_unavailable')" color="neutral" variant="subtle" size="sm" />
-                                    </span>
-                                    <span class="block text-xs text-muted mt-0.5">{{ option.description }}</span>
-                                </span>
-                            </button>
-                        </div>
-                    </div>
+                    <type-fields :form="form" />
                 </template>
 
                 <template #basics>
@@ -267,7 +247,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
@@ -282,6 +262,9 @@ import InviteFields from '@/Components/BoardSettings/InviteFields.vue';
 import DangerFields from '@/Components/BoardSettings/DangerFields.vue';
 import TeamFields from '@/Components/BoardSettings/TeamFields.vue';
 import TemplateFields from '@/Components/BoardSettings/TemplateFields.vue';
+import TypeFields from '@/Components/BoardSettings/TypeFields.vue';
+import DraftList from '@/Components/BoardSettings/DraftList.vue';
+import { useEventDrafts } from '@/Composables/useEventDrafts';
 import BlueprintSaveModal from '@/Components/BlueprintSaveModal.vue';
 import { blueprintPatch, decidesType, layoutFits } from '@/Support/blueprint';
 import { defaultEventWindow } from '@/Support/duration';
@@ -406,27 +389,6 @@ const form = useForm(blankForm());
 
 const eventTypes = computed(() => site().eventTypes ?? []);
 
-/**
- * Planned types are listed but disabled rather than hidden — an empty gap
- * where Bingo will be tells nobody anything, and the server rejects them
- * anyway (Event::availableTypes()).
- */
-const typeOptions = computed(() => eventTypes.value.map((type) => ({
-    value: type.value,
-    label: trans(`events.type_${type.value.toLowerCase()}`),
-    description: trans(`events.type_${type.value.toLowerCase()}_desc`),
-    icon: type.icon,
-    disabled: !type.available,
-})));
-
-function typeCardClass(option) {
-    if (option.disabled) return 'ring-default opacity-50 cursor-not-allowed';
-
-    return form.type === option.value
-        ? 'ring-primary bg-primary/5'
-        : 'ring-default hover:ring-primary/50 cursor-pointer';
-}
-
 const selectedType = computed(() => eventTypes.value.find((t) => t.value === form.type));
 const needsMetric = computed(() => Boolean(selectedType.value?.needsMetric));
 const metricKind = computed(() => selectedType.value?.metricKind ?? null);
@@ -490,7 +452,7 @@ const tabs = computed(() => [
     { value: 'danger', slot: 'danger', label: trans('admin.step_status') },
 ]);
 
-const activeTab = ref('basics');
+const activeTab = ref(props.initialTab);
 
 // Back to the first tab whenever the dialog is opened, rather than whenever
 // the board prop changes — see the note in the watch on `props.board`.
@@ -511,14 +473,26 @@ watch(() => props.open, (open) => {
     if (! isEdit.value) {
         blueprintSearch.value = '';
         loadBlueprints();
+
+        draftId.value = null;
+        drafts.value = [];
+        loadDrafts();
     }
+});
+
+// Closing a form that already has a draft keeps what was typed since the
+// last step change.
+watch(() => props.open, (open) => {
+    if (! open && ! isEdit.value && draftId.value) persistDraft();
 });
 
 // Flattened for the summary above. useForm keeps errors as
 // { field: 'message' }, and the template needs both halves — the message to
 // show and the field to navigate by.
+// While creating, an error on the step on screen already sits under its field.
 const errorList = computed(() => Object.entries(form.errors ?? {})
     .filter(([, message]) => Boolean(message))
+    .filter(([field]) => isEdit.value || stepFor(field) !== currentStep.value)
     .map(([field, message]) => ({ field, message })));
 
 // ------------------------------------------------------- step validation
@@ -559,10 +533,23 @@ function validateStep(step) {
     return !form.hasErrors;
 }
 
-function goNext() {
-    if (!validateStep(currentStep.value)) return;
+async function goNext() {
+    const leaving = currentStep.value;
+
+    if (!validateStep(leaving)) return;
 
     stepper.value?.next();
+
+    // A draft starts once the title has been accepted, and is kept up to
+    // date on every step after that.
+    if (stepPosition(leaving) >= stepPosition('basics')) {
+        await nextTick();
+        persistDraft();
+    }
+}
+
+function stepPosition(step) {
+    return steps.value.findIndex((s) => s.value === step);
 }
 
 function goBack() {
@@ -587,6 +574,11 @@ const loadingGuilds = ref(false);
 // Whether the account has Discord at all decides which of the two empty
 // states applies — "link it" and "relink it" are different problems.
 const hasDiscord = computed(() => !!currentUser.value?.discordUsername);
+
+// Only the owner changes who edits; the admin section is the other way in.
+const canManageEditors = computed(() => !props.board
+    || props.basePath !== '/events'
+    || props.board.authors.some((a) => a.is_owner && a.user_id === currentUser.value?.id));
 
 async function loadGuilds() {
     if (guilds.value.length || loadingGuilds.value) return;
@@ -627,6 +619,8 @@ const loadingBlueprints = ref(false);
 // "from scratch", which is a choice too.
 const appliedBlueprintId = ref(null);
 let blueprintSearchTimeout = null;
+
+const { drafts, draftId, loadDrafts, saveDraft, discardDraft } = useEventDrafts();
 
 const selectedAuthors = ref([]);
 const authorSearch = ref('');
@@ -866,6 +860,39 @@ function skipBlueprint() {
     currentStep.value = 'type';
 }
 
+// ----------------------------------------------------------------- drafts
+
+function persistDraft() {
+    if (isEdit.value || !form.title.trim()) return;
+
+    const data = Object.fromEntries(Object.keys(blankForm()).map((key) => [key, form[key]]));
+    data.authors = selectedAuthors.value.map(({ id, discordUsername, nickname, avatarUrl, is_owner }) => ({
+        id, discordUsername, nickname, avatarUrl, is_owner,
+    }));
+
+    saveDraft({ title: form.title.trim(), type: form.type, step: currentStep.value, data });
+}
+
+function resumeDraft(draft) {
+    const data = draft.data ?? {};
+
+    // Type first, for the same reason applyBlueprint() sets it first.
+    if (data.type) form.type = data.type;
+
+    for (const key of Object.keys(blankForm())) {
+        if (key !== 'type' && key in data) form[key] = data[key];
+    }
+
+    if (Array.isArray(data.authors) && data.authors.length) {
+        selectedAuthors.value = data.authors;
+        form.author_ids = data.authors.map((a) => a.id);
+    }
+
+    appliedBlueprintId.value = data.blueprint_id ?? null;
+    draftId.value = draft.id;
+    currentStep.value = stepPosition(draft.step) >= 0 ? draft.step : 'basics';
+}
+
 // ---------------------------------------------------------------- authors
 
 function onAuthorSearch(value) {
@@ -1031,8 +1058,15 @@ function submit() {
 
             if (data.mode !== 'TEAM') delete payload.team_ids;
 
+            payload.draft_id = draftId.value;
+
             return payload;
-        }).post('/events', { onSuccess: () => (isOpen.value = false) });
+        }).post('/events', {
+            onSuccess: () => {
+                draftId.value = null;
+                isOpen.value = false;
+            },
+        });
 
         return;
     }
@@ -1124,9 +1158,17 @@ const FIELD_TABS = {
     team_ids: 'teams',
 };
 
+const stepFor = (field) => (field === 'type' ? 'type' : FIELD_TABS[field]);
+
 function showTabFor(errors) {
     const field = Object.keys(errors ?? {})[0];
     const tab = FIELD_TABS[field];
+
+    if (!isEdit.value) {
+        if (steps.value.some((s) => s.value === stepFor(field))) currentStep.value = stepFor(field);
+
+        return;
+    }
 
     // Only move if the target tab is actually on offer — the Teams tab does
     // not exist on a solo event, and jumping to a tab that is not rendered

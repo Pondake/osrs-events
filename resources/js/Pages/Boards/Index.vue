@@ -1,8 +1,4 @@
 <template>
-    <!-- This is a public, indexable page (BoardController::index is
-         deliberately outside the auth middleware) but it carried no meta at
-         all — no canonical, no og:, no twitter card. The seo.boards_*
-         translation keys already existed and were simply never wired up. -->
     <seo-head :options="seo" />
 
     <u-main>
@@ -10,10 +6,6 @@
             <u-container class="py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
-                <!-- Stacks on a phone. Side by side, the title block was left
-                     with a ~150px column and the description broke into
-                     four ragged lines beside a button that needed none of
-                     the room it was taking. -->
                 <div class="flex flex-col items-start gap-4 mb-8 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 class="text-3xl font-bold text-highlighted">{{ $t('events.hub_title') }}</h1>
@@ -29,86 +21,106 @@
                     />
                 </div>
 
-                <!-- An event dashboard, not one flat list. Four rows in the
-                     order you actually care about them: what you run, what
-                     you play, what anyone can join, and what is coming. Each
-                     shows a few and links to its own overview.
-
-                     Hosting and playing are separate rows because they are
-                     separate questions — the host of a race is very often not
-                     entered in it, and one merged "yours" bucket hid that. -->
                 <div class="space-y-10">
-                    <section v-if="!showAll && hosted.length">
-                        <div class="flex items-center justify-between gap-3 mb-4">
-                            <h2 class="text-xl font-semibold text-highlighted">{{ $t('events.hub_hosted') }}</h2>
+                    <section
+                        v-if="isAuthenticated"
+                        aria-labelledby="your-events"
+                        class="rounded-xl p-4 sm:p-6 bg-primary/10 ring ring-primary/30"
+                    >
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h2 id="your-events" class="text-xl font-semibold text-highlighted">{{ $t('events.hub_mine') }}</h2>
+                                <p class="text-sm text-muted">{{ $t('events.hub_mine_desc') }}</p>
+                            </div>
                             <u-button
-                                href="/my-events?filter=hosted"
+                                v-if="yoursTotal > yours.length"
+                                href="/my-events"
                                 size="sm"
                                 variant="ghost"
-                                color="neutral"
+                                color="primary"
                                 trailing-icon="i-lucide-arrow-right"
-                                :label="$t('events.hub_view_all')"
+                                :label="$t('events.hub_mine_all', { count: yoursTotal })"
                             />
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <board-card v-for="board in hosted" :key="board.id" :board="board" />
+
+                        <div v-if="yours.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <your-event-card v-for="event in yours" :key="event.id" :event="event" />
                         </div>
+                        <p v-else class="text-sm text-muted">{{ $t('events.hub_mine_empty') }}</p>
                     </section>
 
-                    <section v-if="!showAll && playing.length">
-                        <div class="flex items-center justify-between gap-3 mb-4">
-                            <h2 class="text-xl font-semibold text-highlighted">{{ $t('events.hub_playing') }}</h2>
-                            <u-button
-                                href="/my-events?filter=playing"
-                                size="sm"
-                                variant="ghost"
-                                color="neutral"
-                                trailing-icon="i-lucide-arrow-right"
-                                :label="$t('events.hub_view_all')"
-                            />
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <board-card v-for="board in playing" :key="board.id" :board="board" />
-                        </div>
-                    </section>
-
-                    <section>
-                        <div class="flex items-center justify-between gap-3 mb-4">
-                            <h2 class="text-xl font-semibold text-highlighted">{{ showAll ? $t('boards.title') : $t('events.hub_public') }}</h2>
-                            <u-button
-                                v-if="boards.length > publicSlice.length"
-                                href="/events/all"
-                                size="sm"
-                                variant="ghost"
-                                color="neutral"
-                                trailing-icon="i-lucide-arrow-right"
-                                :label="$t('events.hub_view_all')"
-                            />
+                    <section aria-labelledby="community-events" class="space-y-4">
+                        <div>
+                            <h2 id="community-events" class="text-xl font-semibold text-highlighted">{{ $t('events.hub_community') }}</h2>
+                            <p class="text-sm text-muted">{{ $t('events.hub_community_desc') }}</p>
                         </div>
 
-                        <div v-if="!publicSlice.length" class="text-center py-12 rounded-lg ring ring-default bg-default">
+                        <div class="flex flex-wrap items-center gap-3 rounded-lg p-3 ring ring-default bg-default">
+                            <u-field-group>
+                                <u-button
+                                    v-for="option in statusOptions"
+                                    :key="option.value"
+                                    :label="option.label"
+                                    :variant="status === option.value ? 'solid' : 'outline'"
+                                    :color="status === option.value ? 'primary' : 'neutral'"
+                                    :aria-pressed="status === option.value"
+                                    @click="status = option.value"
+                                />
+                            </u-field-group>
+
+                            <span :title="hasGuildEvents ? undefined : $t('events.filter_guild_none')">
+                                <u-button
+                                    icon="i-simple-icons-discord"
+                                    :label="$t('events.filter_guild')"
+                                    :variant="guildOnly ? 'solid' : 'outline'"
+                                    color="neutral"
+                                    :disabled="!hasGuildEvents"
+                                    :aria-pressed="guildOnly"
+                                    @click="guildOnly = !guildOnly"
+                                />
+                            </span>
+
+                            <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+                                <span class="text-sm text-muted">{{ $t('events.sort_label') }}</span>
+                                <u-field-group>
+                                    <u-button
+                                        v-for="option in sortOptions"
+                                        :key="option.value"
+                                        :label="option.label"
+                                        :title="option.hint"
+                                        :variant="sort === option.value ? 'solid' : 'outline'"
+                                        :color="sort === option.value ? 'primary' : 'neutral'"
+                                        :aria-pressed="sort === option.value"
+                                        @click="sort = option.value"
+                                    />
+                                </u-field-group>
+                            </div>
+                        </div>
+
+                        <p class="text-sm text-muted">{{ countLabel }}</p>
+
+                        <div v-if="!shown.length" class="text-center py-12 rounded-lg ring ring-default bg-default">
                             <u-icon name="i-lucide-layout-grid" class="size-10 text-dimmed mx-auto mb-3" />
-                            <p class="text-sm text-muted">{{ $t('events.hub_public_empty') }}</p>
+                            <p class="text-sm text-muted">{{ $t('events.hub_community_empty') }}</p>
                         </div>
-                        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <board-card v-for="board in publicSlice" :key="board.id" :board="board" />
-                        </div>
-                    </section>
 
-                    <!-- Advertised in the nav as Soon already; saying so here
-                         too beats a section that silently isn't there. -->
-                    <section v-if="!showAll">
-                        <div class="flex items-center gap-2 mb-4">
-                            <h2 class="text-xl font-semibold text-highlighted">{{ $t('events.hub_calendar') }}</h2>
-                            <u-badge :label="$t('nav.badge_soon')" color="neutral" variant="subtle" size="sm" />
-                        </div>
-                        <div class="rounded-lg ring ring-default bg-default px-5 py-8 text-center">
-                            <u-icon name="i-lucide-calendar" class="size-10 text-dimmed mx-auto mb-3" />
-                            <p class="text-sm text-muted max-w-md mx-auto">{{ $t('events.hub_calendar_desc') }}</p>
+                        <template v-else-if="guildOnly">
+                            <div v-for="group in guildGroups" :key="group.id" class="space-y-3 pt-2">
+                                <h3 class="flex items-center gap-2 text-lg font-semibold text-highlighted">
+                                    <u-avatar :src="group.icon ?? undefined" :alt="group.name" size="sm" />
+                                    {{ group.name }}
+                                </h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    <board-card v-for="board in group.events" :key="board.id" :board="board" mark-upcoming />
+                                </div>
+                            </div>
+                        </template>
+
+                        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <board-card v-for="board in shown" :key="board.id" :board="board" mark-upcoming />
                         </div>
                     </section>
                 </div>
-
             </u-container>
         </u-page>
 
@@ -120,45 +132,84 @@
 
 <script setup>
 import { computed, defineAsyncComponent, ref } from 'vue';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
+import { eventStatus } from '@/Support/board';
 import BoardCard from '@/Components/BoardCard.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import SeoHead from '@/Components/SeoHead.vue';
+import YourEventCard from '@/Components/YourEventCard.vue';
 
 const seo = {
     title: trans('seo.boards_title'),
     description: trans('seo.boards_desc'),
 };
 
-// No href on the last crumb — it's this page, not a link to itself.
 const breadcrumbs = [
     { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
     { label: trans('nav.events') },
 ];
 
-// Dynamic import, not a static one — a static import would still pull
-// BoardSettingsModal (and the @nuxt/ui form components it uses) into the SSR
-// module graph even though <client-only> keeps it from ever rendering
-// server-side. See ClientOnly.vue and vite.config.js for why that matters.
+// Dynamic import keeps BoardSettingsModal out of the SSR module graph; see ClientOnly.vue.
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 
 const props = defineProps({
-    boards: { type: Array, required: true },
-    hosted: { type: Array, default: () => [] },
-    hostedTotal: { type: Number, default: 0 },
-    playing: { type: Array, default: () => [] },
-    playingTotal: { type: Number, default: 0 },
-    joinable: { type: Array, default: () => [] },
-    /** /events/all renders the same component without the hub slicing. */
-    showAll: { type: Boolean, default: false },
+    yours: { type: Array, default: () => [] },
+    yoursTotal: { type: Number, default: 0 },
+    community: { type: Array, default: () => [] },
 });
 
-// The hub shows a slice; /events/all renders the same prop in full.
-const HUB_SLICE = 6;
-
-const publicSlice = computed(() => (props.showAll ? props.boards : props.joinable.slice(0, HUB_SLICE)));
-
-const { canCreateBoards } = useAuth();
+const { canCreateBoards, isAuthenticated } = useAuth();
 const showCreateModal = ref(false);
+
+const status = ref('open');
+const sort = ref('popular');
+const guildOnly = ref(false);
+
+const statusOptions = [
+    { value: 'open', label: trans('events.filter_open') },
+    { value: 'closed', label: trans('events.filter_closed') },
+    { value: 'all', label: trans('events.filter_all') },
+];
+
+const sortOptions = [
+    { value: 'popular', label: trans('events.sort_popular'), hint: trans('events.sort_popular_hint') },
+    { value: 'recent', label: trans('events.sort_recent'), hint: trans('events.sort_recent_hint') },
+    { value: 'ending', label: trans('events.sort_ending'), hint: trans('events.sort_ending_hint') },
+];
+
+const isOpen = (event) => eventStatus(event) !== 'ended' && event.access_mode !== 'INVITE';
+
+const hasGuildEvents = computed(() => props.community.some((event) => event.my_guild));
+
+const time = (date) => (date ? new Date(date).getTime() : 0);
+
+const comparators = {
+    popular: (a, b) => b.participants - a.participants || time(b.active_at) - time(a.active_at),
+    recent: (a, b) => time(b.active_at) - time(a.active_at),
+    // Over events sink to the bottom; an open-ended one sorts after every dated one.
+    ending: (a, b) => {
+        const rank = (e) => (eventStatus(e) === 'ended' ? 2 : e.end_date ? 0 : 1);
+        return rank(a) - rank(b) || time(a.end_date) - time(b.end_date);
+    },
+};
+
+const shown = computed(() => props.community
+    .filter((event) => status.value === 'all' || (status.value === 'open') === isOpen(event))
+    .filter((event) => !guildOnly.value || event.my_guild)
+    .sort(comparators[sort.value]));
+
+const guildGroups = computed(() => {
+    const groups = new Map();
+
+    for (const event of shown.value) {
+        const { id, name, icon } = event.my_guild;
+        if (!groups.has(id)) groups.set(id, { id, name, icon, events: [] });
+        groups.get(id).events.push(event);
+    }
+
+    return [...groups.values()];
+});
+
+const countLabel = computed(() => transChoice('events.hub_community_count', shown.value.length, { count: shown.value.length }));
 </script>

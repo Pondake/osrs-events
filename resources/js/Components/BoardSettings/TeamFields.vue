@@ -12,7 +12,7 @@
             variant="subtle"
             icon="i-lucide-users"
             :title="$t('admin.teams_none_title')"
-            :description="$t('admin.teams_none_desc')"
+            :description="isEdit ? $t('admin.teams_none_desc_edit') : $t('admin.teams_none_desc')"
             :actions="[{ label: $t('teams.create_team'), color: 'neutral', variant: 'outline', to: '/teams' }]"
         />
 

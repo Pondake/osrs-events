@@ -345,6 +345,55 @@ class PlayerBoardTest extends TestCase
         $this->assertSame(1, $player->dice_rolls_today);
     }
 
+    #[Test]
+    public function rolling_is_refused_while_the_current_tile_is_unfinished(): void
+    {
+        [$owner, $event] = $this->board();
+        $this->fillTiles($event->board);
+        Tile::where('board_id', $event->board->id)->where('position', 3)->update(['title_override' => 'Kill a goblin']);
+
+        $player = PlayerBoard::create(['board_id' => $event->board->id, 'user_id' => $owner->id, 'current_position' => 3]);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")
+            ->assertSessionHas('board-save-error', trans('board.roll_needs_current_tile'));
+
+        $this->assertSame(3, $player->fresh()->current_position);
+        $this->assertSame(0, (int) $player->fresh()->dice_rolls_today);
+    }
+
+    #[Test]
+    public function rolling_is_refused_while_the_claim_on_the_current_tile_awaits_review(): void
+    {
+        [$owner, $event] = $this->board();
+        $this->fillTiles($event->board);
+        $tile = Tile::where('board_id', $event->board->id)->where('position', 3)->firstOrFail();
+        $tile->update(['title_override' => 'Kill a goblin']);
+
+        $player = PlayerBoard::create(['board_id' => $event->board->id, 'user_id' => $owner->id, 'current_position' => 3]);
+        CompletedTile::create(['player_board_id' => $player->id, 'tile_id' => $tile->id, 'status' => 'PENDING']);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")
+            ->assertSessionHas('board-save-error', trans('board.roll_awaiting_review'));
+
+        $this->assertSame(3, $player->fresh()->current_position);
+    }
+
+    #[Test]
+    public function an_approved_current_tile_lets_the_player_roll_on(): void
+    {
+        [$owner, $event] = $this->board();
+        $this->fillTiles($event->board);
+        $tile = Tile::where('board_id', $event->board->id)->where('position', 3)->firstOrFail();
+        $tile->update(['title_override' => 'Kill a goblin']);
+
+        $player = PlayerBoard::create(['board_id' => $event->board->id, 'user_id' => $owner->id, 'current_position' => 3]);
+        CompletedTile::create(['player_board_id' => $player->id, 'tile_id' => $tile->id, 'status' => 'APPROVED']);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")->assertSessionMissing('board-save-error');
+
+        $this->assertGreaterThan(3, $player->fresh()->current_position);
+    }
+
     /** The number itself is flashed separately so the dice can render a face. */
     #[Test]
     public function the_rolled_number_comes_back_on_its_own(): void

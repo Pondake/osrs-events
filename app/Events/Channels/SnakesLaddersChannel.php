@@ -5,6 +5,7 @@ namespace App\Events\Channels;
 use App\Events\Channels\Concerns\SignalsEventEdits;
 use App\Models\Event;
 use App\Models\TargetProgress;
+use App\Services\BoardLeaderboardService;
 use App\Services\BoardReviewService;
 use App\Services\EventFinishService;
 use App\Support\EventCard;
@@ -104,6 +105,9 @@ class SnakesLaddersChannel implements EventChannel
                 'player_boards.last_move_jump',
             ]);
 
+        $tiles = $event->board?->tiles ?? collect();
+        $maxPosition = max(($event->board?->tileCount() ?? 1) - 1, 0);
+
         return [
             'event_version' => $this->eventVersion($event),
             // The event itself, so an edit arrives on the connection that is
@@ -132,6 +136,7 @@ class SnakesLaddersChannel implements EventChannel
                 ...$pb->only(['id', 'user_id', 'team_id', 'current_position', 'move_seq', 'last_move_from', 'last_move_landed', 'last_move_jump']),
                 'user' => $pb->user,
                 'team' => $pb->team,
+                ...BoardLeaderboardService::pathAhead($pb->current_position, $tiles, $maxPosition),
             ])->all(),
             // Shaped exactly as BoardController::show sends them, so the page
             // can swap one list for the other without knowing where it came

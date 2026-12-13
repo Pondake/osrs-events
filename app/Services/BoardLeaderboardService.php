@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Event;
 use App\Models\PlayerBoard;
+use Illuminate\Support\Collection;
 
 /**
  * The Snakes & Ladders ranking: who is furthest along the track, and whether
@@ -69,7 +70,6 @@ class BoardLeaderboardService
             ->values();
 
         $entries = $ordered->map(function (PlayerBoard $pb, int $index) use ($event, $tiles, $maxPosition, $finishByCompetitor, $named) {
-            $pathTiles = $tiles->filter(fn ($t) => $t->position > $pb->current_position && $t->position <= $maxPosition);
             $finish = $finishByCompetitor[$this->competitorKey($event, $pb)] ?? null;
 
             return [
@@ -88,7 +88,6 @@ class BoardLeaderboardService
                     'guild_icon_url' => $pb->team->guild_icon_url,
                 ],
                 'currentPosition' => $pb->current_position,
-                'tilesRemaining' => $maxPosition - $pb->current_position,
                 // Separate from `rank`: rank is where the row sits in this
                 // list, place is a result.
                 'finishPlace' => $finish['place'] ?? null,
@@ -96,14 +95,31 @@ class BoardLeaderboardService
                 // without saying "first" while the queue is not clear.
                 'finishProvisional' => (bool) ($finish['provisional'] ?? false),
                 'finishedAt' => $finish === null ? null : $finish['at']?->toIso8601String(),
-                'pathHasLadder' => $pathTiles->contains(fn ($t) => $t->type === 'LADDER' && $t->target_position !== null),
-                'pathHasSnake' => $pathTiles->contains(fn ($t) => $t->type === 'SNAKE' && $t->target_position !== null),
+                ...self::pathAhead($pb->current_position, $tiles, $maxPosition),
             ];
         });
 
         return [
             'totalTiles' => $tiles->count(),
             'entries' => $entries->all(),
+        ];
+    }
+
+    /**
+     * How far a piece is from home and what lies on the way. Shared by the
+     * page, the leaderboard and the live channel, which replaces the page's
+     * list with its own.
+     *
+     * @return array{tilesRemaining: int, pathHasLadder: bool, pathHasSnake: bool}
+     */
+    public static function pathAhead(int $position, Collection $tiles, int $maxPosition): array
+    {
+        $pathTiles = $tiles->filter(fn ($t) => $t->position > $position && $t->position <= $maxPosition);
+
+        return [
+            'tilesRemaining' => $maxPosition - $position,
+            'pathHasLadder' => $pathTiles->contains(fn ($t) => $t->type === 'LADDER' && $t->target_position !== null),
+            'pathHasSnake' => $pathTiles->contains(fn ($t) => $t->type === 'SNAKE' && $t->target_position !== null),
         ];
     }
 

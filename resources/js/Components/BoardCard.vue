@@ -9,6 +9,7 @@
              tablet one 74-character title dragged the page 390px sideways. -->
         <u-page-card
             class="h-full min-w-0 relative z-0 overflow-hidden hover:border-primary transition-colors cursor-pointer"
+            :class="{ 'outline-2 outline-dashed outline-primary/70 -outline-offset-2': upcoming }"
             :ui="{ container: 'min-w-0', wrapper: 'min-w-0', body: 'w-full min-w-0', title: 'min-w-0' }"
         >
             <!-- Which kind of event this is, branded into the corner rather
@@ -75,7 +76,7 @@
                     <span class="truncate min-w-0">{{ board.title }}</span>
                     <div class="flex items-center gap-1.5 text-xs font-medium rounded-md px-2 py-1 shrink-0" :class="status.class">
                         <u-icon :name="status.icon" class="size-3.5" />
-                        <span>{{ $t(status.labelKey) }}</span>
+                        <span>{{ startsIn ?? $t(status.labelKey) }}</span>
                     </div>
                 </div>
             </template>
@@ -142,6 +143,11 @@
                         <span>{{ $t('boards.team_mode') }}</span>
                     </div>
 
+                    <div v-if="board.participants != null" class="flex items-center gap-2 text-sm text-muted">
+                        <u-icon name="i-lucide-user-round" class="size-4" />
+                        <span>{{ participantsLabel }}</span>
+                    </div>
+
                     <div v-if="board.authors?.length" class="flex items-center gap-2 mt-1">
                         <div class="flex -space-x-2">
                             <u-avatar
@@ -182,15 +188,17 @@
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { formatBoardSize, formatDate, eventStatus, BOARD_ACCESS_META, BOARD_STATUS_STYLE } from '@/Support/board';
+import { formatBoardSize, formatDate, eventStatus, relativeTime, BOARD_ACCESS_META, BOARD_STATUS_STYLE } from '@/Support/board';
 import { metricKindFor, rankedByLabel } from '@/Support/metrics';
 import { eventTypeMeta } from '@/Support/eventTypes';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 
 const props = defineProps({
     board: { type: Object, required: true },
     // { current, total, pct } — omitted on the public index.
     progress: { type: Object, default: null },
+    // Community list: an upcoming event gets a dashed edge and a countdown.
+    markUpcoming: { type: Boolean, default: false },
 });
 
 const typeMeta = computed(() => eventTypeMeta(props.board.type));
@@ -212,5 +220,16 @@ const dateRange = computed(() => {
 const rankedBy = computed(() => rankedByLabel(props.board.metric, metricKindFor(props.board.type)));
 
 const status = computed(() => BOARD_STATUS_STYLE[eventStatus(props.board)]);
+const upcoming = computed(() => props.markUpcoming && eventStatus(props.board) === 'upcoming');
+const startsIn = computed(() => {
+    if (!upcoming.value) return null;
+    const text = relativeTime(props.board.start_date);
+    return text.charAt(0).toUpperCase() + text.slice(1);
+});
+const participantsLabel = computed(() => transChoice(
+    upcoming.value ? 'boards.signed_up_count' : 'boards.player_count',
+    props.board.participants,
+    { count: props.board.participants },
+));
 const access = computed(() => (props.board.access_mode ? BOARD_ACCESS_META[props.board.access_mode] : undefined));
 </script>

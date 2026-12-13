@@ -61,7 +61,7 @@
                              The same component every other type uses, with the
                              race's own words on it. -->
                         <join-event-button
-                            v-if="isParticipant || (status !== 'ended' && status !== 'paused')"
+                            v-if="isParticipant || (!needsInvite && status !== 'ended' && status !== 'paused')"
                             :event-id="liveEvent.id"
                             :joined="isParticipant"
                             size="sm"
@@ -98,13 +98,22 @@
                              stood 32px tall beside 28px siblings — the same
                              mismatch the Manage badge caused. -->
                         <u-button
+                            v-if="launchpadHidden"
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            icon="i-lucide-rocket"
+                            :label="$t('launchpad.show')"
+                            @click="saveLaunchpad({ hidden: false })"
+                        />
+                        <u-button
                             v-if="canEdit"
                             color="neutral"
                             variant="outline"
                             size="sm"
                             icon="i-lucide-settings"
                             :label="$t('board.event_settings')"
-                            @click="showSettingsModal = true"
+                            @click="openSettingsTab('basics')"
                         />
                     </template>
                 </event-page-header>
@@ -120,6 +129,10 @@
                     :webhook-failed-at="webhookFailedAt"
                     class="mb-6"
                 />
+
+                <client-only>
+                    <event-launchpad v-if="launchpad" :event="liveEvent" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
+                </client-only>
 
                 <!-- The way in, for a listed invite-only event. Since
                      2026-08-31 such an event opens for everyone, so it no
@@ -198,7 +211,6 @@
                                         <span :title="lastSynced ?? undefined">
                                             {{ lastSynced ? $t('events.sync_last', { when: syncedLabel }) : $t('events.sync_never') }}
                                         </span>
-                                        <span>{{ rankedBy }}</span>
                                     </div>
                                 </div>
                             </template>
@@ -357,14 +369,6 @@
 
                             <div class="space-y-2 text-sm">
                                 <div class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-trophy" class="size-4 text-muted shrink-0" />
-                                    <span>{{ rankedBy }}</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-calendar" class="size-4 text-muted shrink-0" />
-                                    <span>{{ dateRange }}</span>
-                                </div>
-                                <div class="flex items-center gap-2">
                                     <u-icon name="i-lucide-users" class="size-4 text-muted shrink-0" />
                                     <span>{{ $t('events.participants', { count: rows.length }) }}</span>
                                 </div>
@@ -405,12 +409,14 @@
                 :board="liveEvent"
                 :webhook-url="webhookUrl"
                 :announcements="announcements"
+                :initial-tab="settingsTab"
             />
         </client-only>
 </template>
 
 <script setup>
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -422,17 +428,32 @@ import HostInviteCard from '@/Components/HostInviteCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
 import { trans } from 'laravel-vue-i18n';
 import RichText from '@/Components/RichText.vue';
-import { eventStatus, formatDate, ordinal } from '@/Support/board';
+import { eventStatus, ordinal } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { formatMetricValue, metricLabel, rankedByLabel } from '@/Support/metrics';
 import { useMetricIcon } from '@/Composables/useMetricIcon';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import { useEventStream } from '@/Composables/useEventStream';
 
 // Async, exactly as BoardShow loads it: the modal reaches @nuxt/ui
 // composables that break the SSR build if they enter the module graph.
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
+const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 
 const showSettingsModal = ref(false);
+const settingsTab = ref('basics');
+
+function openSettingsTab(tab) {
+    settingsTab.value = tab;
+    showSettingsModal.value = true;
+}
+
+// "Event settings" on the participants page links here with ?settings=<tab>.
+onMounted(() => {
+    const tab = takeQueryParam('settings');
+
+    if (tab && props.canEdit) openSettingsTab(tab);
+});
 
 const syncing = ref(false);
 
@@ -465,6 +486,7 @@ const props = defineProps({
     // True when this reader is looking at an invite-only event they are
     // not in yet — the code field lives on the page now, not on a gate.
     needsInvite: { type: Boolean, default: false },
+    canStream: { type: Boolean, default: true },
     event: { type: Object, required: true },
     standings: { type: Array, default: () => [] },
     osrsUsername: { type: String, default: null },
@@ -480,10 +502,15 @@ const props = defineProps({
     // Withheld from a non-editor for the same reason the URL is: it is
     // about a field only a host can reach. See EventNotices.
     webhookFailedAt: { type: String, default: null },
+    launchpad: { type: Object, default: null },
     // The announcements tab's contents, server-resolved. Null for anyone
     // who cannot edit 2014 see BoardController::announcementSettings().
     announcements: { type: Object, default: null },
 });
+
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.event.id);
+onMounted(loadLaunchpad);
+const launchpadHidden = computed(() => Boolean(props.launchpad && launchpadState.value.hidden));
 
 /**
  * The event as it is now.
@@ -613,12 +640,6 @@ const breadcrumbs = computed(() => [
     { label: liveEvent.value.title },
 ]);
 
-const dateRange = computed(() => {
-    if (!liveEvent.value.start_date && !liveEvent.value.end_date) return trans('boards.no_dates');
-
-    return `${formatDate(liveEvent.value.start_date)} – ${formatDate(liveEvent.value.end_date)}`;
-});
-
 function goToProfile() {
     router.visit('/settings/connections');
 }
@@ -629,7 +650,7 @@ function goToProfile() {
 const { streaming, stale } = useEventStream({
     // A finished race's numbers cannot change. Holding a PHP worker open to
     // watch them not change is the one cost this feature has, so don't.
-    url: () => (status.value === 'ended' ? null : `/events/${liveEvent.value.id}/stream`),
+    url: () => (status.value === 'ended' || !props.canStream ? null : `/events/${liveEvent.value.id}/stream`),
     event: 'standings',
     onMessage: (payload) => {
         rows.value = payload.standings;
