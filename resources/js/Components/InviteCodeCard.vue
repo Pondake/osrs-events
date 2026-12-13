@@ -19,7 +19,7 @@
                      would bounce them to a login and lose it. -->
                 <u-button
                     v-if="!user"
-                    href="/login"
+                    :href="loginHref(page.url)"
                     color="primary"
                     variant="outline"
                     size="sm"
@@ -50,14 +50,16 @@
 </template>
 
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { useAuth } from '@/Composables/useAuth';
+import { loginHref } from '@/Support/login';
 
 const props = defineProps({
     eventId: { type: String, required: true },
 });
 
 const { user } = useAuth();
+const page = usePage();
 
 // Same endpoint the gate posted to — one join path, not two.
 const form = useForm({ token_or_code: '' });

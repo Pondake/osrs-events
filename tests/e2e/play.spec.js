@@ -23,9 +23,9 @@ test('a signed-out visitor who tries to join is taken to the login form', async 
     await page.goto(`/events/${eventId(LADDER)}`);
     await hydrated(page);
 
-    await page.getByRole('button', { name: 'Join event' }).first().click();
+    await page.getByRole('link', { name: 'Join event' }).first().click();
 
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(`/login?return=${encodeURIComponent(`/events/${eventId(LADDER)}`)}`);
 });
 
 test('the old leaderboard address lands on the participants page, ranking included', async ({ page }) => {

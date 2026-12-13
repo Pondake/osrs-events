@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Auth\Concerns\RemembersReturnPath;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,8 +14,12 @@ use Inertia\Response;
 /** Email/password login — see RegisteredUserController for the matching signup flow. */
 class AuthenticatedSessionController extends Controller
 {
+    use RemembersReturnPath;
+
     public function create(Request $request): Response
     {
+        $this->rememberReturnPath($request);
+
         // Passed explicitly rather than added to HandleInertiaRequests'
         // globally-shared flash bag — only the auth pages ever read it.
         return Inertia::render('Auth/Login', [

@@ -41,7 +41,7 @@ test('an empty race says so, and a visitor is offered to enter', async ({ page }
     await open(page);
 
     await expect(page.getByText('No standings yet')).toBeVisible();
-    await expect(enter(page)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Enter the race' }).first()).toBeVisible();
 });
 
 test('entering puts you in the standings, unmeasured until Wise Old Man knows the name, and leaving takes you out', async ({ as }) => {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Auth\Concerns\RemembersReturnPath;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\User;
@@ -23,8 +24,12 @@ use Inertia\Response;
  */
 class RegisteredUserController extends Controller
 {
-    public function create(): Response
+    use RemembersReturnPath;
+
+    public function create(Request $request): Response
     {
+        $this->rememberReturnPath($request);
+
         return Inertia::render('Auth/Register', [
             'registrationOpen' => Setting::get('registration_open'),
             // Said at the moment the name is typed, which is the moment the

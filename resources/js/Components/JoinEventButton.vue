@@ -1,6 +1,15 @@
 <template>
     <u-button
-        v-if="!joined"
+        v-if="!user"
+        :color="quiet ? 'neutral' : 'primary'"
+        :variant="quiet ? 'outline' : 'solid'"
+        :icon="icon"
+        :size="size"
+        :label="joinLabel || $t('events.join')"
+        :href="loginHref(page.url)"
+    />
+    <u-button
+        v-else-if="!joined"
         :color="quiet ? 'neutral' : 'primary'"
         :variant="quiet ? 'outline' : 'solid'"
         :icon="icon"
@@ -32,10 +41,12 @@
 </template>
 
 <script setup>
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import TeamEntryModal from '@/Components/TeamEntryModal.vue';
+import { useAuth } from '@/Composables/useAuth';
+import { loginHref } from '@/Support/login';
 
 /**
  * Join or leave, on any event.
@@ -66,6 +77,8 @@ const props = defineProps({
     teams: { type: Array, default: () => [] },
 });
 
+const { user } = useAuth();
+const page = usePage();
 const busy = ref(false);
 const teamPromptOpen = ref(false);
 

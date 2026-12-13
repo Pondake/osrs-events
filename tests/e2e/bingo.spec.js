@@ -168,7 +168,7 @@ test('a visitor sees the card and standings, and its squares are not offered', a
 
     await expect(page.getByText('Nobody has marked a square yet.')).toBeVisible();
     await expect(square(page, 5)).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Join event' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Join event' }).first()).toBeVisible();
 });
 
 test('a signed-in reader who has not joined can open a square, and claiming joins them', async ({ as }) => {
