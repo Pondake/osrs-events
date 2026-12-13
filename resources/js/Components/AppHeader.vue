@@ -303,7 +303,7 @@
 
                 <a
                     v-else
-                    href="/login"
+                    :href="loginHref(page.url)"
                     class="flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 rounded-md text-sm font-medium bg-primary text-inverted hover:bg-primary/90 transition-colors"
                 >
                     <u-icon name="i-lucide-log-in" class="size-4 shrink-0" />
@@ -322,6 +322,7 @@ import { useUserMenu } from '@/Composables/useUserMenu';
 import AppLogo from '@/Components/AppLogo.vue';
 import { isPublicPath } from '@/Support/landing';
 import { GUIDE_LINKS } from '@/Support/guides';
+import { loginHref } from '@/Support/login';
 import { useCurrentPage } from '@/Support/pageState';
 import UserMenu from '@/Components/UserMenu.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';

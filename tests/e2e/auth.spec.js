@@ -1,5 +1,5 @@
 import { test, expect, hydrated } from './fixtures.js';
-import { clearThrottles, userByEmail } from './support/db.js';
+import { clearThrottles, eventId, userByEmail } from './support/db.js';
 import { PASSWORD } from './support/seats.js';
 
 /**
@@ -47,6 +47,28 @@ test.describe('logging in', () => {
 
         await expect(page).not.toHaveURL(/\/login/);
     });
+});
+
+// The team check only means something to an account: a signed-out visitor is
+// sent to log in first, and comes back to the event to decide.
+test('joining a team event while signed out asks to log in, then returns to the event', async ({ page }) => {
+    const id = eventId('E2E Lockout');
+
+    await page.goto(`/events/${id}`);
+    await hydrated(page);
+    await page.getByRole('link', { name: 'Join event' }).first().click();
+
+    await expect(page).toHaveURL(/\/login\?return=/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByLabel('Email').fill('member@e2e.test');
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/events/${id}$`));
+    await hydrated(page);
+    await page.getByRole('button', { name: 'Join event' }).first().click();
+    await expect(page.getByRole('dialog', { name: 'This event is played in teams' })).toBeVisible();
 });
 
 // Signs in through the form rather than borrowing the saved session: logging

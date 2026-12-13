@@ -158,7 +158,7 @@
                      this person is not in the race no matter that they joined. Said
                      plainly, at the top, with the fix one click away. -->
                 <u-alert
-                    v-if="!osrsUsername"
+                    v-if="$page.props.auth?.user && !osrsUsername"
                     icon="i-lucide-user-round-search"
                     color="warning"
                     variant="subtle"

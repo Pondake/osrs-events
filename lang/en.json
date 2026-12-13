@@ -1522,7 +1522,7 @@
     "events.mine_filter_hosted": "You run",
     "events.mine_filter_playing": "You're in",
     "events.no_rsn_action": "Add it now",
-    "events.no_rsn_body": "Skill races are scored from the OSRS hiscores, which are looked up by account name. Until you add yours, you will not appear in the standings.",
+    "events.no_rsn_body": "Races are scored from the OSRS hiscores, which are looked up by account name. Until you add yours, you will not appear in the standings.",
     "events.no_rsn_title": "Add your OSRS username",
     "events.live_from_plugin": "Counted live by the RuneLite plugin, ahead of the hiscores.",
     "events.no_standings": "No standings yet",

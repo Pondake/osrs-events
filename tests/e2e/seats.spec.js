@@ -46,7 +46,7 @@ test.describe('the event page', () => {
     test('a visitor can read it and is offered to join, nothing more', async ({ page }) => {
         await openEvent(page);
 
-        await expect(page.getByRole('button', { name: 'Join event' }).first()).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Join event' }).first()).toBeVisible();
         await expect(manage(page)).toHaveCount(0);
     });
 
