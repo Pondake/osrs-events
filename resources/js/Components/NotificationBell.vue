@@ -17,7 +17,7 @@
         <template #content>
             <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-default">
                 <span class="text-sm font-semibold text-highlighted">{{ $t('notifications.bell_label') }}</span>
-                <u-field-group size="xs">
+                <u-field-group v-if="hasUnread || unreadOnly" size="xs">
                     <u-button
                         color="neutral"
                         :variant="unreadOnly ? 'subtle' : 'outline'"
@@ -27,10 +27,10 @@
                         @click="toggleUnreadOnly"
                     />
                     <u-button
+                        v-if="hasUnread"
                         color="neutral"
                         variant="outline"
                         icon="i-lucide-check-check"
-                        :disabled="! items.some((item) => ! item.read)"
                         :label="$t('notifications.bell_mark_all_read')"
                         @click="markAllRead"
                     />
@@ -96,6 +96,7 @@ const items = ref([]);
 const loading = ref(false);
 const failed = ref(false);
 const unreadOnly = ref(false);
+const hasUnread = computed(() => items.value.some((item) => ! item.read));
 
 async function request(url, method = 'GET') {
     const response = await fetch(url, {
