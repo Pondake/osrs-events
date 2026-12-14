@@ -228,4 +228,17 @@ class NotificationInboxTest extends TestCase
         $this->assertSame([$cohost->id], $lines->pluck('user_id')->all());
         $this->assertSame("/events/{$event->id}", $lines->first()->path);
     }
+
+    #[Test]
+    public function the_unread_filter_leaves_out_clicked_lines(): void
+    {
+        $user = User::factory()->create();
+        $this->notify($user, tag: 'claim:1', title: 'First');
+        $this->notify($user, tag: 'claim:2', title: 'Second');
+        UserNotification::where('tag', 'claim:1')->update(['read_at' => now()]);
+
+        $this->actingAs($user)->get('/notifications?unread=1')
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.title', 'Second');
+    }
 }

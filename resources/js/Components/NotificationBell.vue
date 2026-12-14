@@ -17,14 +17,24 @@
         <template #content>
             <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-default">
                 <span class="text-sm font-semibold text-highlighted">{{ $t('notifications.bell_label') }}</span>
-                <u-button
-                    v-if="items.some((item) => ! item.read)"
-                    color="neutral"
-                    variant="link"
-                    size="xs"
-                    :label="$t('notifications.bell_mark_all_read')"
-                    @click="markAllRead"
-                />
+                <u-field-group size="xs">
+                    <u-button
+                        color="neutral"
+                        :variant="unreadOnly ? 'subtle' : 'outline'"
+                        icon="i-lucide-filter"
+                        :aria-pressed="unreadOnly"
+                        :label="$t('notifications.bell_unread_only')"
+                        @click="toggleUnreadOnly"
+                    />
+                    <u-button
+                        color="neutral"
+                        variant="outline"
+                        icon="i-lucide-check-check"
+                        :disabled="! items.some((item) => ! item.read)"
+                        :label="$t('notifications.bell_mark_all_read')"
+                        @click="markAllRead"
+                    />
+                </u-field-group>
             </div>
 
             <div class="max-h-[min(28rem,70vh)] overflow-y-auto">
@@ -34,7 +44,7 @@
 
                 <p v-else-if="failed" class="px-3 py-6 text-sm text-error text-center">{{ $t('notifications.bell_load_error') }}</p>
 
-                <p v-else-if="! items.length" class="px-3 py-6 text-sm text-muted text-center">{{ $t('notifications.bell_empty') }}</p>
+                <p v-else-if="! items.length" class="px-3 py-6 text-sm text-muted text-center">{{ unreadOnly ? $t('notifications.bell_empty_unread') : $t('notifications.bell_empty') }}</p>
 
                 <ul v-else class="divide-y divide-default">
                     <li v-for="item in items" :key="item.id">
@@ -85,6 +95,7 @@ const open = ref(false);
 const items = ref([]);
 const loading = ref(false);
 const failed = ref(false);
+const unreadOnly = ref(false);
 
 async function request(url, method = 'GET') {
     const response = await fetch(url, {
@@ -103,7 +114,7 @@ async function load() {
     failed.value = false;
 
     try {
-        const data = await request('/notifications');
+        const data = await request(unreadOnly.value ? '/notifications?unread=1' : '/notifications');
         items.value = data.items;
 
         if (data.unseen > 0) {
@@ -131,8 +142,14 @@ function openItem(item) {
     router.visit(item.path);
 }
 
+function toggleUnreadOnly() {
+    unreadOnly.value = ! unreadOnly.value;
+    load();
+}
+
 async function markAllRead() {
     items.value.forEach((item) => { item.read = true; });
+    if (unreadOnly.value) items.value = [];
 
     try {
         await request('/notifications/read-all', 'POST');

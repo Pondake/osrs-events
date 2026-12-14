@@ -67,9 +67,10 @@ class NotificationInbox
     }
 
     /** @return array<int, array<string, mixed>> */
-    public function latest(User $user): array
+    public function latest(User $user, bool $unreadOnly = false): array
     {
         return UserNotification::where('user_id', $user->id)
+            ->when($unreadOnly, fn ($query) => $query->whereNull('read_at'))
             ->orderByDesc('created_at')
             ->limit(UserNotification::LIST_LIMIT)
             ->get()

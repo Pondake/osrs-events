@@ -16,7 +16,7 @@ class NotificationInboxController extends Controller
     public function index(Request $request, NotificationInbox $inbox): JsonResponse
     {
         return response()->json([
-            'items' => $inbox->latest($request->user()),
+            'items' => $inbox->latest($request->user(), $request->boolean('unread')),
             'unseen' => $inbox->unseenCount($request->user()),
         ]);
     }
