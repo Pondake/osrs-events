@@ -221,10 +221,15 @@ class User extends Authenticatable
      */
     public function wantsNotification(string $category): bool
     {
-        if ($this->push_opted_out_at !== null) {
-            return false;
-        }
+        return $this->push_opted_out_at === null && $this->wantsCategory($category);
+    }
 
+    /**
+     * The category switch alone, without the device-level opt-out: the bell
+     * on the site follows these switches whether or not push is on.
+     */
+    public function wantsCategory(string $category): bool
+    {
         $stored = $this->notification_preferences[$category] ?? null;
 
         return $stored === null

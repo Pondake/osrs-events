@@ -30,7 +30,10 @@ use Illuminate\Support\Facades\Cache;
  */
 class PushNotifier
 {
-    public function __construct(private readonly WebPushService $push) {}
+    public function __construct(
+        private readonly WebPushService $push,
+        private readonly NotificationInbox $inbox,
+    ) {}
 
     /**
      * @return array{sent: int, expired: int, failed: int, skipped: int}
@@ -48,9 +51,16 @@ class PushNotifier
     {
         $result = WebPushService::emptyResult();
 
-        $wanted = $users
+        $interested = $users
             ->filter()
             ->unique('id')
+            ->filter(fn (User $user) => $user->wantsCategory($message->category));
+
+        // Before the push-only rules below: the site shows what the throttle
+        // and a switched-off device hold back.
+        $this->inbox->record($interested, $message);
+
+        $wanted = $interested
             ->filter(fn (User $user) => $user->wantsNotification($message->category))
             ->filter(fn (User $user) => $this->passesThrottle($user, $message));
 

@@ -42,7 +42,7 @@ self.addEventListener('push', (event) => {
         payload = { body: event.data ? event.data.text() : '' };
     }
 
-    event.waitUntil(
+    event.waitUntil(Promise.all([
         self.registration.showNotification(payload.title || FALLBACK_TITLE, {
             body: payload.body || '',
             icon: '/android-chrome-192x192.png',
@@ -56,9 +56,14 @@ self.addEventListener('push', (event) => {
             data: {
                 path: typeof payload.path === 'string' ? payload.path : '/',
                 category: payload.category || null,
+                tag: payload.tag || null,
             },
         }),
-    );
+        // An open tab refreshes its bell, so the count matches the phone.
+        self.clients.matchAll({ type: 'window' }).then((clients) => {
+            clients.forEach((client) => client.postMessage({ type: 'app:notification' }));
+        }),
+    ]));
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -69,6 +74,19 @@ self.addEventListener('notificationclick', (event) => {
     // server sent. The payload carries a path precisely so that the origin is
     // decided here, where it is known to be right.
     const target = new URL(path, self.location.origin);
+    const tag = event.notification.data && event.notification.data.tag;
+
+    // Tapping the push counts as clicking its line in the bell.
+    if (tag) {
+        event.waitUntil(
+            fetch('/notifications/opened', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ tag }),
+            }).catch((error) => console.error(error)),
+        );
+    }
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {

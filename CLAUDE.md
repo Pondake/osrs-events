@@ -328,6 +328,12 @@ and Services under `app/Services/` for anything with real business logic (e.g.
   concept twice on purpose: the tag is also what collapses notifications on a
   lock screen, so a sender that has decided which notifications replace each
   other has already decided which ones rate-limit together.
+- **The bell in the header is the on-site half.** `PushNotifier` writes every
+  message to `user_notifications` (through `NotificationInbox`) before its
+  push-only rules: category switches apply, the device opt-out and throttle
+  do not. Same tag rewrites an unread line instead of stacking. Opening the
+  bell clears the count; each line keeps its dot until clicked, and tapping
+  the push counts as a click (`/notifications/opened`, from the service worker).
 - **Only the push half is throttled.** The SSE channels stay unthrottled — a
   page already open costs nothing to update; it is the phone in a pocket that
   needs restraint.

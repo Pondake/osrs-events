@@ -31,6 +31,7 @@ use App\Http\Controllers\EventWebhookTestController;
 use App\Http\Controllers\IndexNowKeyController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ParticipantController;
@@ -433,6 +434,12 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::post('/settings/notifications/preview', [NotificationController::class, 'preview'])
         ->middleware('throttle:10,1')
         ->name('settings.notifications.preview');
+
+    Route::get('/notifications', [NotificationInboxController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/seen', [NotificationInboxController::class, 'seen'])->name('notifications.seen');
+    Route::post('/notifications/read-all', [NotificationInboxController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/opened', [NotificationInboxController::class, 'opened'])->name('notifications.opened');
+    Route::post('/notifications/{notification}/read', [NotificationInboxController::class, 'read'])->name('notifications.read');
 
     Route::get('/push/public-key', [NotificationController::class, 'publicKey'])->name('push.public-key');
     Route::post('/push/subscriptions', [NotificationController::class, 'subscribe'])->name('push.subscribe');

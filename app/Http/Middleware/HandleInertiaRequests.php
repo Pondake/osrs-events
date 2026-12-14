@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\PluginToken;
 use App\Models\Setting;
 use App\Services\BossIconService;
+use App\Services\NotificationInbox;
 use App\Services\OsrsIdentityService;
 use App\Support\DisplayPreference;
 use Illuminate\Http\Request;
@@ -158,6 +159,11 @@ class HandleInertiaRequests extends Middleware
                 'pushConfigured' => filled(config('webpush.vapid.public_key'))
                     && filled(config('webpush.vapid.private_key')),
             ],
+            // Top-level rather than under auth.user so the bell can refresh
+            // it with a partial reload of just this key.
+            'notifications' => fn () => $user ? [
+                'unseen' => app(NotificationInbox::class)->unseenCount($user),
+            ] : null,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

@@ -185,6 +185,7 @@
 
         <template #right>
             <client-only>
+                <notification-bell v-if="isAuthenticated && ! locked" />
                 <u-color-mode-button />
                 <!-- Desktop only: below lg the account lives in the drawer,
                      so mobile has one menu instead of two side by side. -->
@@ -325,6 +326,7 @@ import { GUIDE_LINKS } from '@/Support/guides';
 import { loginHref } from '@/Support/login';
 import { useCurrentPage } from '@/Support/pageState';
 import UserMenu from '@/Components/UserMenu.vue';
+import NotificationBell from '@/Components/NotificationBell.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 
 const { isAuthenticated } = useAuth();

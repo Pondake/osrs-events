@@ -66,18 +66,9 @@ class SweepPushNotifications extends Command
 
     private array $totals;
 
-    public function handle(PushNotifier $push, WebPushService $webPush): int
+    public function handle(PushNotifier $push): int
     {
         $this->totals = WebPushService::emptyResult();
-
-        if (! $webPush->isConfigured()) {
-            // Not a failure. It is what a fresh clone and a fresh deploy both
-            // look like, and a scheduled command that errors nightly on a dev
-            // box trains people to ignore the scheduler.
-            $this->info('No VAPID keys configured — nothing to sweep.');
-
-            return self::SUCCESS;
-        }
 
         $this->sweep('starting events', fn () => $this->eventsStarting($push));
         $this->sweep('ending events', fn () => $this->eventsEnding($push));
