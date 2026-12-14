@@ -76,6 +76,26 @@ test('the intro can be played again from the profile', async ({ as }) => {
     await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('the settings menu stays put while the pages behind it change', async ({ as }) => {
+    const page = await as('member');
+
+    await page.goto('/settings/profile');
+    await hydrated(page);
+
+    const nav = page.locator('main nav').first();
+    await nav.evaluate((el) => { el.dataset.mark = 'kept'; window.notReloaded = true; });
+
+    for (const [label, path] of [['Account', '/settings/account'], ['Animations', '/settings/animations'], ['Notifications', '/settings/notifications']]) {
+        await nav.getByRole('link', { name: label }).click();
+        await expect(page).toHaveURL(path);
+        await expect(nav.getByRole('link', { name: label })).toHaveClass(/font-medium/);
+    }
+
+    await expect(nav).toHaveAttribute('data-mark', 'kept');
+    expect(await page.evaluate(() => window.notReloaded)).toBe(true);
+    await expect(nav).not.toHaveClass(/page-navigating/);
+});
+
 test.describe('closing the account', () => {
     test('asks for the OSRS name, and then the account is gone', async ({ as }) => {
         const page = await as('leaver');

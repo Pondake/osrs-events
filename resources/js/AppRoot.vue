@@ -338,7 +338,16 @@ router.on('success', (event) => {
  */
 const navigating = ref(false);
 
-router.on('start', () => { navigating.value = true; });
+const inSettings = (path) => path.startsWith('/settings/');
+
+// Between two settings pages only the content swaps; the persistent
+// SettingsLayout is the dimmed element, so dimming would flash the menu too.
+router.on('start', (event) => {
+    if (inSettings(event.detail.visit.url.pathname) && inSettings(inertiaPage.value.url)) {
+        return;
+    }
+    navigating.value = true;
+});
 router.on('finish', () => { navigating.value = false; });
 
 /**

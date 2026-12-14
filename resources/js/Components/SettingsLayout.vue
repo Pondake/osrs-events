@@ -5,10 +5,6 @@
                 <h1 class="text-3xl font-bold text-highlighted mb-8">{{ $t('settings.title') }}</h1>
 
                 <div class="flex flex-col md:flex-row gap-8 items-start">
-                    <!-- Plain <a> links, not u-navigation-menu: this nav lives inside
-                         an Inertia page (unlike AppHeader's), so it has no SSR
-                         ordering problem to work around — see AppHeader.vue's own
-                         comment for why that one needs ClientOnly and this doesn't. -->
                     <!-- Vertical rail on desktop, horizontally scrollable
                          rows on mobile. The row needs overflow-x-auto with
                          shrink-0 + whitespace-nowrap children: without them
@@ -21,7 +17,7 @@
                         <div v-for="group in groups" :key="group.key">
                             <p class="px-3 mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{{ group.label }}</p>
                             <div class="flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible -mx-4 px-4 md:mx-0 md:px-0 pb-1 md:pb-0">
-                                <a
+                                <Link
                                     v-for="item in group.items"
                                     :key="item.to"
                                     :href="item.to"
@@ -30,7 +26,7 @@
                                 >
                                     <u-icon :name="item.icon" class="size-4 shrink-0" />
                                     {{ item.label }}
-                                </a>
+                                </Link>
                             </div>
                         </div>
                     </nav>
@@ -46,12 +42,8 @@
 
 <script setup>
 import { computed } from 'vue';
-import { trans } from 'laravel-vue-i18n';
-import { settingsGroups } from '@/Support/settingsNav';
-
-defineProps({
-    current: { type: String, required: true },
-});
+import { Link, usePage } from '@inertiajs/vue3';
+import { settingsGroups, settingsItems } from '@/Support/settingsNav';
 
 /**
  * Personal account settings only — everything admin lives at /admin.
@@ -61,4 +53,13 @@ defineProps({
  * apart twice.
  */
 const groups = computed(() => settingsGroups());
+
+// Every settings page renders inside this one persistent layout (defineOptions
+// in each page), so the active item follows the URL instead of a prop.
+const page = usePage();
+const current = computed(() => {
+    const path = page.url.split(/[?#]/)[0];
+
+    return settingsItems().find((item) => item.to === path)?.key;
+});
 </script>
