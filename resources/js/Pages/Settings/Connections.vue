@@ -1,8 +1,6 @@
 <template>
     <Head :title="$t('settings.connections_title')" />
 
-    <p class="text-sm text-muted">{{ $t('settings.connections_intro') }}</p>
-
     <!-- Above Discord on purpose: Discord is how you sign in, this is the
          name everything scored is read under, so it is the connection
          that decides whether events work at all. -->
