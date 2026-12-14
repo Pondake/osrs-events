@@ -1,11 +1,6 @@
 <template>
     <Head :title="$t('plugin.title')" />
 
-    <div class="flex items-center gap-2 flex-wrap">
-        <p class="text-sm text-muted">{{ $t('plugin.desc') }}</p>
-        <u-badge v-if="mode === 'testing'" color="warning" variant="subtle" icon="i-lucide-flask-conical" :label="$t('plugin.testing_badge')" />
-    </div>
-
     <u-alert
         v-if="mode === 'testing'"
         color="warning"
@@ -157,7 +152,8 @@
 
     <u-card>
         <template #header>
-            <span class="font-semibold">{{ $t('plugin.code_title') }}</span>
+            <p class="font-semibold">{{ $t('plugin.code_title') }}</p>
+            <p class="text-sm text-muted">{{ $t('plugin.desc') }}</p>
         </template>
 
         <div class="flex items-start justify-between gap-4 flex-wrap">
