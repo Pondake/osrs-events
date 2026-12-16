@@ -25,6 +25,9 @@ class UserNotification extends Model
     /** How many lines the bell shows. */
     public const LIST_LIMIT = 30;
 
+    /** What the notifications page offers per page; the first is the default. */
+    public const PAGE_SIZES = [15, 30, 50];
+
     protected $fillable = ['user_id', 'category', 'tag', 'title', 'body', 'path', 'seen_at', 'read_at'];
 
     protected $casts = [

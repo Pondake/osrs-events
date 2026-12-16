@@ -91,10 +91,18 @@ class NotificationInbox
             ->all();
     }
 
-    public function paginate(User $user, bool $unreadOnly = false): LengthAwarePaginator
+    /** @param  array{unread?: bool, q?: string, category?: string, per_page?: int}  $filters */
+    public function paginate(User $user, array $filters = []): LengthAwarePaginator
     {
-        return $this->query($user, $unreadOnly)
-            ->paginate(UserNotification::LIST_LIMIT)
+        $search = trim($filters['q'] ?? '');
+        $term = '%'.$search.'%';
+
+        return $this->query($user, (bool) ($filters['unread'] ?? false))
+            ->when($filters['category'] ?? null, fn ($query, $category) => $query->where('category', $category))
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
+                ->whereLike('title', $term)
+                ->orWhereLike('body', $term)))
+            ->paginate($filters['per_page'] ?? UserNotification::PAGE_SIZES[0])
             ->withQueryString()
             ->through(fn (UserNotification $row) => $row->toListItem());
     }

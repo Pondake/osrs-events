@@ -246,20 +246,39 @@ class NotificationInboxTest extends TestCase
     public function the_page_lists_everything_a_page_at_a_time(): void
     {
         $user = User::factory()->create(['osrs_username' => 'Main Sample']);
-        foreach (range(1, UserNotification::LIST_LIMIT + 5) as $i) {
+        foreach (range(1, 20) as $i) {
             $this->notify($user, tag: "claim:{$i}");
         }
 
         $this->actingAs($user)->get('/notifications')
             ->assertInertia(fn ($page) => $page
                 ->component('Notifications/Index')
-                ->has('items.data', UserNotification::LIST_LIMIT)
+                ->has('items.data', 15)
                 ->where('items.last_page', 2));
 
-        $this->actingAs($user)->get('/notifications?page=2')
-            ->assertInertia(fn ($page) => $page->has('items.data', 5));
+        $this->actingAs($user)->get('/notifications?per_page=30')
+            ->assertInertia(fn ($page) => $page->has('items.data', 20)->where('filters.perPage', 30));
 
-        $this->assertSame(UserNotification::LIST_LIMIT + 5, UserNotification::whereNull('seen_at')->count());
+        $this->actingAs($user)->get('/notifications?per_page=1000')->assertSessionHasErrors('per_page');
+
+        $this->assertSame(20, UserNotification::whereNull('seen_at')->count());
+    }
+
+    #[Test]
+    public function the_page_searches_and_filters_by_kind(): void
+    {
+        $user = User::factory()->create(['osrs_username' => 'Main Sample']);
+        $this->notify($user, NotificationCategory::CLAIM_REVIEWED, 'claim:1', 'Zulrah approved');
+        $this->notify($user, NotificationCategory::CLAIM_REVIEWED, 'claim:2', 'Vorkath approved');
+        $this->notify($user, NotificationCategory::EVENT_STATUS, 'status:1', 'Zulrah sprint paused');
+
+        $this->actingAs($user)->get('/notifications?q=zulrah')
+            ->assertInertia(fn ($page) => $page->has('items.data', 2));
+
+        $this->actingAs($user)->get('/notifications?q=zulrah&category='.NotificationCategory::EVENT_STATUS)
+            ->assertInertia(fn ($page) => $page
+                ->has('items.data', 1)
+                ->where('items.data.0.title', 'Zulrah sprint paused'));
     }
 
     /** So the bell can be tried on a machine with no push at all. */

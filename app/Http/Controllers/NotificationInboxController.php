@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\UserNotification;
 use App\Services\NotificationInbox;
+use App\Support\NotificationCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,11 +20,23 @@ class NotificationInboxController extends Controller
     /** Everything the last 90 days kept, a page at a time. A pure read: the page clears the count itself. */
     public function page(Request $request, NotificationInbox $inbox): Response
     {
-        $unreadOnly = $request->boolean('unread');
+        $filters = $request->validate([
+            'unread' => ['nullable', 'boolean'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string', Rule::in(NotificationCategory::keys())],
+            'per_page' => ['nullable', 'integer', Rule::in(UserNotification::PAGE_SIZES)],
+        ]);
 
         return Inertia::render('Notifications/Index', [
-            'items' => $inbox->paginate($request->user(), $unreadOnly),
-            'unreadOnly' => $unreadOnly,
+            'items' => $inbox->paginate($request->user(), $filters),
+            'filters' => [
+                'unread' => (bool) ($filters['unread'] ?? false),
+                'q' => $filters['q'] ?? '',
+                'category' => $filters['category'] ?? null,
+                'perPage' => (int) ($filters['per_page'] ?? UserNotification::PAGE_SIZES[0]),
+            ],
+            'categories' => collect(NotificationCategory::forDisplay())->map(fn ($c) => ['value' => $c['key'], 'label' => $c['label']])->all(),
+            'pageSizes' => UserNotification::PAGE_SIZES,
             'retentionDays' => UserNotification::RETENTION_DAYS,
         ]);
     }
