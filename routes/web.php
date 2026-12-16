@@ -435,7 +435,8 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         ->middleware('throttle:10,1')
         ->name('settings.notifications.preview');
 
-    Route::get('/notifications', [NotificationInboxController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications', [NotificationInboxController::class, 'page'])->name('notifications.index');
+    Route::get('/notifications/latest', [NotificationInboxController::class, 'latest'])->name('notifications.latest');
     Route::post('/notifications/seen', [NotificationInboxController::class, 'seen'])->name('notifications.seen');
     Route::post('/notifications/read-all', [NotificationInboxController::class, 'readAll'])->name('notifications.read-all');
     Route::post('/notifications/opened', [NotificationInboxController::class, 'opened'])->name('notifications.opened');

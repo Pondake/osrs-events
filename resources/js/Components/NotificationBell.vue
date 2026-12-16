@@ -67,8 +67,11 @@
                 </ul>
             </div>
 
-            <div class="px-3 py-2 border-t border-default">
-                <a href="/settings/notifications" class="text-xs text-muted hover:text-primary transition-colors" @click="open = false">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 border-t border-default">
+                <a href="/notifications" class="inline-flex items-center max-sm:min-h-11 text-xs font-medium text-default hover:text-primary transition-colors" @click.prevent="visit('/notifications')">
+                    {{ $t('notifications.bell_view_all') }}
+                </a>
+                <a href="/settings/notifications" class="inline-flex items-center max-sm:min-h-11 text-xs text-muted hover:text-primary transition-colors" @click.prevent="visit('/settings/notifications')">
                     {{ $t('notifications.bell_settings') }}
                 </a>
             </div>
@@ -81,7 +84,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useCurrentPage } from '@/Support/pageState';
 import { relativeTime } from '@/Support/board';
-import { xsrfHeader } from '@/Support/csrf';
+import { markNotificationRead, notificationRequest } from '@/Support/notifications';
 
 const page = useCurrentPage();
 const serverUnseen = computed(() => page.value.props?.notifications?.unseen ?? 0);
@@ -98,29 +101,17 @@ const failed = ref(false);
 const unreadOnly = ref(false);
 const hasUnread = computed(() => items.value.some((item) => ! item.read));
 
-async function request(url, method = 'GET') {
-    const response = await fetch(url, {
-        method,
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json', ...(method === 'GET' ? {} : xsrfHeader()) },
-    });
-
-    if (! response.ok) throw new Error(`${method} ${url} answered ${response.status}`);
-
-    return response.json();
-}
-
 async function load() {
     loading.value = true;
     failed.value = false;
 
     try {
-        const data = await request(unreadOnly.value ? '/notifications?unread=1' : '/notifications');
+        const data = await notificationRequest(unreadOnly.value ? '/notifications/latest?unread=1' : '/notifications/latest');
         items.value = data.items;
 
         if (data.unseen > 0) {
             unseen.value = 0;
-            await request('/notifications/seen', 'POST');
+            await notificationRequest('/notifications/seen', 'POST');
         }
     } catch (error) {
         console.error(error);
@@ -132,14 +123,15 @@ async function load() {
 
 watch(open, (value) => { if (value) load(); });
 
+function visit(path) {
+    open.value = false;
+    router.visit(path);
+}
+
 function openItem(item) {
     open.value = false;
 
-    if (! item.read) {
-        item.read = true;
-        request(`/notifications/${item.id}/read`, 'POST').catch((error) => console.error(error));
-    }
-
+    markNotificationRead(item);
     router.visit(item.path);
 }
 
@@ -153,7 +145,7 @@ async function markAllRead() {
     if (unreadOnly.value) items.value = [];
 
     try {
-        await request('/notifications/read-all', 'POST');
+        await notificationRequest('/notifications/read-all', 'POST');
     } catch (error) {
         console.error(error);
     }

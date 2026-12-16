@@ -6,6 +6,8 @@ use App\Models\UserNotification;
 use App\Services\NotificationInbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * The bell in the header. JSON rather than Inertia: it is opened over
@@ -13,7 +15,19 @@ use Illuminate\Http\Request;
  */
 class NotificationInboxController extends Controller
 {
-    public function index(Request $request, NotificationInbox $inbox): JsonResponse
+    /** Everything the last 90 days kept, a page at a time. A pure read: the page clears the count itself. */
+    public function page(Request $request, NotificationInbox $inbox): Response
+    {
+        $unreadOnly = $request->boolean('unread');
+
+        return Inertia::render('Notifications/Index', [
+            'items' => $inbox->paginate($request->user(), $unreadOnly),
+            'unreadOnly' => $unreadOnly,
+            'retentionDays' => UserNotification::RETENTION_DAYS,
+        ]);
+    }
+
+    public function latest(Request $request, NotificationInbox $inbox): JsonResponse
     {
         return response()->json([
             'items' => $inbox->latest($request->user(), $request->boolean('unread')),

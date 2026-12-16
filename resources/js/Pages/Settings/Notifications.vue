@@ -176,7 +176,6 @@
                              push is also the only proof the whole chain
                              works on THIS device. -->
                         <u-button
-                            v-if="canPreview"
                             class="mt-1 -ms-2"
                             color="neutral"
                             variant="ghost"
@@ -270,7 +269,6 @@ const canToggle = computed(() => {
     return ! blocked.includes(push.reason.value);
 });
 
-const canPreview = computed(() => isOn.value && props.devices.some((device) => ! device.expired));
 
 const STATE_KEYS = {
     subscribed: 'notifications.state_on',

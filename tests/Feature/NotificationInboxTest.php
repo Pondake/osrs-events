@@ -109,14 +109,14 @@ class NotificationInboxTest extends TestCase
         $user = User::factory()->create();
         $this->notify($user);
 
-        $this->actingAs($user)->get('/notifications')
+        $this->actingAs($user)->get('/notifications/latest')
             ->assertOk()
             ->assertJsonPath('unseen', 1)
             ->assertJsonPath('items.0.read', false);
 
         $this->actingAs($user)->postJson('/notifications/seen')->assertOk();
 
-        $this->actingAs($user)->get('/notifications')
+        $this->actingAs($user)->get('/notifications/latest')
             ->assertJsonPath('unseen', 0)
             ->assertJsonPath('items.0.read', false);
     }
@@ -237,8 +237,44 @@ class NotificationInboxTest extends TestCase
         $this->notify($user, tag: 'claim:2', title: 'Second');
         UserNotification::where('tag', 'claim:1')->update(['read_at' => now()]);
 
-        $this->actingAs($user)->get('/notifications?unread=1')
+        $this->actingAs($user)->get('/notifications/latest?unread=1')
             ->assertJsonCount(1, 'items')
             ->assertJsonPath('items.0.title', 'Second');
+    }
+
+    #[Test]
+    public function the_page_lists_everything_a_page_at_a_time(): void
+    {
+        $user = User::factory()->create(['osrs_username' => 'Main Sample']);
+        foreach (range(1, UserNotification::LIST_LIMIT + 5) as $i) {
+            $this->notify($user, tag: "claim:{$i}");
+        }
+
+        $this->actingAs($user)->get('/notifications')
+            ->assertInertia(fn ($page) => $page
+                ->component('Notifications/Index')
+                ->has('items.data', UserNotification::LIST_LIMIT)
+                ->where('items.last_page', 2));
+
+        $this->actingAs($user)->get('/notifications?page=2')
+            ->assertInertia(fn ($page) => $page->has('items.data', 5));
+
+        $this->assertSame(UserNotification::LIST_LIMIT + 5, UserNotification::whereNull('seen_at')->count());
+    }
+
+    /** So the bell can be tried on a machine with no push at all. */
+    #[Test]
+    public function a_test_lands_in_the_bell_without_any_device(): void
+    {
+        $user = User::factory()->create([
+            'osrs_username' => 'Main Sample',
+            'notification_preferences' => [NotificationCategory::RANK_CHANGE => false],
+        ]);
+
+        $this->actingAs($user)
+            ->post('/settings/notifications/preview', ['category' => NotificationCategory::RANK_CHANGE])
+            ->assertSessionHas('board-save');
+
+        $this->assertSame(['/settings/notifications'], UserNotification::where('user_id', $user->id)->pluck('path')->all());
     }
 }
