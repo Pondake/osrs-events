@@ -103,7 +103,7 @@ test('with no server keys the page says so and offers nothing that cannot work',
 
     // A test still works: it lands in the bell, and says nothing was pushed.
     await page.getByRole('button', { name: 'Send a test' }).first().click();
-    await expect(page.getByText('No device is registered for push')).toBeVisible();
+    await expect(page.getByRole('region', { name: /^Notifications/ }).getByText('No device is registered for push')).toBeVisible();
     await page.getByRole('button', { name: /^Notifications, 1 new/ }).click();
     await expect(page.getByText('This is a test.').first()).toBeVisible();
 
