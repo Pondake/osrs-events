@@ -1251,6 +1251,7 @@ async function addTeam() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...xsrfHeader() },
             body: JSON.stringify({ team_id: teamToAdd.value }),
+            redirect: 'error',
         });
 
         if (!response.ok) throw new Error(`add team failed: ${response.status}`);
@@ -1278,6 +1279,9 @@ async function removeTeam(team) {
         const response = await fetch(`${eventPath.value}/teams/${team.id}`, {
             method: 'DELETE',
             headers: { Accept: 'application/json', ...xsrfHeader() },
+            // fetch() repeats a DELETE on a 302's target; for this URL that
+            // target is the event itself.
+            redirect: 'error',
         });
 
         if (!response.ok) throw new Error(`remove team failed: ${response.status}`);

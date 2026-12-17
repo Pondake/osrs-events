@@ -1595,7 +1595,7 @@ class BoardController extends Controller
     }
 
     /** Ported from BoardsService::addTeamToBoard() — idempotent (upsert). */
-    public function addTeam(Request $request, Event $event, bool $asAdmin = false): RedirectResponse
+    public function addTeam(Request $request, Event $event, bool $asAdmin = false): RedirectResponse|JsonResponse
     {
         $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
@@ -1610,17 +1610,28 @@ class BoardController extends Controller
         // under the board and when filtering the team's own clan.
         AuditLog::record('board.team_added', $event, [], Team::find($data['team_id']));
 
+        if ($request->expectsJson()) {
+            return response()->json(['added' => true]);
+        }
+
         return back()->with('board-save', trans('admin.team_added'));
     }
 
     /** Ported from BoardsService::removeTeamFromBoard(). */
-    public function removeTeam(Event $event, Team $team, bool $asAdmin = false): RedirectResponse
+    public function removeTeam(Request $request, Event $event, Team $team, bool $asAdmin = false): RedirectResponse|JsonResponse
     {
-        $this->assertCanEditEvent(Auth::user(), $event, $asAdmin);
+        $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
         BoardTeam::where('event_id', $event->id)->where('team_id', $team->id)->delete();
 
         AuditLog::record('board.team_removed', $event, [], $team);
+
+        // Never a redirect to fetch(): it follows a 302 with the same method,
+        // so back() turned this DELETE into DELETE /events/{event} and the
+        // owner's whole event was deleted.
+        if ($request->expectsJson()) {
+            return response()->json(['removed' => true]);
+        }
 
         return back()->with('board-save', trans('admin.team_removed'));
     }
