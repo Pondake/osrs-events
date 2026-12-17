@@ -8,12 +8,13 @@ import { clearThrottles, run } from './support/db.js';
  * receive any (browser state, which the page has to be honest about).
  *
  * The suite runs without VAPID keys, which is the state of a fresh clone and a
- * fresh deploy: nothing can be delivered, and the page must say so rather than
- * offer buttons that cannot work.
+ * fresh deploy: nothing can be pushed, and the page must say so rather than
+ * offer buttons that cannot work. A test still lands in the bell.
  */
 test.beforeEach(() => {
     clearThrottles();
     run("UPDATE users SET notification_preferences = NULL WHERE discord_username = 'e2e_notifier'");
+    run("DELETE FROM user_notifications WHERE user_id = (SELECT id FROM users WHERE discord_username = 'e2e_notifier')");
 });
 
 /** The catalogue as the page was given it: key, label, and the default it ships with. */
@@ -96,10 +97,15 @@ test('with no server keys the page says so and offers nothing that cannot work',
     await expect(page.getByText('The server cannot send notifications yet')).toBeVisible();
     await expect(page.getByText('No keys configured')).toBeVisible();
 
-    // No dead controls: nothing to turn on or off for this browser, no test push to send.
+    // No dead controls: nothing to turn on or off for this browser.
     await expect(page.getByRole('button', { name: 'Turn on' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Turn off' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Send a test' })).toHaveCount(0);
+
+    // A test still works: it lands in the bell, and says nothing was pushed.
+    await page.getByRole('button', { name: 'Send a test' }).first().click();
+    await expect(page.getByText('No device is registered for push')).toBeVisible();
+    await page.getByRole('button', { name: /^Notifications, 1 new/ }).click();
+    await expect(page.getByText('This is a test.').first()).toBeVisible();
 
     // What is offered is still real: the preferences are kept for when keys exist.
     await expect(page.getByRole('switch').first()).toBeEnabled();

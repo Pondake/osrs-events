@@ -36,6 +36,9 @@ final class NotificationCategory
     /** An event you joined finished — here is where you placed. */
     public const EVENT_RESULT = 'event_result';
 
+    /** Somebody made you a host of their event. */
+    public const EVENT_ROLE = 'event_role';
+
     /** A host paused, resumed, cancelled or restored an event you joined. */
     public const EVENT_STATUS = 'event_status';
 
@@ -73,6 +76,7 @@ final class NotificationCategory
         self::EVENT_SCHEDULE => ['audience' => 'player', 'default' => true, 'throttle' => 0, 'icon' => 'i-lucide-hourglass'],
         self::EVENT_RESULT => ['audience' => 'player', 'default' => true, 'throttle' => 0, 'icon' => 'i-lucide-flag'],
         self::EVENT_STATUS => ['audience' => 'player', 'default' => true, 'throttle' => 0, 'icon' => 'i-lucide-pause'],
+        self::EVENT_ROLE => ['audience' => 'player', 'default' => true, 'throttle' => 0, 'icon' => 'i-lucide-crown'],
         self::ROLLS_AVAILABLE => ['audience' => 'player', 'default' => false, 'throttle' => 43200, 'icon' => 'i-lucide-dice-6'],
         self::RANK_CHANGE => ['audience' => 'player', 'default' => false, 'throttle' => 3600, 'icon' => 'i-lucide-trending-down'],
         self::TEAM_ACTIVITY => ['audience' => 'player', 'default' => false, 'throttle' => 3600, 'icon' => 'i-lucide-users'],

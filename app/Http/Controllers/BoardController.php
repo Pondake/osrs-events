@@ -1112,6 +1112,8 @@ class BoardController extends Controller
             return $event;
         });
 
+        app(EventNotificationService::class)->hostsAdded($event, $data['author_ids'] ?? [], $request->user());
+
         // ?setup=tiles opens the tile list editor on arrival. A board is
         // created empty, and "now go and turn on edit mode and click 49
         // squares" is not a next step anybody guesses — so the step that
@@ -1257,6 +1259,8 @@ class BoardController extends Controller
             unset($data['author_ids']);
         }
 
+        $hostsBefore = $event->authors()->pluck('user_id');
+
         DB::transaction(function () use ($data, $event) {
             if (array_key_exists('author_ids', $data)) {
                 $ownerIds = $event->authors()->where('is_owner', true)->pluck('user_id');
@@ -1314,6 +1318,14 @@ class BoardController extends Controller
                 $event->board->update($boardChanges);
             }
         });
+
+        if (array_key_exists('author_ids', $data)) {
+            app(EventNotificationService::class)->hostsAdded(
+                $event,
+                $event->authors()->pluck('user_id')->diff($hostsBefore),
+                $request->user(),
+            );
+        }
 
         return back()->with('board-save', trans('admin.board_updated'));
     }

@@ -129,4 +129,26 @@ class EventNotificationService
             ? $line
             : $line.' '.route('events.show', $event);
     }
+
+    /**
+     * Someone was made a host of an event, by somebody else.
+     *
+     * @param  iterable<int, string>  $userIds
+     */
+    public function hostsAdded(Event $event, iterable $userIds, User $by): void
+    {
+        $users = User::whereIn('id', collect($userIds)->reject(fn ($id) => $id === $by->id)->all())->get();
+
+        if ($users->isEmpty()) {
+            return;
+        }
+
+        $this->push->toUsers($users, new PushMessage(
+            title: trans('notifications.push_host_added_title'),
+            body: trans('notifications.push_host_added_body', ['name' => $by->displayName(), 'event' => $event->title]),
+            path: "/events/{$event->id}",
+            category: NotificationCategory::EVENT_ROLE,
+            tag: 'host:'.$event->id,
+        ));
+    }
 }

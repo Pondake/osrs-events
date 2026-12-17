@@ -45,6 +45,9 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureSiteUnlocked::class,
         ]);
 
+        // See NotificationInboxController::opened().
+        $middleware->validateCsrfTokens(except: ['notifications/opened']);
+
         // Gate for the whole /admin group — see EnsureCanAccessAdmin for why
         // the controllers still check individually on top of it.
         $middleware->alias([

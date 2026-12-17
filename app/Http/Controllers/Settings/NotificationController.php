@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\PushSubscription;
+use App\Services\NotificationInbox;
 use App\Services\WebPushService;
 use App\Support\NotificationCategory;
 use App\Support\PushMessage;
@@ -184,7 +185,8 @@ class NotificationController extends Controller
     }
 
     /**
-     * Send one real notification of a chosen kind to this user's devices.
+     * Send one real notification of a chosen kind to this user's devices,
+     * and put it in their bell — which works without any device at all.
      *
      * The single most useful thing on the page. Every real trigger is an
      * event you cannot summon — a host approving your claim, a race ending,
@@ -197,19 +199,13 @@ class NotificationController extends Controller
      * refusing because they pressed it twice looks exactly like the failure
      * they are trying to diagnose.
      */
-    public function preview(Request $request, WebPushService $push): RedirectResponse
+    public function preview(Request $request, WebPushService $push, NotificationInbox $inbox): RedirectResponse
     {
         $data = $request->validate([
             'category' => ['required', 'string', Rule::in(NotificationCategory::keys())],
         ]);
 
-        $subscriptions = $request->user()->pushSubscriptions()->active()->get();
-
-        if ($subscriptions->isEmpty()) {
-            return back()->with('board-save-error', trans('notifications.preview_no_devices'));
-        }
-
-        $result = $push->send($subscriptions, new PushMessage(
+        $message = new PushMessage(
             title: trans("notifications.preview_{$data['category']}_title"),
             body: trans("notifications.preview_{$data['category']}_body"),
             // Somewhere that certainly exists. A preview whose deep link
@@ -217,7 +213,17 @@ class NotificationController extends Controller
             path: '/settings/notifications',
             category: $data['category'],
             tag: 'preview:'.$data['category'],
-        ));
+        );
+
+        $inbox->add($request->user(), $message);
+
+        $subscriptions = $request->user()->pushSubscriptions()->active()->get();
+
+        if ($subscriptions->isEmpty()) {
+            return back()->with('board-save', trans('notifications.preview_bell_only'));
+        }
+
+        $result = $push->send($subscriptions, $message);
 
         if ($result['sent'] === 0) {
             return back()->with('board-save-error', $result['skipped'] > 0

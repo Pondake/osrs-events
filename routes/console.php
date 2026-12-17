@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\UserNotification;
 use App\Support\ScheduleHeartbeat;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -26,7 +27,7 @@ Artisan::command('inspire', function () {
 // Named explicitly rather than bare `model:prune`, which would sweep every
 // prunable model in the app — including any added later that nobody meant to
 // hand to this schedule.
-Schedule::command('model:prune', ['--model' => [AuditLog::class]])
+Schedule::command('model:prune', ['--model' => [AuditLog::class, UserNotification::class]])
     ->daily()
     ->onOneServer();
 
