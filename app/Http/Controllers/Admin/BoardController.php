@@ -168,18 +168,18 @@ class BoardController extends Controller
         return $events->teamsIndex($request, $event, asAdmin: true);
     }
 
-    public function addTeam(Request $request, Event $event, EventController $events): RedirectResponse
+    public function addTeam(Request $request, Event $event, EventController $events): RedirectResponse|JsonResponse
     {
         abort_unless(Auth::user()->isAdmin(), 403);
 
         return $events->addTeam($request, $event, asAdmin: true);
     }
 
-    public function removeTeam(Event $event, Team $team, EventController $events): RedirectResponse
+    public function removeTeam(Request $request, Event $event, Team $team, EventController $events): RedirectResponse|JsonResponse
     {
         abort_unless(Auth::user()->isAdmin(), 403);
 
-        return $events->removeTeam($event, $team, asAdmin: true);
+        return $events->removeTeam($request, $event, $team, asAdmin: true);
     }
 
     // ---------------------------------------------------------- the invites
