@@ -26,3 +26,9 @@ looks like a mistake rather than a style.
 Only Bold 12 is committed. The release also ships Plain 11/12, Quill,
 Fairy, Barbarian Assault and Surok; pull them from the source release if a
 use case ever appears rather than vendoring faces nothing references.
+
+## cinzel-latin-wght-normal.woff2
+
+Copy of `resources/fonts/cinzel/cinzel-latin-wght-normal.woff2` at a fixed path,
+for `errors/503.blade.php`: the maintenance page cannot use the Vite bundle, and
+loading the font from Google would hand every visitor's IP address to Google.
