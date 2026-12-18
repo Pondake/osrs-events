@@ -48,14 +48,20 @@
                              straight underneath it. `break-inside-avoid` on
                              each card stops a browser splitting one card's
                              content across two columns. -->
+                        <div v-for="server in group.servers" :key="server.key" class="mt-6 first:mt-0">
+                        <div v-if="group.byServer" class="flex items-center gap-2 mb-3">
+                            <u-avatar :src="server.iconUrl ?? undefined" :alt="server.name" :icon="server.key === 'none' ? 'i-lucide-lock' : undefined" size="2xs" />
+                            <h3 class="text-sm font-semibold text-highlighted truncate">{{ server.name }}</h3>
+                            <span class="text-xs text-muted">{{ server.teams.length }}</span>
+                        </div>
                         <div class="columns-1 sm:columns-2 lg:columns-3 gap-6">
-                            <u-card v-for="team in group.teams" :key="team.id" class="break-inside-avoid mb-6">
+                            <u-card v-for="team in server.teams" :key="team.id" class="break-inside-avoid mb-6">
                         <template #header>
                             <div class="flex items-center gap-3">
                                 <team-avatar :name="team.name" :icon-url="team.icon_url" :guild-icon-url="team.guild_icon_url" size="sm" />
                                 <div class="min-w-0">
                                     <div class="font-semibold truncate">{{ team.name }}</div>
-                                    <div v-if="team.guild_name" class="text-xs text-muted truncate">{{ team.guild_name }}</div>
+                                    <div v-if="team.guild_name && !group.byServer" class="text-xs text-muted truncate">{{ team.guild_name }}</div>
                                 </div>
                                 <!-- Says why the buttons below are there (or
                                      are not) without making anyone guess. -->
@@ -116,6 +122,7 @@
                         </template>
                             </u-card>
                         </div>
+                        </div>
                     </section>
                 </div>
             </u-container>
@@ -170,13 +177,45 @@ const memberName = (member) =>
 const GROUP_ORDER = ['member', 'guild', 'admin'];
 
 const groups = computed(() => GROUP_ORDER
-    .map((reason) => ({
-        reason,
-        title: trans(`teams.group_${reason}`),
-        description: trans(`teams.group_${reason}_desc`),
-        teams: props.teams.filter((team) => team.reason === reason),
-    }))
+    .map((reason) => {
+        const teams = props.teams.filter((team) => team.reason === reason);
+        const byServer = reason !== 'member';
+
+        return {
+            reason,
+            title: trans(`teams.group_${reason}`),
+            description: trans(`teams.group_${reason}_desc`),
+            teams,
+            byServer,
+            servers: byServer ? groupByServer(teams) : [{ key: 'all', teams }],
+        };
+    })
     .filter((group) => group.teams.length > 0));
+
+// Alphabetical by server, teams without a server last.
+function groupByServer(teams) {
+    const servers = new Map();
+
+    for (const team of teams) {
+        const key = team.guild_id ?? 'none';
+        if (!servers.has(key)) {
+            servers.set(key, {
+                key,
+                name: team.guild_id ? (team.guild_name ?? trans('common.unknown')) : trans('teams.group_no_server'),
+                iconUrl: team.guild_id ? team.guild_icon_url : null,
+                teams: [],
+            });
+        }
+        servers.get(key).teams.push(team);
+    }
+
+    return [...servers.values()].sort((a, b) => {
+        if (a.key === 'none' || b.key === 'none') {
+            return a.key === 'none' ? 1 : -1;
+        }
+        return a.name.localeCompare(b.name);
+    });
+}
 
 const showSettingsModal = ref(false);
 const editingTeam = ref(null);

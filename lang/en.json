@@ -2766,6 +2766,7 @@
     "teams.group_guild": "From your Discord servers",
     "teams.group_guild_desc": "Teams belonging to a server you are in. You can add them to your events.",
     "teams.group_member": "Your teams",
+    "teams.group_no_server": "No Discord server",
     "teams.group_member_desc": "Teams you are in. You can leave, and manage the ones you run.",
     "teams.manage_all_teams": "Manage all teams",
     "teams.manage_members": "Manage members: :name",

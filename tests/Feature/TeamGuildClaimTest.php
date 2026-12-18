@@ -187,4 +187,28 @@ class TeamGuildClaimTest extends TestCase
         // unverified claim by another route.
         $this->assertNull($fresh->guild_name);
     }
+
+    /**
+     * An admin, or a manager outside the team's server, saves the edit form
+     * with the server it already has. That must pass and keep the label.
+     */
+    #[Test]
+    public function an_editor_outside_the_server_can_keep_it_while_editing(): void
+    {
+        $user = $this->user();
+
+        $team = Team::create(['name' => 'Blue', 'guild_id' => self::NOT_MINE, 'guild_name' => 'Their Clan']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => TeamMember::MANAGER]);
+
+        $this->actingAs($user)->patch("/teams/{$team->id}", [
+            'name' => 'Green',
+            'guild_id' => self::NOT_MINE,
+        ])->assertSessionHasNoErrors();
+
+        $fresh = $team->fresh();
+
+        $this->assertSame('Green', $fresh->name);
+        $this->assertSame(self::NOT_MINE, $fresh->guild_id);
+        $this->assertSame('Their Clan', $fresh->guild_name);
+    }
 }

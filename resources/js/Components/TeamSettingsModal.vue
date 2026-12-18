@@ -86,7 +86,11 @@ const isOpen = computed({
 
 const isEdit = computed(() => props.team !== null);
 
-const blank = () => ({ name: '', icon_url: '', guild_id: '' });
+// Reka's SelectItem refuses an empty string as a value, so "no server" needs
+// a value of its own; submit() turns it back into null.
+const NO_SERVER = 'none';
+
+const blank = () => ({ name: '', icon_url: '', guild_id: NO_SERVER });
 
 const form = useForm(blank());
 
@@ -102,14 +106,23 @@ const loadingGuilds = ref(false);
 // from. Skipping the avatar entirely for those (the first version of this)
 // left them flush against the edge while every other row was indented by the
 // avatar slot — visible the moment a real list was on screen.
-const guildOptions = computed(() => [
-    { label: trans('teams.no_guild'), value: '' },
-    ...guilds.value.map((guild) => ({
+const guildOptions = computed(() => {
+    const options = guilds.value.map((guild) => ({
         label: guild.name,
         value: guild.id,
         avatar: { src: guild.icon_url ?? undefined, alt: guild.name },
-    })),
-]);
+    }));
+
+    // An admin or manager editing a team on a server they are not in still
+    // has to see, and keep, the server it is on.
+    const team = props.team;
+    if (team?.guild_id && !options.some((option) => option.value === team.guild_id)) {
+        const name = team.guild_name ?? trans('common.unknown');
+        options.unshift({ label: name, value: team.guild_id, avatar: { src: team.guild_icon_url ?? undefined, alt: name } });
+    }
+
+    return [{ label: trans('teams.no_guild'), value: NO_SERVER }, ...options];
+});
 
 // The closed select renders its OWN `avatar` prop, never the selected item's
 // (Select.vue's trigger checks `props.avatar`; only the dropdown list reads
@@ -150,7 +163,7 @@ watch(
     () => props.team,
     (team) => {
         form.defaults(team
-            ? Object.fromEntries(Object.keys(blank()).map((key) => [key, team[key] ?? '']))
+            ? { name: team.name ?? '', icon_url: team.icon_url ?? '', guild_id: team.guild_id ?? NO_SERVER }
             : blank());
         form.reset();
         form.clearErrors();
@@ -159,6 +172,8 @@ watch(
 );
 
 function submit() {
+    form.transform((data) => ({ ...data, guild_id: data.guild_id === NO_SERVER ? null : data.guild_id }));
+
     const options = { preserveScroll: true, onSuccess: () => (isOpen.value = false) };
 
     if (isEdit.value) {

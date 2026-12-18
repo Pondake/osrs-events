@@ -188,15 +188,20 @@ class TeamController extends Controller
     {
         $this->authorizeManage($team);
 
+        // A manager or admin who is not in the team's server can still edit
+        // the rest of it. Keeping that server is no new claim, and relabelling
+        // it from their own servers would wipe its name and icon.
+        $keepsGuild = $team->guild_id !== null && $request->input('guild_id') === $team->guild_id;
+
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'icon_url' => ['nullable', 'string'],
-            'guild_id' => ['nullable', 'string', $this->guildYouAreIn($request)],
+            'guild_id' => ['nullable', 'string', ...($keepsGuild ? [] : [$this->guildYouAreIn($request)])],
         ]);
 
         // Only when the form actually sent one — this endpoint takes partial
         // updates, and a rename must not knock the team off its server.
-        if ($request->has('guild_id')) {
+        if ($request->has('guild_id') && ! $keepsGuild) {
             $data = [...$data, ...$this->guildLabel($request, $data['guild_id'] ?? null)];
         }
 
