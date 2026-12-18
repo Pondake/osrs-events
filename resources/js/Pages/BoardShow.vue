@@ -646,7 +646,7 @@
                             </div>
                         </u-card>
 
-                        <u-card v-if="clickedTile && clickedTile.position !== playerBoard?.current_position">
+                        <u-card v-if="clickedTile && clickedTile.position !== playerBoard?.current_position" class="ring-2 ring-primary shadow-lg shadow-primary/25">
                             <template #header>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="font-semibold">{{ $t('board.tile_info') }}</span>
@@ -664,7 +664,7 @@
                                             :title="$t('tile_editor.open_wiki_page')"
                                             :aria-label="$t('tile_editor.open_wiki_page')"
                                         />
-                                        <u-button size="xs" variant="ghost" color="neutral" icon="i-lucide-x" :aria-label="$t('common.close')" @click="clickedTile = null" />
+                                        <u-button size="xs" variant="soft" color="primary" icon="i-lucide-x" :aria-label="$t('common.close')" @click="clickedTile = null" />
                                     </div>
                                 </div>
                             </template>
