@@ -2337,7 +2337,7 @@ function tileClasses(tile) {
     // stays legible, 80% on an empty tile so a snake behind it still reads.
     const ground = isTileEmpty(tile)
         ? 'bg-stone-200/80 dark:bg-stone-800/80'
-        : 'bg-amber-100/90 dark:bg-stone-800/90';
+        : 'bg-stone-100/90 dark:bg-stone-800/90';
 
     const classes = ['board-tile', ground, 'backdrop-blur-[2px]'];
 
