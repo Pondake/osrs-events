@@ -887,4 +887,62 @@ class PlayerBoardTest extends TestCase
 
         $this->assertSame(0, PlayerBoard::where('board_id', $event->board->id)->count());
     }
+
+    /**
+     * Only the captain redeems the invite and enters the team, so the rest of
+     * the team has no access row of their own. Being on a team in the event is
+     * what lets them play.
+     */
+    #[Test]
+    public function a_team_member_can_claim_and_roll_on_an_invite_only_event(): void
+    {
+        [$owner, $event] = $this->board([
+            'event' => ['access_mode' => 'INVITE'],
+            'board' => ['requires_approval' => true],
+        ], mode: 'TEAM');
+        $this->fillTiles($event->board);
+        Tile::where('board_id', $event->board->id)->where('position', 0)->update(['title_override' => 'Kill Zulrah']);
+
+        $team = Team::create(['name' => 'Toys', 'owner_id' => $owner->id]);
+        $mate = User::factory()->create(['osrs_username' => 'Mate']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $mate->id, 'role' => 'MEMBER']);
+        BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+
+        $tile = Tile::where('board_id', $event->board->id)->where('position', 0)->first();
+
+        $this->actingAs($mate)
+            ->post("/events/{$event->id}/tiles/{$tile->id}/toggle", ['proof_url' => 'https://i.imgur.com/proof.png'])
+            ->assertRedirect()
+            ->assertSessionHas('board-save');
+
+        $this->assertDatabaseHas('completed_tiles', ['tile_id' => $tile->id, 'marked_by' => $mate->id, 'status' => 'PENDING']);
+
+        CompletedTile::where('tile_id', $tile->id)->update(['status' => 'APPROVED']);
+
+        $this->actingAs($mate)
+            ->post("/events/{$event->id}/roll")
+            ->assertRedirect()
+            ->assertSessionHas('board-save');
+
+        $this->actingAs($mate)
+            ->post("/events/{$event->id}/join")
+            ->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function someone_off_every_team_is_still_refused_on_an_invite_only_event(): void
+    {
+        [$owner, $event] = $this->board(['event' => ['access_mode' => 'INVITE']], mode: 'TEAM');
+        $this->fillTiles($event->board);
+
+        $team = Team::create(['name' => 'Toys', 'owner_id' => $owner->id]);
+        BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+        $stranger = User::factory()->create(['osrs_username' => 'Stranger']);
+
+        $tile = Tile::where('board_id', $event->board->id)->where('position', 0)->first();
+
+        $this->actingAs($stranger)
+            ->post("/events/{$event->id}/tiles/{$tile->id}/toggle", ['proof_url' => 'https://i.imgur.com/proof.png'])
+            ->assertForbidden();
+    }
 }
