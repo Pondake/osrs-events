@@ -1,5 +1,5 @@
 import { test, expect, hydrated, offersLeave } from './fixtures.js';
-import { clearThrottles, eventId, resetEvent } from './support/db.js';
+import { clearThrottles, eventId, resetEvent, run } from './support/db.js';
 
 /**
  * Playing a bingo card as the people it needs: the player who claims a square
@@ -338,4 +338,26 @@ test.describe('reveal', () => {
 
         expect(response.status()).toBe(403);
     });
+});
+
+test('rolling a new task for the square that is open in the tile list keeps that square editable', async ({ as }) => {
+    const owner = await as('owner');
+    const card = `SELECT id FROM bingo_cards WHERE event_id = '${eventId(INSTANT)}'`;
+
+    try {
+        await open(owner, INSTANT);
+        await owner.getByRole('button', { name: 'Manage', exact: true }).click();
+        await owner.getByRole('menuitem', { name: 'Tile list' }).click();
+
+        const dialog = owner.getByRole('dialog');
+
+        await dialog.getByRole('button', { name: /^1 Square 1/ }).click();
+        await expect(dialog.getByLabel('Points')).toBeVisible();
+
+        await dialog.getByRole('button', { name: 'Roll a random task for square 1' }).click();
+        await expect(dialog.getByRole('button', { name: 'Roll a random task for square 1' })).toBeEnabled();
+        await expect(dialog.getByLabel('Points')).toBeVisible();
+    } finally {
+        run(`UPDATE bingo_squares SET task_id = NULL, title_override = 'Square ' || (position + 1) WHERE bingo_card_id IN (${card})`);
+    }
 });
