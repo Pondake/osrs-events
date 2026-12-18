@@ -1,7 +1,3 @@
-// Ported from stale/frontend/app/utils/board.ts — same constants, same
-// boardEventStatus() logic (UTC-day comparison so SSR and the client agree
-// regardless of local timezone).
-//
 // The label fields below are translation KEYS, not English. They were plain
 // strings while i18n was unported, and that outlived the port: a card and a
 // detail page both render boardEventStatus() output, but the card read the
@@ -71,14 +67,10 @@ export const BOARD_STATUS_STYLE = {
     ended: { icon: 'i-lucide-flag', labelKey: 'boards.status_ended', class: 'bg-error/10 text-error' },
 };
 
-function utcDay(date) {
-    return new Date(date).toISOString().slice(0, 10);
-}
-
+/** Exact moments, the same comparison as Event::isEnded() / isUpcoming(). */
 export function boardEventStatus(startDate, endDate, now = new Date()) {
-    const today = utcDay(now);
-    if (endDate && utcDay(endDate) < today) return 'ended';
-    if (startDate && utcDay(startDate) > today) return 'upcoming';
+    if (endDate && new Date(endDate) <= now) return 'ended';
+    if (startDate && new Date(startDate) > now) return 'upcoming';
     return 'live';
 }
 

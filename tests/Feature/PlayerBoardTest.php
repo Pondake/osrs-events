@@ -490,13 +490,12 @@ class PlayerBoardTest extends TestCase
         $this->assertSame(0, CompletedTile::where('tile_id', $tile->id)->count());
     }
 
-    /** An event still running through the rest of its own end_date is not ended yet. */
     #[Test]
-    public function rolling_still_works_on_the_last_day_of_the_event(): void
+    public function rolling_still_works_until_the_moment_the_event_ends(): void
     {
         [$owner, $event] = $this->board(['event' => [
             'start_date' => now()->subDays(10),
-            'end_date' => now(),
+            'end_date' => now()->addMinutes(5),
         ]]);
         $this->fillTiles($event->board);
 

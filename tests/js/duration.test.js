@@ -127,10 +127,13 @@ describe('defaultEventWindow', () => {
      * which refuses an event without both dates.
      */
     it('runs from today for the given duration', () => {
-        expect(defaultEventWindow('2w', on(2026, 11, 1))).toEqual({ start_date: '2026-11-01', end_date: '2026-11-15' });
+        expect(defaultEventWindow('2w', on(2026, 11, 1))).toEqual({
+            start_date: new Date(2026, 10, 1).toISOString(),
+            end_date: new Date(2026, 10, 15, 23, 59).toISOString(),
+        });
     });
 
     it('falls back to the default duration when the site sets none', () => {
-        expect(defaultEventWindow(undefined, on(2026, 11, 1))).toEqual({ start_date: '2026-11-01', end_date: '2026-11-15' });
+        expect(defaultEventWindow(undefined, on(2026, 11, 1)).end_date).toBe(new Date(2026, 10, 15, 23, 59).toISOString());
     });
 });

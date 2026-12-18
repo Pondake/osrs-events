@@ -657,7 +657,7 @@ class BingoService
         $last = $card->squares()->max('revealed_at');
 
         if ($last === null) {
-            return $event->start_date?->copy()->startOfDay() ?? now();
+            return $event->start_date?->copy() ?? now();
         }
 
         return Carbon::parse($last)->addMinutes($card->reveal_every_minutes);

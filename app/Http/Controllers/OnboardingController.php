@@ -83,7 +83,7 @@ class OnboardingController extends Controller
             // finished last week and one a host has stopped both refuse a
             // join — offering either as somebody's first act on the site is
             // a worse introduction than showing three events instead of four.
-            ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', now()->startOfDay()))
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>', now()))
             ->whereNull('paused_at')
             ->where(fn ($q) => $q
                 ->where('access_mode', 'OPEN')

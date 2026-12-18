@@ -521,7 +521,7 @@ function validateStep(step) {
         if (!form.title.trim()) form.setError('title', trans('validation.title_required'));
         if (!form.start_date) form.setError('start_date', trans('validation.start_date_required'));
         if (!form.end_date) form.setError('end_date', trans('validation.end_date_required'));
-        if (form.start_date && form.end_date && form.end_date < form.start_date) {
+        if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) {
             form.setError('end_date', trans('validation.end_before_start'));
         }
     }
@@ -650,18 +650,9 @@ onMounted(async () => {
     toast = useToast();
 });
 
-/**
- * `<input type="date">` accepts exactly one format, YYYY-MM-DD, and silently
- * renders empty for anything else. The API sends what the datetime cast
- * serialises — 2026-08-21T00:00:00.000000Z — so every saved date came back
- * looking unset, and re-saving the form then cleared it for real.
- *
- * Sliced rather than parsed through Date: the value is already the calendar
- * day we want, and round-tripping it through a timezone is how it becomes the
- * day before for anyone west of UTC.
- */
+/** Exact moments as ISO strings; the date picker shows them on the host's own clock. */
 function dateFields(board) {
-    const toInput = (value) => (value ? String(value).slice(0, 10) : '');
+    const toInput = (value) => (value ? new Date(value).toISOString() : '');
 
     return { start_date: toInput(board.start_date), end_date: toInput(board.end_date) };
 }
