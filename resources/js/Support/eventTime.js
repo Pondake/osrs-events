@@ -1,4 +1,4 @@
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 
 export function toMoment(value) {
     if (!value) return null;
@@ -42,16 +42,9 @@ export function formatShort(date, { timeZone, now = new Date() } = {}) {
     }).format(date);
 }
 
-/** Long form for the popover: "Saturday 19 December 2026, 01:00". */
-export function formatLong(date, { timeZone } = {}) {
-    return new Intl.DateTimeFormat('en-GB', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        ...clock(timeZone),
-        timeZone: timeZone ?? viewerTimeZone(),
-    }).format(date);
+/** "Saturday", on the viewer's clock. */
+export function formatWeekday(date) {
+    return new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: viewerTimeZone() }).format(date);
 }
 
 /** For sentences: "21 Dec 2026, 20:00" on the viewer's clock, or "… UTC" when asked for game time. */
@@ -79,21 +72,6 @@ export function formatOffset(minutes) {
     const rest = abs % 60;
 
     return `UTC${sign}${hours}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
-}
-
-/** "1 hour ahead of game time", "5 hours 30 minutes behind game time", "the same as game time". */
-export function describeDifference(minutes) {
-    if (minutes === 0) return trans('time.same_as_game');
-
-    const abs = Math.abs(minutes);
-    const hours = Math.floor(abs / 60);
-    const rest = abs % 60;
-
-    const parts = [];
-    if (hours) parts.push(transChoice('time.hours', hours, { count: hours }));
-    if (rest) parts.push(transChoice('time.minutes', rest, { count: rest }));
-
-    return trans(minutes > 0 ? 'time.ahead_of_game' : 'time.behind_game', { amount: parts.join(' ') });
 }
 
 /**

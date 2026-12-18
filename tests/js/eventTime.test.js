@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeDifference, formatEventMoment, formatOffset, formatShort, toMoment } from '@/Support/eventTime';
+import { formatEventMoment, formatOffset, formatShort, toMoment } from '@/Support/eventTime';
 
 describe('toMoment', () => {
     it('reads the stored moment as it is', () => {
@@ -42,13 +42,5 @@ describe('formatOffset', () => {
         [330, 'UTC+5:30'],
     ])('%i minutes reads %s', (minutes, expected) => {
         expect(formatOffset(minutes)).toBe(expected);
-    });
-});
-
-describe('describeDifference', () => {
-    it('says ahead, behind or the same', () => {
-        expect(describeDifference(0)).toBe('t:time.same_as_game');
-        expect(describeDifference(60)).toBe('t:time.ahead_of_game');
-        expect(describeDifference(-330)).toBe('t:time.behind_game');
     });
 });

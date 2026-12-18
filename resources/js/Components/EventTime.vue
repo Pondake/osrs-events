@@ -7,7 +7,7 @@
             :open-delay="150"
             :close-delay="100"
             :content="{ side: 'top', sideOffset: 6 }"
-            :ui="{ content: 'z-[60] w-[min(20rem,calc(100vw-1rem))] p-3' }"
+            :ui="{ content: 'z-[60] max-w-[calc(100vw-1rem)] px-3 py-2' }"
         >
             <time
                 :datetime="moment.toISOString()"
@@ -20,20 +20,8 @@
 
             <template #content>
                 <div class="text-sm">
-                    <p class="font-semibold text-highlighted">{{ formatLong(moment) }}</p>
-                    <p class="text-xs text-muted">{{ relativeTime(moment) }}</p>
-
-                    <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mt-3">
-                        <dt class="text-muted">{{ $t('time.your_time') }}</dt>
-                        <dd>
-                            <span class="tabular-nums">{{ formatShort(moment) }}</span>
-                            <span class="block text-xs text-muted">{{ zone }} · {{ formatOffset(offset) }}</span>
-                        </dd>
-                        <dt class="text-muted">{{ $t('time.game_time') }}</dt>
-                        <dd class="tabular-nums">{{ formatShort(moment, { timeZone: 'UTC' }) }} UTC</dd>
-                    </dl>
-
-                    <p class="mt-2 text-xs text-muted">{{ describeDifference(offset) }}</p>
+                    <p class="font-semibold text-highlighted">{{ headline }}</p>
+                    <p class="mt-1.5 text-xs text-muted tabular-nums">{{ gameLine }}</p>
                 </div>
             </template>
         </u-popover>
@@ -48,7 +36,8 @@
 import { computed, ref } from 'vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import { relativeTime } from '@/Support/board';
-import { describeDifference, formatLong, formatOffset, formatShort, offsetMinutes, toMoment, viewerTimeZone } from '@/Support/eventTime';
+import { trans } from 'laravel-vue-i18n';
+import { formatOffset, formatShort, offsetMinutes, toMoment, formatWeekday } from '@/Support/eventTime';
 
 const props = defineProps({
     at: { type: String, default: null },
@@ -60,8 +49,19 @@ const open = ref(false);
 
 const moment = computed(() => toMoment(props.at));
 
-const zone = computed(() => viewerTimeZone());
-const offset = computed(() => offsetMinutes(moment.value));
+// Says what the trigger does not: the date behind a countdown, or the countdown behind a date.
+const headline = computed(() => (props.relative
+    ? `${formatWeekday(moment.value)} ${formatShort(moment.value)}`
+    : `${formatWeekday(moment.value)}, ${relativeTime(moment.value)}`));
+
+const gameLine = computed(() => {
+    const offset = offsetMinutes(moment.value);
+
+    return trans('time.game_line', {
+        time: formatShort(moment.value, { timeZone: 'UTC' }),
+        yours: offset === 0 ? trans('time.same_clock') : trans('time.your_offset', { offset: formatOffset(offset) }),
+    });
+});
 
 function cased(value) {
     return props.capitalise ? value.charAt(0).toUpperCase() + value.slice(1) : value;
