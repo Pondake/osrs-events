@@ -973,6 +973,7 @@
     "board.roll_limit_hint": "How many times you can roll the dice per day on this board.",
     "board.roll_limit_reached": "That is today's last roll (:limit per day). Come back tomorrow.",
     "board.roll_needs_current_tile": "Finish the tile you are on first, then roll. Mark it complete on the task card.",
+    "board.roll_conflict": "Someone on your board rolled at the same moment. Nothing was rolled for you; the board now shows where you are.",
     "board.rolled": "Rolled a :n.",
     "board.rolled_ladder": "🪜 Ladder! Jumped from tile :from to tile :to",
     "board.rolled_snake": "🐍 Snake! Slid from tile :from to tile :to",

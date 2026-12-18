@@ -6,6 +6,7 @@ use App\Models\Board;
 use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventParticipant;
+use App\Models\PlayerBoard;
 use App\Models\Tile;
 use App\Services\BoardAccessService;
 use App\Services\EventFinishService;
@@ -134,10 +135,13 @@ class PlayerBoardController extends Controller
             }
         }
 
-        DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles) {
+        $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles) {
             $isToday = $playerBoard->last_roll_date?->isToday() ?? false;
 
-            $playerBoard->update([
+            // Only if nobody moved this board since it was read: two team
+            // members rolling at once would otherwise both roll from the same
+            // tile, and the second write would overwrite the first.
+            $updated = PlayerBoard::whereKey($playerBoard->id)->where('move_seq', $playerBoard->move_seq ?? 0)->update([
                 'current_position' => $newPosition,
                 'dice_rolls_today' => $isToday ? $playerBoard->dice_rolls_today + 1 : 1,
                 'last_roll_date' => now(),
@@ -149,6 +153,10 @@ class PlayerBoardController extends Controller
                 'last_move_landed' => $landedOn,
                 'last_move_jump' => $jump,
             ]);
+
+            if ($updated === 0) {
+                return false;
+            }
 
             if ($jump === 'snake') {
                 // Everything past where the snake dropped you, not just the
@@ -164,7 +172,13 @@ class PlayerBoardController extends Controller
                     ->whereIn('tile_id', $tileIdsToUncomplete)
                     ->delete();
             }
+
+            return true;
         });
+
+        if (! $moved) {
+            return back()->with('board-save-error', trans('board.roll_conflict'));
+        }
 
         // A snake can swallow a completed tile, and the last one is not
         // exempt: ride one back from the finish and the board is no longer
