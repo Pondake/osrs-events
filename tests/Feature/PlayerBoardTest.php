@@ -346,6 +346,31 @@ class PlayerBoardTest extends TestCase
     }
 
     #[Test]
+    public function a_roll_that_races_another_on_the_same_board_is_refused_instead_of_overwriting_it(): void
+    {
+        [$owner, $event] = $this->board();
+        $this->fillTiles($event->board);
+        $this->actingAs($owner)->post("/events/{$event->id}/roll");
+        $player = PlayerBoard::where('board_id', $event->board->id)->firstOrFail();
+        $player->update(['current_position' => 0]);
+
+        // A teammate's roll lands between this request reading the board and writing it.
+        $raced = false;
+        PlayerBoard::retrieved(function (PlayerBoard $board) use (&$raced) {
+            if (! $raced) {
+                $raced = true;
+                PlayerBoard::whereKey($board->id)->update(['current_position' => 4, 'move_seq' => $board->move_seq + 1]);
+            }
+        });
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")
+            ->assertSessionHas('board-save-error', trans('board.roll_conflict'));
+
+        $this->assertSame(4, $player->fresh()->current_position);
+        $this->assertSame(1, $player->fresh()->dice_rolls_today);
+    }
+
+    #[Test]
     public function rolling_is_refused_while_the_current_tile_is_unfinished(): void
     {
         [$owner, $event] = $this->board();
@@ -490,13 +515,12 @@ class PlayerBoardTest extends TestCase
         $this->assertSame(0, CompletedTile::where('tile_id', $tile->id)->count());
     }
 
-    /** An event still running through the rest of its own end_date is not ended yet. */
     #[Test]
-    public function rolling_still_works_on_the_last_day_of_the_event(): void
+    public function rolling_still_works_until_the_moment_the_event_ends(): void
     {
         [$owner, $event] = $this->board(['event' => [
             'start_date' => now()->subDays(10),
-            'end_date' => now(),
+            'end_date' => now()->addMinutes(5),
         ]]);
         $this->fillTiles($event->board);
 

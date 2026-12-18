@@ -359,8 +359,8 @@ class EventStandingsService
 
     public function refresh(Event $event, EventStanding $standing): void
     {
-        $start = $event->start_date ? Carbon::parse($event->start_date)->startOfDay() : $standing->created_at;
-        $end = $event->end_date ? Carbon::parse($event->end_date)->endOfDay() : Carbon::now();
+        $start = $event->start_date ? Carbon::parse($event->start_date) : $standing->created_at;
+        $end = $event->end_date ? Carbon::parse($event->end_date) : Carbon::now();
 
         // A future event has nothing to measure yet, and asking for a window
         // that has not begun returns noise. Left untouched rather than marked:

@@ -119,8 +119,8 @@ class RunelitePluginService
                     'type' => $event->type,
                     'url' => url("/events/{$event->id}"),
                     'status' => $status,
-                    'starts_at' => $event->start_date?->copy()->startOfDay()->toIso8601String(),
-                    'ends_at' => $event->end_date?->copy()->endOfDay()->toIso8601String(),
+                    'starts_at' => $event->start_date?->toIso8601String(),
+                    'ends_at' => $event->end_date?->toIso8601String(),
                     'finish' => $race ? null : $this->finish($event, $user),
                     'rank' => $standing['rank'] ?? null,
                     'entrants' => $standing['entrants'] ?? null,
@@ -134,7 +134,7 @@ class RunelitePluginService
     /** When an event stopped: closed by a finish, or its end date passed. */
     private function endedAt(Event $event): ?Carbon
     {
-        return $event->closed_at ?? $event->end_date?->copy()->endOfDay();
+        return $event->closed_at ?? $event->end_date;
     }
 
     /**
@@ -168,7 +168,7 @@ class RunelitePluginService
                     'metric' => str_contains($label, '.') ? $event->metric : $label,
                     'unit' => $boss ? 'kills' : 'xp',
                     ...$this->raceStanding($event, $user),
-                    'ends_at' => $event->end_date?->copy()->endOfDay()->toIso8601String(),
+                    'ends_at' => $event->end_date?->toIso8601String(),
                 ];
             })
             ->values()
@@ -365,7 +365,7 @@ class RunelitePluginService
                 // Something done before the event opened is not something
                 // done in the event. The plugin reports what it sees, and a
                 // client that was offline sends its backlog on reconnect.
-                if ($event->start_date !== null && $pluginCompletion->occurred_at?->lt($event->start_date->copy()->startOfDay())) {
+                if ($event->start_date !== null && $pluginCompletion->occurred_at?->lt($event->start_date)) {
                     continue;
                 }
 

@@ -607,7 +607,8 @@ import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import { trans } from 'laravel-vue-i18n';
-import { eventStatus, formatDate, ordinal, relativeTime } from '@/Support/board';
+import { eventStatus, ordinal, relativeTime } from '@/Support/board';
+import { formatEventMoment } from '@/Support/eventTime';
 import EventManageMenu from '@/Components/EventManageMenu.vue';
 import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import EventMoreMenu from '@/Components/EventMoreMenu.vue';
@@ -760,7 +761,8 @@ const finishDescription = computed(() => {
     if (props.myFinish.provisional) return trans('board.finished_pending_desc');
     if (liveEvent.value.closed_at) return trans('board.finished_closed');
 
-    return trans('board.finished_continue', { when: formatDate(liveEvent.value.end_date) });
+    // Only after mount: the server does not know the viewer's clock.
+    return trans('board.finished_continue', { when: formatEventMoment(liveEvent.value.end_date, mounted.value ? undefined : 'UTC') });
 });
 
 /** Reports the state rather than naming the action — see BoardShow. */

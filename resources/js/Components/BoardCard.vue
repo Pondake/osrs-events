@@ -76,7 +76,8 @@
                     <span class="truncate min-w-0">{{ board.title }}</span>
                     <div class="flex items-center gap-1.5 text-xs font-medium rounded-md px-2 py-1 shrink-0" :class="status.class">
                         <u-icon :name="status.icon" class="size-3.5" />
-                        <span>{{ startsIn ?? $t(status.labelKey) }}</span>
+                        <event-time v-if="upcoming" :at="board.start_date" relative capitalise />
+                        <span v-else>{{ $t(status.labelKey) }}</span>
                     </div>
                 </div>
             </template>
@@ -96,13 +97,9 @@
                         </div>
                     </div>
 
-                    <!-- Both dates are nullable — an open-ended board has
-                         neither, and this rendered formatDate()'s em-dash
-                         placeholder twice ("— – —") as if the data were
-                         missing rather than absent by design. -->
-                    <div v-if="dateRange" class="flex items-center gap-2 text-sm text-muted">
-                        <u-icon name="i-lucide-calendar" class="size-4" />
-                        <span>{{ dateRange }}</span>
+                    <div v-if="board.start_date || board.end_date" class="flex items-center gap-2 text-sm text-muted">
+                        <u-icon name="i-lucide-calendar" class="size-4 shrink-0" />
+                        <event-date-span :start="board.start_date" :end="board.end_date" />
                     </div>
 
                     <!-- Grid size and dice limit live on the BOARD, and not
@@ -188,10 +185,12 @@
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { formatBoardSize, formatDate, eventStatus, relativeTime, BOARD_ACCESS_META, BOARD_STATUS_STYLE } from '@/Support/board';
+import { formatBoardSize, eventStatus, BOARD_ACCESS_META, BOARD_STATUS_STYLE } from '@/Support/board';
+import EventTime from '@/Components/EventTime.vue';
+import EventDateSpan from '@/Components/EventDateSpan.vue';
 import { metricKindFor, rankedByLabel } from '@/Support/metrics';
 import { eventTypeMeta } from '@/Support/eventTypes';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { transChoice } from 'laravel-vue-i18n';
 
 const props = defineProps({
     board: { type: Object, required: true },
@@ -203,29 +202,10 @@ const props = defineProps({
 
 const typeMeta = computed(() => eventTypeMeta(props.board.type));
 
-/**
- * Null when the board is open-ended, so the row is dropped rather than filled
- * with placeholders. Half-open ranges read as a bound, not as a gap.
- */
-const dateRange = computed(() => {
-    const { start_date: start, end_date: end } = props.board;
-
-    if (start && end) return `${formatDate(start)} – ${formatDate(end)}`;
-    if (start) return trans('boards.date_from', { date: formatDate(start) });
-    if (end) return trans('boards.date_until', { date: formatDate(end) });
-
-    return null;
-});
-
 const rankedBy = computed(() => rankedByLabel(props.board.metric, metricKindFor(props.board.type)));
 
 const status = computed(() => BOARD_STATUS_STYLE[eventStatus(props.board)]);
 const upcoming = computed(() => props.markUpcoming && eventStatus(props.board) === 'upcoming');
-const startsIn = computed(() => {
-    if (!upcoming.value) return null;
-    const text = relativeTime(props.board.start_date);
-    return text.charAt(0).toUpperCase() + text.slice(1);
-});
 const participantsLabel = computed(() => transChoice(
     upcoming.value ? 'boards.signed_up_count' : 'boards.player_count',
     props.board.participants,

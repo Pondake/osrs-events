@@ -382,7 +382,7 @@ const withdrawNotice = computed(() => {
 });
 
 function submit() {
-    form.post(`/events/${props.eventId}/bingo/squares/${props.square.id}/claim`, {
+    form.transform((data) => ({ ...data, claim: true })).post(`/events/${props.eventId}/bingo/squares/${props.square.id}/claim`, {
         preserveScroll: true,
         onSuccess: () => (isOpen.value = false),
     });
@@ -392,7 +392,7 @@ function withdraw() {
     withdrawing.value = true;
 
     // The same endpoint: posting a claim that already exists withdraws it.
-    router.post(`/events/${props.eventId}/bingo/squares/${props.square.id}/claim`, {}, {
+    router.post(`/events/${props.eventId}/bingo/squares/${props.square.id}/claim`, { withdraw: true }, {
         preserveScroll: true,
         onSuccess: () => (isOpen.value = false),
         onError: (errors) => console.error(errors),

@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureCanAccessAdmin;
 use App\Http\Middleware\EnsureSiteUnlocked;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireOsrsUsername;
+use App\Http\Middleware\SeeOtherAfterWrite;
 use App\Http\Middleware\ThrottlePerRoute;
 use App\Http\Middleware\TrackLastSeen;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: [SeeOtherAfterWrite::class]);
+
         $middleware->web(append: [
             // Changing a password signs you out everywhere else.
             //

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Support\AnnouncementTrigger;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -154,6 +156,33 @@ class Event extends Model
         return $this->closed_at !== null;
     }
 
+    /** Stored in UTC whatever offset the form sent. */
+    public function setStartDateAttribute(mixed $value): void
+    {
+        $this->attributes['start_date'] = self::utcMoment($value)?->format('Y-m-d H:i:s');
+    }
+
+    /** A bare date still means the whole of that day, as it did before times could be set. */
+    public function setEndDateAttribute(mixed $value): void
+    {
+        $moment = self::utcMoment($value);
+
+        if ($moment !== null && is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            $moment = $moment->addDay();
+        }
+
+        $this->attributes['end_date'] = $moment?->format('Y-m-d H:i:s');
+    }
+
+    private static function utcMoment(mixed $value): ?Carbon
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return ($value instanceof CarbonInterface ? Carbon::instance($value) : Carbon::parse($value))->utc();
+    }
+
     /**
      * Over: nothing anyone does moves it any more.
      *
@@ -167,11 +196,6 @@ class Event extends Model
      */
     public function isEnded(): bool
     {
-        // endOfDay(), not a bare isPast(): boardEventStatus() in board.js only
-        // calls a day "ended" once it is wholly in the past (utcDay(end) <
-        // today), so an event running through the end of its own end_date is
-        // still live for the rest of that day, not ended at its first
-        // midnight tick.
         // `closed_at` first, and cheapest: an event closed by a finish or by
         // a host is over regardless of what its dates say. Folding it in
         // here rather than at every call site is the whole design — roll(),
@@ -182,7 +206,7 @@ class Event extends Model
             return true;
         }
 
-        return $this->end_date !== null && $this->end_date->copy()->endOfDay()->isPast();
+        return $this->end_date !== null && ! $this->end_date->isFuture();
     }
 
     /**
@@ -195,15 +219,11 @@ class Event extends Model
      * and isEnded() and stopped there, so a board dated to start next month
      * could be rolled on today, the moment the event exists — reported
      * directly, from exactly that state (a "Starts next month" board with a
-     * working dice button). startOfDay(), not a bare isFuture(): the mirror
-     * image of isEnded()'s endOfDay() — the start date's own day already
-     * counts as started, not upcoming, so a board due today is live from
-     * midnight, the same instant boardEventStatus() stops calling it
-     * "Upcoming".
+     * working dice button).
      */
     public function isUpcoming(): bool
     {
-        return $this->start_date !== null && $this->start_date->copy()->startOfDay()->isFuture();
+        return $this->start_date !== null && $this->start_date->isFuture();
     }
 
     /**

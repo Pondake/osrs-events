@@ -101,7 +101,7 @@ class RaceKillService
             return false;
         }
 
-        return ($event->start_date === null || $at->gte($event->start_date->copy()->startOfDay()))
-            && ($event->end_date === null || $at->lte($event->end_date->copy()->endOfDay()));
+        return ($event->start_date === null || $at->gte($event->start_date))
+            && ($event->end_date === null || $at->lt($event->end_date));
     }
 }

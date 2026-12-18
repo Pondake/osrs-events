@@ -79,23 +79,17 @@ export function addDuration(start, spec) {
 }
 
 /**
- * A date as `<input type="date">` wants it.
- *
- * Built from the local date parts rather than toISOString(): that converts
- * to UTC first, so anyone east of UTC gets tomorrow and anyone far enough
- * west gets yesterday.
- */
-export function isoDate(date) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-/**
- * The window a new event is pre-filled with: today, and the site's default
- * duration from today. Shared by the create modal and the intro's quick
- * create, because the create endpoint requires both dates.
+ * The window a new event is pre-filled with: from the start of today until
+ * 23:59 on the last day of the site's default duration, on the host's own
+ * clock. Shared by the create modal and the intro's quick create, because the
+ * create endpoint requires both dates.
  */
 export function defaultEventWindow(spec, today = new Date()) {
-    return { start_date: isoDate(today), end_date: isoDate(addDuration(today, spec ?? DEFAULT_DURATION)) };
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const end = addDuration(start, spec ?? DEFAULT_DURATION);
+    end.setHours(23, 59, 0, 0);
+
+    return { start_date: start.toISOString(), end_date: end.toISOString() };
 }
 
 /**

@@ -342,7 +342,11 @@ function roll(positions = null) {
         preserveScroll: true,
         onSuccess: () => {
             if (!positions) justRolled.value = true;
-            positions?.forEach((position) => delete drafts.value[position]);
+            positions?.forEach((position) => {
+                // The open row renders from its draft, so it gets the new roll rather than none.
+                if (expanded.value === position) drafts.value[position] = draftFrom(rows.value[position]);
+                else delete drafts.value[position];
+            });
         },
         onError: (errors) => console.error(errors),
         onFinish: () => {

@@ -22,14 +22,17 @@
             />
         </div>
 
-        <p class="text-sm text-muted">{{ meta }}</p>
+        <p class="text-sm text-muted">
+            {{ meta }}<template v-if="event.end_date">{{ meta ? ' · ' : '' }}{{ until[0] }}<event-time :at="event.end_date" />{{ until[1] }}</template>
+        </p>
 
         <div v-if="event.progress != null" class="h-1.5 rounded-full bg-muted overflow-hidden">
             <div class="h-full rounded-full" :class="ended ? 'bg-inverted/30' : 'bg-primary'" :style="{ width: `${event.progress}%` }" />
         </div>
 
         <div class="flex flex-col gap-2 mt-auto text-sm">
-            <span v-if="!ended" class="text-highlighted">{{ nextLabel }}</span>
+            <span v-if="!ended && event.next.key === 'starts'" class="text-highlighted">{{ startsLabel[0] }}<event-time :at="event.start_date" relative />{{ startsLabel[1] }}</span>
+            <span v-else-if="!ended" class="text-highlighted">{{ nextLabel }}</span>
             <span class="flex items-center gap-1 font-semibold" :class="ended ? 'text-toned' : 'text-primary'">
                 {{ $t(`events.next_cta_${event.next.key}`) }}
                 <u-icon name="i-lucide-arrow-right" class="size-4" />
@@ -43,7 +46,9 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { eventTypeMeta } from '@/Support/eventTypes';
-import { formatBoardSize, formatDate, relativeTime } from '@/Support/board';
+import { formatBoardSize } from '@/Support/board';
+import { splitAround } from '@/Support/eventTime';
+import EventTime from '@/Components/EventTime.vue';
 
 const props = defineProps({
     event: { type: Object, required: true },
@@ -60,15 +65,16 @@ const meta = computed(() => {
     if (e.size) parts.push(formatBoardSize(e.size));
     else if (e.bingo_size) parts.push(`${e.bingo_size}×${e.bingo_size}`);
 
-    if (e.end_date) parts.push(trans('boards.date_until', { date: formatDate(e.end_date) }));
 
     return parts.filter(Boolean).join(' · ');
 });
 
+const until = splitAround('boards.date_until', 'date');
+const startsLabel = splitAround('events.next_starts', 'when');
+
 const nextLabel = computed(() => {
     const { key, count } = props.event.next;
 
-    if (key === 'starts') return trans('events.next_starts', { when: relativeTime(props.event.start_date) });
     if (count != null) return transChoice(`events.next_${key}`, count, { count });
 
     return trans(`events.next_${key}`);

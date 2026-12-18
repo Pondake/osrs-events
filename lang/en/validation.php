@@ -51,7 +51,7 @@ return [
         ],
         'end_date' => [
             'required_with' => 'An event with a start date needs an end date too.',
-            'after_or_equal' => 'The end date cannot be before the start date.',
+            'after_or_equal' => 'The event has to end after it starts.',
         ],
     ],
 ];

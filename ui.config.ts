@@ -41,6 +41,15 @@ export const uiConfig = {
     // z-[60] modal, like the popover below.
     input: { slots: { base: 'max-sm:min-h-11' } },
     formField: { slots: { description: 'text-muted mb-2' } },
+    // Nuxt UI's sm:p-6 took a fifth of the ~256px sidebar columns. The sm:
+    // classes are repeated because tailwind-merge keeps the default's otherwise.
+    card: {
+        slots: {
+            header: 'px-4 py-3 sm:px-4',
+            body: 'p-4 sm:p-4',
+            footer: 'px-4 py-3 sm:px-4',
+        },
+    },
     select: { slots: { base: 'max-sm:min-h-11', content: 'z-[70]' } },
     selectMenu: { slots: { base: 'max-sm:min-h-11', content: 'z-[70]' } },
     inputMenu: { slots: { base: 'max-sm:min-h-11', trailing: 'max-sm:min-w-11 justify-center', content: 'z-[70]' } },
