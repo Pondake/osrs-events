@@ -754,7 +754,8 @@
                                     <u-button :href="`/events/${liveBoard.id}/participants#leaderboard`" variant="ghost" size="xs" color="neutral" trailing-icon="i-lucide-external-link" />
                                 </div>
                             </template>
-                            <div class="flex flex-col gap-1">
+                            <!-- -mx-2 undoes the rows' px-2, which only exists for the own-row highlight. -->
+                            <div class="flex flex-col gap-1 -mx-2">
                                 <div
                                     v-for="(p, i) in livePlayers.slice(0, 5)"
                                     :key="p.id"
