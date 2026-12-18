@@ -73,7 +73,7 @@
                     <div class="flex items-center gap-2">
                         <u-icon :name="verdictIcon" class="size-4 shrink-0" :class="verdictClass" />
                         <span class="font-medium" :class="verdictClass">{{ $t(`board.status_${claim.status.toLowerCase()}`) }}</span>
-                        <span v-if="claim.reviewedByName" class="text-xs text-muted">— {{ claim.reviewedByName }}</span>
+                        <span v-if="claim.reviewedByName" class="text-xs text-muted">{{ $t('common.reviewed_by', { name: claim.reviewedByName }) }}</span>
                         <span v-if="claim.reviewedAt" class="text-xs text-muted ms-auto">{{ reviewedAt }}</span>
                     </div>
                     <p v-if="claim.reviewNote" class="text-sm text-muted">{{ claim.reviewNote }}</p>

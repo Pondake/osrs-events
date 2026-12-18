@@ -29,7 +29,7 @@ class GrantOwnerAdminSeeder extends Seeder
 
         $adminRole = Role::firstOrCreate(
             ['name' => 'ADMIN'],
-            ['description' => 'Full access — manage boards, tiles, tasks and users'],
+            ['description' => 'Full access: manage boards, tiles, tasks and users'],
         );
 
         $user->assignRole($adminRole);

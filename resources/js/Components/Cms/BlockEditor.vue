@@ -13,7 +13,7 @@
                     <!-- The first bit of the block's own copy, so a collapsed
                          list is readable as content rather than as eight rows
                          all saying "Section". -->
-                    <span v-if="summarise(block)" class="text-muted"> — {{ summarise(block) }}</span>
+                    <span v-if="summarise(block)" class="text-muted">: {{ summarise(block) }}</span>
                 </button>
 
                 <div class="flex items-center gap-1 shrink-0">

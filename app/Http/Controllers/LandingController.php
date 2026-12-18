@@ -64,7 +64,7 @@ class LandingController extends Controller
                 '@type' => 'WebSite',
                 '@id' => $home.'#website',
                 'name' => 'OSRS Events',
-                'alternateName' => 'OSRS Events — free clan events for Old School RuneScape',
+                'alternateName' => 'OSRS Events: free clan events for Old School RuneScape',
                 'url' => $home,
                 'publisher' => ['@id' => $home.'#organization'],
             ], JSON_UNESCAPED_SLASHES),
@@ -226,9 +226,9 @@ class LandingController extends Controller
         // page you can just read top to bottom in one file. Revisit CMS
         // editability later if it's still wanted once the layout is settled.
         $faqs = [
-            ['question' => 'What is an OSRS Snakes and Ladders board?', 'answer' => 'A clan event board inspired by the classic board game — tiles are OSRS tasks instead of squares, and snakes send you back down the board.'],
+            ['question' => 'What is an OSRS Snakes and Ladders board?', 'answer' => 'A clan event board inspired by the classic board game. Tiles are OSRS tasks instead of squares, and snakes send you back down the board.'],
             ['question' => 'Do I need Discord to play?', 'answer' => 'You need a Discord account to log in, since board membership and progress are tied to your Discord identity.'],
-            ['question' => 'Can I customise the tiles?', 'answer' => 'Yes — board owners can set a custom task, boss or drop requirement for every tile.'],
+            ['question' => 'Can I customise the tiles?', 'answer' => 'Yes, board owners can set a custom task, boss or drop requirement for every tile.'],
             ['question' => 'How many players can join a board?', 'answer' => 'As many as your clan wants; boards support teams as well as individual players.'],
             ['question' => 'Is it free to use?', 'answer' => 'Yes, OSRS Events is free for any clan to use.'],
             ['question' => 'Can I run multiple boards at once?', 'answer' => 'Yes, you can create and manage several boards for different events at the same time.'],

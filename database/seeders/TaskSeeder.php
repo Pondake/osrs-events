@@ -55,7 +55,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Cow',
             ],
             'Fish 100 shrimp' => [
-                'description' => 'Small net fishing at any beginner spot — Lumbridge Swamp works.',
+                'description' => 'Small net fishing at any beginner spot. Lumbridge Swamp works.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_shrimps_detail.png/100px-Raw_shrimps_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Shrimps',
             ],
@@ -70,12 +70,12 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Iron_ore',
             ],
             'Cook 100 trout' => [
-                'description' => "Don't forget a fire or range nearby — raw trout doesn't count.",
+                'description' => "Don't forget a fire or range nearby, raw trout doesn't count.",
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_trout_detail.png/100px-Raw_trout_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Trout',
             ],
             'Craft 30 gold rings' => [
-                'description' => 'Needs a furnace and gold bars — Crafting level 5.',
+                'description' => 'Needs a furnace and gold bars, and Crafting level 5.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Gold_ring_detail.png/100px-Gold_ring_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Gold_ring',
             ],
@@ -85,7 +85,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Headless_arrow',
             ],
             'Smith 50 bronze bars' => [
-                'description' => 'Smithing 1 — bronze bars from tin and copper ore.',
+                'description' => 'Smithing 1: bronze bars from tin and copper ore.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Bronze_bar_detail.png/100px-Bronze_bar_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Bronze_bar',
             ],
@@ -105,7 +105,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Giant_Mole',
             ],
             'Complete a Barbarian Assault wave' => [
-                'description' => 'Solo or in a team — any completed wave counts.',
+                'description' => 'Solo or in a team, any completed wave counts.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Barbarian_Assault_gameplay.png/100px-Barbarian_Assault_gameplay.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Barbarian_Assault',
             ],
@@ -115,7 +115,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lobster',
             ],
             'Enchant 20 sapphire rings' => [
-                'description' => 'Lvl-1 Enchant — cheapest jewelry enchant in the game.',
+                'description' => 'Lvl-1 Enchant, the cheapest jewelry enchant in the game.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Sapphire_ring_detail.png/100px-Sapphire_ring_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lvl-1_Enchant',
             ],
@@ -127,7 +127,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Vorkath',
             ],
             'Kill 5 Zulrah' => [
-                'description' => 'Learn the rotation or bring a guide — it changes phase on you.',
+                'description' => 'Learn the rotation or bring a guide, because it changes phase on you.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Zulrah_%28serpentine%29.png/100px-Zulrah_%28serpentine%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Zulrah',
             ],
@@ -147,17 +147,17 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Cerberus',
             ],
             'Defeat the Corporeal Beast' => [
-                'description' => 'A team boss — solo is possible but slow. Spectral spirit shield helps.',
+                'description' => 'A team boss. Solo is possible but slow. Spectral spirit shield helps.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Corporeal_Beast.png/100px-Corporeal_Beast.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Corporeal_Beast',
             ],
             'Kill King Black Dragon' => [
-                'description' => 'Wilderness or the King Black Dragon Lair — bring anti-fire either way.',
+                'description' => 'Wilderness or the King Black Dragon Lair. Bring anti-fire either way.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/King_Black_Dragon.png/100px-King_Black_Dragon.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/King_Black_Dragon',
             ],
             'Complete a Chambers of Xeric raid' => [
-                'description' => 'Solo or with a team — any completed raid counts, points aside.',
+                'description' => 'Solo or with a team. Any completed raid counts, points aside.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Chambers_of_Xeric',
             ],
             'Kill TzTok-Jad' => [
@@ -177,7 +177,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Slayer',
             ],
             'Kill 50 monsters on a single Slayer task' => [
-                'description' => "Doesn't need to finish the task — 50 kills against the assigned monster is enough.",
+                'description' => "Doesn't need to finish the task: 50 kills against the assigned monster is enough.",
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Slayer',
             ],
 
@@ -227,7 +227,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Nightmare_Zone',
             ],
             'Win a game of Last Man Standing' => [
-                'description' => 'Any map, any bracket — the win is the proof.',
+                'description' => 'Any map, any bracket. The win is the proof.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Last_Man_Standing',
             ],
             'Complete a Fishing Trawler trip' => [
@@ -235,7 +235,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Fishing_Trawler',
             ],
             'Complete a Barrows run' => [
-                'description' => "All six brothers, chest opened — reward roll doesn't matter.",
+                'description' => "All six brothers, chest opened. The reward roll doesn't matter.",
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Barrows',
             ],
             'Complete a game of Trouble Brewing' => [
@@ -263,16 +263,16 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Nature_rune',
             ],
             'Complete 20 laps of a rooftop agility course' => [
-                'description' => 'Any single rooftop course, any level — Draynor to Ardougne all count.',
+                'description' => 'Any single rooftop course, any level. Draynor to Ardougne all count.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Agility',
             ],
             'Catch 30 implings' => [
-                'description' => 'Puro-Puro or the open world — any impling jar counts.',
+                'description' => 'Puro-Puro or the open world, any impling jar counts.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Impling_jar_detail.png/100px-Impling_jar_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Hunter',
             ],
             'Build a room in a player-owned house' => [
-                'description' => 'Any room, any furniture — a house with one more room than it started with.',
+                'description' => 'Any room, any furniture: a house with one more room than it started with.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Construction',
             ],
             'Grow a full patch of herbs' => [
@@ -285,7 +285,7 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Chocolate_cake',
             ],
             'Spin 100 bow strings' => [
-                'description' => 'Flax at a spinning wheel — Lumbridge or Seers\' Village both work.',
+                'description' => 'Flax at a spinning wheel. Lumbridge or Seers\' Village both work.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Bow_string_detail.png/100px-Bow_string_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Bow_string',
             ],
@@ -301,11 +301,11 @@ class TaskSeeder extends Seeder
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Dragon_Slayer_I',
             ],
             'Complete an Achievement Diary tier' => [
-                'description' => 'Any region, any tier — Easy through Elite all count.',
+                'description' => 'Any region, any tier. Easy through Elite all count.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Achievement_Diary',
             ],
             'Complete Monkey Madness II' => [
-                'description' => 'One of the longest quests in the game — budget a real session for it.',
+                'description' => 'One of the longest quests in the game, so budget a real session for it.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Monkey_Madness_II',
             ],
             'Complete Recipe for Disaster' => [

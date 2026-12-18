@@ -26,7 +26,7 @@
                                 size="xs"
                                 color="neutral"
                                 variant="subtle"
-                                :label="`${event.title} — ${errorLabel(event.error)}`"
+                                :label="`${event.title}: ${errorLabel(event.error)}`"
                             />
                         </div>
                     </div>

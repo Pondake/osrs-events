@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex">
         <meta name="theme-color" content="#1c1919">
-        <title>{{ __('errors.maintenance_heading') }} — {{ config('app.name') }}</title>
+        <title>{{ __('errors.maintenance_heading') }} - {{ config('app.name') }}</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
         {{-- Inline on purpose: this page is pre-rendered by `artisan down` and
              served while the app and its bundles are half-deployed, so it can

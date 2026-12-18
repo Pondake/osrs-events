@@ -89,7 +89,7 @@
                     <ol class="list-decimal list-inside" :class="prose.list">
                         <li v-for="step in hostSteps" :key="step.title">
                             <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted"> — {{ step.description }}</span>
+                            <span class="text-muted">: {{ step.description }}</span>
                         </li>
                     </ol>
 
@@ -109,7 +109,7 @@
                     <ol class="list-decimal list-inside" :class="prose.list">
                         <li v-for="step in playerSteps" :key="step.title">
                             <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted"> — {{ step.description }}</span>
+                            <span class="text-muted">: {{ step.description }}</span>
                         </li>
                     </ol>
 
@@ -137,7 +137,7 @@
             <ul class="space-y-3">
                 <li v-for="size in sizes" :key="size.title" class="flex gap-3">
                     <u-icon :name="size.icon" class="size-5 text-primary shrink-0 mt-0.5" />
-                    <span><span class="font-medium text-highlighted">{{ size.title }}</span><span class="text-muted"> — {{ size.description }}</span></span>
+                    <span><span class="font-medium text-highlighted">{{ size.title }}</span><span class="text-muted">: {{ size.description }}</span></span>
                 </li>
             </ul>
         </section>

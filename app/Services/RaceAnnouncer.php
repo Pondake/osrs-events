@@ -126,7 +126,7 @@ class RaceAnnouncer
         return $podium
             ->values()
             ->map(fn (EventStanding $row, int $i) => sprintf(
-                '%d. %s — %s',
+                '%d. %s: %s',
                 $i + 1,
                 $row->username,
                 number_format((int) $row->gained),

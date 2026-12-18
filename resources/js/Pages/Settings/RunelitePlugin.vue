@@ -86,7 +86,7 @@
                         </p>
                         <ul v-else class="mt-0.5 space-y-0.5">
                             <li v-for="(claim, index) in report.claims" :key="index" class="text-xs text-muted">
-                                {{ claim.label }} — {{ claim.eventTitle }} ({{ claimStatusLabel(claim.status) }})
+                                {{ claim.label }} · {{ claim.eventTitle }} ({{ claimStatusLabel(claim.status) }})
                             </li>
                         </ul>
                     </li>

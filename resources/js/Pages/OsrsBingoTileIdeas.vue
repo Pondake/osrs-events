@@ -22,7 +22,7 @@
             <ol class="list-decimal list-inside space-y-2" :class="prose.list">
                 <li v-for="tip in tips" :key="tip.title">
                     <span class="font-medium text-highlighted">{{ tip.title }}</span>
-                    <span class="text-muted"> — {{ tip.description }}</span>
+                    <span class="text-muted">: {{ tip.description }}</span>
                 </li>
             </ol>
         </section>

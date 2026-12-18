@@ -2331,7 +2331,7 @@ function tileHint(tile) {
         tile.min_quantity > 1 ? trans('common.min_quantity_notice', { n: tile.min_quantity }) : null,
     ].filter(Boolean);
 
-    return [name, ...notices].join(' — ');
+    return [name, ...notices].join('. ');
 }
 
 function isTileCompleted(tile) {

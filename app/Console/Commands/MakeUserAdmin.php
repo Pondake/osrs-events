@@ -59,7 +59,7 @@ class MakeUserAdmin extends Command
         // findOrCreate, not firstOrCreate(['name' => ...]): the latter skips
         // guard_name, and a role row without one matches no check anywhere.
         $role = Role::findOrCreate('ADMIN', 'web');
-        $role->description ??= 'Full access — manage boards, tiles, tasks and users';
+        $role->description ??= 'Full access: manage boards, tiles, tasks and users';
         $role->save();
 
         if ($user->hasRole('ADMIN')) {

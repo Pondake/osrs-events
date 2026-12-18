@@ -24,7 +24,7 @@
              since it was built; an invite-only clan event is at least as
              good a place to say it. -->
         <u-alert
-            v-if="viewingAsAdmin"
+            v-if="viewingAsAdmin && !adminEditUrl"
             color="neutral"
             variant="subtle"
             icon="i-lucide-eye"

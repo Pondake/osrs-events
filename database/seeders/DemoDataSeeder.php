@@ -175,7 +175,7 @@ class DemoDataSeeder extends Seeder
         return [
             [
                 'title' => 'Weekend Warmup', 'size' => 'SIZE_5X5', 'mode' => 'SOLO', 'access_mode' => 'OPEN',
-                'description' => 'A quick 5x5 sprint for the weekend — anyone can hop in.',
+                'description' => 'A quick 5x5 sprint for the weekend. Anyone can hop in.',
                 'players' => 5, 'start_date' => now()->subDays(2), 'end_date' => now()->addDays(3), 'dice_roll_limit' => 3,
             ],
             [
@@ -195,14 +195,14 @@ class DemoDataSeeder extends Seeder
                 'coauthor' => true, 'invites' => [
                     ['max_uses' => 5, 'expires' => now()->addWeek()],
                     ['max_uses' => null, 'expires' => null],
-                    ['max_uses' => 3, 'expires' => null, 'uses' => 3, 'label' => 'Exhausted — first wave'],
-                    ['max_uses' => null, 'expires' => now()->subDays(3), 'uses' => 2, 'label' => 'Expired — beta signup'],
-                    ['max_uses' => 20, 'expires' => now()->addMonth(), 'uses' => 0, 'label' => 'Unused — spare link'],
+                    ['max_uses' => 3, 'expires' => null, 'uses' => 3, 'label' => 'Exhausted: first wave'],
+                    ['max_uses' => null, 'expires' => now()->subDays(3), 'uses' => 2, 'label' => 'Expired: beta signup'],
+                    ['max_uses' => 20, 'expires' => now()->addMonth(), 'uses' => 0, 'label' => 'Unused: spare link'],
                 ],
             ],
             [
                 'title' => 'Clan Wars: Spring', 'size' => 'SIZE_7X7', 'mode' => 'TEAM', 'access_mode' => 'OPEN',
-                'description' => 'The big spring team competition — open to every clan team.',
+                'description' => 'The big spring team competition, open to every clan team.',
                 'teams' => 3, 'start_date' => now()->subWeeks(2), 'end_date' => now()->addWeek(), 'dice_roll_limit' => 3,
             ],
             [
@@ -216,22 +216,22 @@ class DemoDataSeeder extends Seeder
                 // event type (SKILL_RACE, seeded separately below), and a
                 // Snakes & Ladders board wearing that title reads as one.
                 'title' => 'Autumn Sprint', 'size' => 'SIZE_7X7', 'mode' => 'SOLO', 'access_mode' => 'OPEN',
-                'description' => 'Finished last month — kept around to show a completed board state.',
+                'description' => 'Finished last month, kept around to show a completed board state.',
                 'players' => 14, 'start_date' => now()->subMonth(), 'end_date' => now()->subDay(), 'dice_roll_limit' => 1,
             ],
             [
                 'title' => 'Marathon Grind', 'size' => 'SIZE_9X9', 'mode' => 'SOLO', 'access_mode' => 'GUILD',
-                'description' => 'Long-haul 9x9 board for guild members only — no rush.',
+                'description' => 'Long-haul 9x9 board for guild members only, no rush.',
                 'players' => 9, 'start_date' => now()->subMonth(), 'end_date' => now()->addMonths(2), 'dice_roll_limit' => null,
             ],
             [
                 'title' => 'Mega Clan Championship', 'size' => 'SIZE_9X9', 'mode' => 'TEAM', 'access_mode' => 'OPEN',
-                'description' => 'Full-scale clan championship — every team, every size, all at once.',
+                'description' => 'Full-scale clan championship with every team, every size, all at once.',
                 'teams' => 4, 'start_date' => now()->subDays(10), 'end_date' => now()->addDays(20), 'dice_roll_limit' => 5,
             ],
             [
                 'title' => 'Endless Skilling', 'size' => 'SIZE_9X9', 'mode' => 'SOLO', 'access_mode' => 'OPEN',
-                'description' => 'No start date, no end date, no roll limit — a permanent sandbox board.',
+                'description' => 'No start date, no end date, no roll limit. A permanent sandbox board.',
                 'players' => 20, 'start_date' => null, 'end_date' => null, 'dice_roll_limit' => null,
             ],
         ];
@@ -299,7 +299,7 @@ class DemoDataSeeder extends Seeder
         $entrants = ['B0aty', 'Lynx Titan', 'Zezima', 'Not A Player'];
 
         $event = Event::firstOrCreate(
-            ['title' => 'Skill of the Month — Mining'],
+            ['title' => 'Skill of the Month: Mining'],
             [
                 'id' => (string) str()->uuid(),
                 'type' => 'SKILL_RACE',
@@ -374,12 +374,12 @@ class DemoDataSeeder extends Seeder
         return [
             [
                 'title' => 'Community Bingo Board', 'size' => 5, 'winCondition' => 'LINE', 'mode' => 'SOLO', 'access_mode' => 'OPEN',
-                'description' => 'A quick 5x5 card open to the whole clan — first line wins.',
+                'description' => 'A quick 5x5 card open to the whole clan. First line wins.',
                 'players' => 6, 'start_date' => now()->subDays(3), 'end_date' => now()->addDays(4), 'requires_approval' => true,
             ],
             [
                 'title' => 'Clan Championship Bingo', 'size' => 7, 'winCondition' => 'FULL_HOUSE', 'mode' => 'TEAM', 'access_mode' => 'OPEN',
-                'description' => 'Full-house team bingo — every square counts before anyone wins.',
+                'description' => 'Full-house team bingo. Every square counts before anyone wins.',
                 'teams' => 3, 'start_date' => now()->subWeek(), 'end_date' => now()->addWeek(), 'requires_approval' => true,
             ],
             [

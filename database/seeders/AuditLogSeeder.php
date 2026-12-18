@@ -63,7 +63,7 @@ class AuditLogSeeder extends Seeder
                 'actor' => $admin,
                 'actor_label' => $adminLabel,
                 'metadata' => [
-                    'announcement' => ['from' => null, 'to' => 'Summer bingo starts Friday — [sign up in #events](https://discord.gg/osrs) or read the **rules** first.'],
+                    'announcement' => ['from' => null, 'to' => 'Summer bingo starts Friday, [sign up in #events](https://discord.gg/osrs) or read the **rules** first.'],
                     'announcement_type' => ['from' => 'info', 'to' => 'warning'],
                 ],
                 'minutes_ago' => 26,

@@ -41,7 +41,7 @@
             <ul class="space-y-3">
                 <li v-for="feature in features" :key="feature.title" class="flex gap-3">
                     <u-icon :name="feature.icon" class="size-5 text-primary shrink-0 mt-0.5" />
-                    <span><span class="font-medium text-highlighted">{{ feature.title }}</span><span class="text-muted"> — {{ feature.description }}</span></span>
+                    <span><span class="font-medium text-highlighted">{{ feature.title }}</span><span class="text-muted">: {{ feature.description }}</span></span>
                 </li>
             </ul>
         </section>
@@ -53,7 +53,7 @@
             <ul class="space-y-3">
                 <li v-for="mode in accessModes" :key="mode.title" class="flex gap-3">
                     <u-icon :name="mode.icon" class="size-5 text-primary shrink-0 mt-0.5" />
-                    <span><span class="font-medium text-highlighted">{{ mode.title }}</span><span class="text-muted"> — {{ mode.description }}</span></span>
+                    <span><span class="font-medium text-highlighted">{{ mode.title }}</span><span class="text-muted">: {{ mode.description }}</span></span>
                 </li>
             </ul>
         </section>
