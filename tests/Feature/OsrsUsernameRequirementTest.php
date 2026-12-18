@@ -319,12 +319,37 @@ class OsrsUsernameRequirementTest extends TestCase
 
         $this->actingAs($user)
             ->from("/events/{$event->id}")
-            ->post("/events/{$event->id}/join")
+            ->post("/events/{$event->id}/roll")
             ->assertRedirect('/welcome/osrs-username');
 
         $this->actingAs($user)
             ->post('/welcome/osrs-username', ['osrs_username' => 'Main Sample'])
             ->assertRedirect("/events/{$event->id}");
+    }
+
+    /** The click on Join is not lost: the event page comes back with `?join=1`, which joins. */
+    #[Test]
+    public function a_blocked_join_resumes_as_a_join(): void
+    {
+        $this->fakeFound();
+
+        $user = User::factory()->create(['osrs_username' => null, 'onboarding_completed_at' => now()]);
+        $event = Event::create([
+            'title' => 'Clan Bingo',
+            'type' => 'BINGO',
+            'mode' => 'SOLO',
+            'access_mode' => 'OPEN',
+            'is_listed' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->from("/events/{$event->id}")
+            ->post("/events/{$event->id}/join")
+            ->assertRedirect('/welcome/osrs-username');
+
+        $this->actingAs($user)
+            ->post('/welcome/osrs-username', ['osrs_username' => 'Main Sample'])
+            ->assertRedirect("/events/{$event->id}?join=1");
     }
 
     /** The invite code was typed once; the join resumes with it rather than asking for it again. */

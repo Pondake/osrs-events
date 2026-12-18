@@ -101,17 +101,25 @@ class RequireOsrsUsername
         return redirect()->route('osrs.create');
     }
 
-    /** A join with an invite code picks up where it left off, instead of asking for the code again. */
+    /**
+     * A blocked join picks up where it left off: with the invite code that was
+     * typed, or with `?join=1`, which JoinEventButton turns back into the click.
+     */
     private function resumeUrl(Request $request): string
     {
         if ($request->isMethodSafe()) {
             return $request->fullUrl();
         }
 
-        $code = $request->input('token_or_code');
+        if ($request->route()?->getName() === 'events.join') {
+            $event = $request->route('event');
+            $code = $request->input('token_or_code');
 
-        if ($request->route()?->getName() === 'events.join' && is_string($code) && $code !== '') {
-            return route('events.join-link', ['event' => $request->route('event'), 'token' => $code]);
+            if (is_string($code) && $code !== '') {
+                return route('events.join-link', ['event' => $event, 'token' => $code]);
+            }
+
+            return route('events.show', ['event' => $event, 'join' => 1]);
         }
 
         return url()->previous();
