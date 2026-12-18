@@ -29,7 +29,7 @@
                     class="w-full"
                     @update:model-value="(v) => emit('update:modelValue', v)"
                 />
-                <u-button icon="i-lucide-plus" :disabled="!modelValue" :loading="adding" @click="emit('add')" />
+                <u-button icon="i-lucide-plus" :aria-label="$t('admin.add_team')" :disabled="!modelValue" :loading="adding" @click="emit('add')" />
             </div>
 
             <!-- Headed and counted. The list was an unlabelled box under a

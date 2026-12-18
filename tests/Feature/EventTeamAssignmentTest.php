@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\BoardAuthor;
 use App\Models\BoardTeam;
 use App\Models\Event;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\Tile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,7 +40,10 @@ class EventTeamAssignmentTest extends TestCase
         BoardAuthor::create(['event_id' => $event->id, 'user_id' => $owner->id, 'is_owner' => true]);
         Tile::create(['board_id' => $event->board->id, 'position' => 3, 'type' => 'NORMAL', 'title_override' => 'Kill Zulrah']);
 
-        return [$owner, $event->fresh(), Team::create(['name' => 'Toys'])];
+        $team = Team::create(['name' => 'Toys']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $owner->id, 'role' => TeamMember::OWNER]);
+
+        return [$owner, $event->fresh(), $team];
     }
 
     #[Test]
@@ -97,5 +102,44 @@ class EventTeamAssignmentTest extends TestCase
             ->assertOk();
 
         $this->assertNotSoftDeleted('events', ['id' => $event->id]);
+    }
+
+    #[Test]
+    public function a_team_the_host_cannot_see_cannot_be_added(): void
+    {
+        [$owner, $event] = $this->teamEvent();
+        $stranger = Team::create(['name' => 'Someone else']);
+
+        $this->actingAs($owner)
+            ->postJson("/events/{$event->id}/teams", ['team_id' => $stranger->id])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('board_teams', ['event_id' => $event->id, 'team_id' => $stranger->id]);
+    }
+
+    #[Test]
+    public function a_plain_form_removal_is_answered_with_see_other(): void
+    {
+        [$owner, $event, $team] = $this->teamEvent();
+        BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+
+        $this->actingAs($owner)
+            ->from("/events/{$event->id}")
+            ->delete("/events/{$event->id}/teams/{$team->id}")
+            ->assertStatus(303);
+    }
+
+    #[Test]
+    public function a_new_event_cannot_be_created_with_a_team_the_host_cannot_see(): void
+    {
+        $creator = User::factory()->create(['osrs_username' => 'Creator']);
+        $creator->givePermissionTo(Permission::findOrCreate('canCreateBoards', 'web'));
+        $stranger = Team::create(['name' => 'Someone else']);
+
+        $this->actingAs($creator)
+            ->post('/events', ['title' => 'Team night', 'type' => 'SNAKES_LADDERS', 'mode' => 'TEAM', 'size' => 'SIZE_9X9', 'start_date' => '2026-09-01', 'end_date' => '2026-09-15', 'team_ids' => [$stranger->id]])
+            ->assertSessionHasErrors('team_ids');
+
+        $this->assertDatabaseMissing('events', ['title' => 'Team night']);
     }
 }

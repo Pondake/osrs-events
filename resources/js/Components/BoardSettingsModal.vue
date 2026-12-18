@@ -1215,7 +1215,7 @@ async function loadTeams() {
 // Covers switching to TEAM mid-form, in both modes — the watch on `board`
 // above only fires when the modal is opened on one that already was.
 watch(() => form.mode, (mode) => {
-    if (mode === 'TEAM' && !assignedTeams.value.length && !availableTeams.value.length) loadTeams();
+    if (mode === 'TEAM' && !loadingTeams.value && !assignedTeams.value.length && !availableTeams.value.length) loadTeams();
 });
 
 async function addTeam() {

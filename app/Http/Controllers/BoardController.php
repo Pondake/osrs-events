@@ -1014,6 +1014,11 @@ class BoardController extends Controller
             'draft_id' => ['nullable', 'uuid'],
         ]);
 
+        $teamIds = collect($data['team_ids'] ?? [])->unique();
+        if (($data['mode'] ?? 'SOLO') === 'TEAM' && Team::visibleTo($request->user())->whereKey($teamIds)->count() !== $teamIds->count()) {
+            throw ValidationException::withMessages(['team_ids' => trans('admin.team_not_available')]);
+        }
+
         // One submission, two rows: the competition and its Snakes &
         // Ladders payload. EVENT_FIELDS / BOARD_FIELDS decide which half each
         // key belongs to, so the form stays one form.
@@ -1600,6 +1605,8 @@ class BoardController extends Controller
         $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
         $data = $request->validate(['team_id' => ['required', 'uuid', 'exists:teams,id']]);
+
+        abort_unless($asAdmin || Team::visibleTo($request->user())->whereKey($data['team_id'])->exists(), 403);
 
         BoardTeam::firstOrCreate(
             ['event_id' => $event->id, 'team_id' => $data['team_id']],
