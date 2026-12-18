@@ -61,3 +61,22 @@ test('an open card follows what another player does, without a reload', async ({
     expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
     await expect(page.getByText('Reconnecting…')).toHaveCount(0);
 });
+
+test('a square dialog left open says who has it once another tab claims it', async ({ as }) => {
+    const watching = await as('member');
+    const claiming = await as('member');
+
+    await open(watching);
+    await expect(watching.locator('[title="Updating live"]').first()).toBeVisible();
+    await watching.getByRole('button', { name: 'Square 1', exact: true }).click();
+    const dialog = watching.getByRole('dialog');
+    await expect(dialog.getByText('Nobody has claimed this yet.')).toBeVisible();
+
+    await open(claiming);
+    await claiming.getByRole('button', { name: 'Square 1', exact: true }).click();
+    await claiming.getByRole('dialog').getByRole('button', { name: 'Mark as done' }).click();
+    await expect(claiming.getByText('Square marked').first()).toBeVisible();
+
+    await expect(dialog.getByRole('button', { name: 'Withdraw claim' })).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByText('Nobody has claimed this yet.')).toHaveCount(0);
+});

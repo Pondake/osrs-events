@@ -951,7 +951,13 @@ function applyClaimsVersion(version) {
 
     // `pending` is the host's review queue; it comes back empty for anyone
     // else, so asking for it costs a player nothing.
-    router.reload({ only: ['pending', 'claims', 'progress', 'completed', 'completedLines', 'hasWon', 'myFinish'] });
+    const only = ['pending', 'claims', 'progress', 'completed', 'completedLines', 'hasWon', 'myFinish'];
+    // An open dialog's "who has it" would otherwise keep saying nobody.
+    if (claimModalOpen.value && claimingSquare.value) {
+        router.reload({ only: [...only, 'squareDetail'], data: { square: claimingSquare.value.position }, preserveUrl: true });
+    } else {
+        router.reload({ only });
+    }
 }
 
 const { streaming, stale } = useEventStream({

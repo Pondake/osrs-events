@@ -1142,7 +1142,13 @@ function applyClaimsVersion(version) {
     // been approved watched the banner update to say two teams had finished
     // while their own sidebar still offered them a dice roll, because
     // `hasFinished` reads this prop and nothing was refreshing it.
-    router.reload({ only: ['playerBoard', 'pending', 'myFinish', 'finishes'] });
+    const only = ['playerBoard', 'pending', 'myFinish', 'finishes'];
+    // An open dialog's "who has it" would otherwise keep saying nobody.
+    if (showDetailModal.value && detailTile.value) {
+        router.reload({ only: [...only, 'tileDetail'], data: { tile: detailTile.value.position }, preserveUrl: true });
+    } else {
+        router.reload({ only });
+    }
 }
 
 // Destructured now, because the status dot in the heading reports the
