@@ -78,7 +78,7 @@ class BoardAccessService
      */
     public function canJoin(User $user, Event $event): array
     {
-        if ($this->isAuthor($user, $event)) {
+        if ($this->isAuthor($user, $event) || $this->isOnEventTeam($user, $event)) {
             return ['allowed' => true];
         }
 
@@ -190,7 +190,19 @@ class BoardAccessService
             return true;
         }
 
-        return BoardAccess::where(['event_id' => $event->id, 'user_id' => $user->id])->exists();
+        return BoardAccess::where(['event_id' => $event->id, 'user_id' => $user->id])->exists()
+            || $this->isOnEventTeam($user, $event);
+    }
+
+    /**
+     * A team is entered by its owner or a host, so its members never redeem
+     * an invite themselves and have no BoardAccess row of their own.
+     */
+    private function isOnEventTeam(User $user, Event $event): bool
+    {
+        return $event->mode === 'TEAM' && $event->eventTeams()
+            ->whereHas('team.members', fn ($q) => $q->where('user_id', $user->id))
+            ->exists();
     }
 
     /**
