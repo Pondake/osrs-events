@@ -167,7 +167,8 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { trans } from 'laravel-vue-i18n';
-import { BOARD_STATUS_STYLE, eventStatus, formatDate } from '@/Support/board';
+import { BOARD_STATUS_STYLE, eventStatus } from '@/Support/board';
+import { formatEventMoment } from '@/Support/eventTime';
 
 /**
  * Where the event stands, and the three ways to change it.
@@ -248,10 +249,10 @@ const statusDot = computed(() => ({
 const statusDetail = computed(() => {
     if (closed.value) return trans('events.status_detail_closed', { when: closedSince.value });
     if (paused.value) return trans('events.status_detail_paused', { when: pausedSince.value });
-    if (status.value === 'ended') return trans('events.status_detail_ended', { when: formatDate(props.event?.end_date) });
-    if (status.value === 'upcoming') return trans('events.status_detail_upcoming', { when: formatDate(props.event?.start_date) });
+    if (status.value === 'ended') return trans('events.status_detail_ended', { when: formatEventMoment(props.event?.end_date) });
+    if (status.value === 'upcoming') return trans('events.status_detail_upcoming', { when: formatEventMoment(props.event?.start_date) });
 
-    return trans('events.status_detail_live', { when: formatDate(props.event?.end_date) });
+    return trans('events.status_detail_live', { when: formatEventMoment(props.event?.end_date) });
 });
 
 /**

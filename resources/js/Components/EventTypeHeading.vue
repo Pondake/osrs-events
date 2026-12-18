@@ -70,14 +70,9 @@
         <!-- Secondary facts: the dates, and whatever the page adds through
              the slot (win condition, board size, what a race ranks on). -->
         <div class="flex items-center gap-x-4 gap-y-1 flex-wrap mt-2 text-sm text-muted">
-            <!-- Native title, not u-tooltip: this heading is shared by
-                 BoardShow/Bingo/SkillRace, all rendered server-side, and a
-                 real u-tooltip reaches @nuxt/ui's `#imports` specifier — the
-                 SSR hazard CLAUDE.md warns about (see SkillRace.vue's own
-                 error badge for the same reasoning). -->
-            <span class="inline-flex items-center gap-1.5" :title="$t('events.meta_dates_hint')">
+            <span class="inline-flex items-center gap-1.5">
                 <u-icon name="i-lucide-calendar" class="size-4 shrink-0" />
-                {{ dateRange }}
+                <event-date-span :start="event.start_date" :end="event.end_date" />
             </span>
             <slot name="meta" />
         </div>
@@ -87,7 +82,8 @@
 <script setup>
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
-import { eventStatus, formatDate } from '@/Support/board';
+import { eventStatus } from '@/Support/board';
+import EventDateSpan from '@/Components/EventDateSpan.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 
 const props = defineProps({
@@ -127,10 +123,4 @@ const TEXT = { upcoming: 'text-info', live: 'text-success', paused: 'text-warnin
  * the same from here, because they mean the same thing to a reader.
  */
 const dotClass = computed(() => (status.value === 'live' && ! pulsing.value ? 'bg-warning' : DOT[status.value]));
-
-const dateRange = computed(() => {
-    if (!props.event.start_date && !props.event.end_date) return trans('boards.no_dates');
-
-    return `${formatDate(props.event.start_date)} – ${formatDate(props.event.end_date)}`;
-});
 </script>

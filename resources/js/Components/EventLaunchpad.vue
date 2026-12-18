@@ -164,7 +164,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { formatDate } from '@/Support/board';
+import { formatEventMoment, toMoment } from '@/Support/eventTime';
 import { useInvites } from '@/Composables/useInvites';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 
@@ -287,10 +287,24 @@ const shareUrl = computed(() => {
 
 const inviteCode = computed(() => (isInvite.value ? openInvite.value?.short_code ?? null : null));
 
+// Discord renders <t:unix:f> in each reader's own timezone; other apps get plain text.
+function discordStamp(value) {
+    const moment = toMoment(value);
+
+    return moment ? `<t:${moment.getTime() / 1000}:f>` : '—';
+}
+
 const discordPost = computed(() => trans('launchpad.discord_post', {
     title: props.event.title,
-    start: formatDate(props.event.start_date, 'long'),
-    end: formatDate(props.event.end_date, 'long'),
+    start: discordStamp(props.event.start_date),
+    end: discordStamp(props.event.end_date),
+    url: shareUrl.value,
+}));
+
+const sharePost = computed(() => trans('launchpad.discord_post', {
+    title: props.event.title,
+    start: formatEventMoment(props.event.start_date),
+    end: formatEventMoment(props.event.end_date),
     url: shareUrl.value,
 }));
 
@@ -310,7 +324,7 @@ async function copy(text, id) {
 
 async function share() {
     try {
-        await navigator.share({ title: props.event.title, text: discordPost.value, url: shareUrl.value });
+        await navigator.share({ title: props.event.title, text: sharePost.value, url: shareUrl.value });
         mark('share', 'done');
     } catch (error) {
         // Closing the share sheet rejects with AbortError; that is not a failure.

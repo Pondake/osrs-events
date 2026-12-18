@@ -111,7 +111,7 @@ class AccountDeletionService
     {
         return Event::query()
             ->whereHas('authors', fn ($q) => $q->where(['user_id' => $user->id, 'is_owner' => true]))
-            ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', Carbon::now()->startOfDay()))
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>', Carbon::now()))
             ->with('participants')
             ->get();
     }
@@ -124,7 +124,7 @@ class AccountDeletionService
                 ->whereHas('authors', fn ($a) => $a->where('user_id', $user->id))
                 ->orWhereHas('participants', fn ($p) => $p->where('user_id', $user->id)))
             ->whereNotNull('end_date')
-            ->where('end_date', '<', Carbon::now()->startOfDay())
+            ->where('end_date', '<=', Carbon::now())
             ->get();
     }
 

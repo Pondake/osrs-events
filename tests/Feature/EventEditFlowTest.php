@@ -85,7 +85,7 @@ class EventEditFlowTest extends TestCase
         $this->assertSame('OPEN', $event->access_mode);
         $this->assertTrue($event->is_listed);
         $this->assertSame('2026-09-01', $event->start_date->toDateString());
-        $this->assertSame('2026-09-30', $event->end_date->toDateString());
+        $this->assertSame('2026-10-01 00:00:00', $event->end_date->toDateTimeString());
         $this->assertSame('SIZE_7X7', $board->size);
         $this->assertSame(3, $board->dice_roll_limit);
     }
@@ -145,7 +145,7 @@ class EventEditFlowTest extends TestCase
         $this->assertSame('INVITE', $event->access_mode);
         $this->assertFalse($event->is_listed);
         $this->assertSame('2026-10-05', $event->start_date->toDateString());
-        $this->assertSame('2026-10-20', $event->end_date->toDateString());
+        $this->assertSame('2026-10-21 00:00:00', $event->end_date->toDateTimeString());
         $this->assertSame('SIZE_9X9', $board->size);
         $this->assertSame(5, $board->dice_roll_limit);
     }
@@ -310,6 +310,31 @@ class EventEditFlowTest extends TestCase
         $this->assertSame('Clan Skirmish', $event->fresh()->title);
     }
 
+    #[Test]
+    public function a_start_and_end_time_are_kept_to_the_minute_and_stored_in_utc(): void
+    {
+        $event = $this->createEvent($this->author(), [
+            'start_date' => '2026-09-01T20:00:00+02:00',
+            'end_date' => '2026-09-03T21:30:00.000Z',
+        ]);
+
+        $this->assertSame('2026-09-01 18:00:00', $event->start_date->utc()->toDateTimeString());
+        $this->assertSame('2026-09-03 21:30:00', $event->end_date->utc()->toDateTimeString());
+    }
+
+    #[Test]
+    public function an_end_before_the_start_is_refused(): void
+    {
+        Http::fake();
+
+        $this->actingAs($this->author())
+            ->post('/events', $this->payload([
+                'start_date' => '2026-09-03T20:00:00Z',
+                'end_date' => '2026-09-03T19:00:00Z',
+            ]))
+            ->assertSessionHasErrors('end_date');
+    }
+
     /** A metric race has no board, so its own fields have to round trip too. */
     #[Test]
     public function a_skill_race_keeps_its_metric_and_dates_through_an_edit(): void
@@ -333,6 +358,6 @@ class EventEditFlowTest extends TestCase
 
         $this->assertSame('woodcutting', $event->metric);
         $this->assertSame('2026-11-01', $event->start_date->toDateString());
-        $this->assertSame('2026-11-30', $event->end_date->toDateString());
+        $this->assertSame('2026-12-01 00:00:00', $event->end_date->toDateTimeString());
     }
 }

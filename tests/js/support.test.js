@@ -30,19 +30,14 @@ describe('boardEventStatus', () => {
         expect(boardEventStatus('2026-07-01', '2026-08-01', now)).toBe('ended');
     });
 
-    /**
-     * Compared as UTC days, not instants — SSR renders in the server's
-     * timezone and the browser re-renders in the visitor's, and an event
-     * that reads "live" on the server and "ended" in the browser is a
-     * hydration mismatch nobody can reproduce on their own machine.
-     */
-    it('counts the whole of the last day as live', () => {
-        expect(boardEventStatus('2026-08-01', '2026-08-22', new Date('2026-08-22T23:59:00Z'))).toBe('live');
-        expect(boardEventStatus('2026-08-01', '2026-08-22', new Date('2026-08-23T00:01:00Z'))).toBe('ended');
-    });
+    it('opens and closes at the exact moments a host set', () => {
+        const start = '2026-08-22T18:00:00Z';
+        const end = '2026-08-24T20:30:00Z';
 
-    it('counts the first day as live rather than upcoming', () => {
-        expect(boardEventStatus('2026-08-22', '2026-09-01', new Date('2026-08-22T00:01:00Z'))).toBe('live');
+        expect(boardEventStatus(start, end, new Date('2026-08-22T17:59:00Z'))).toBe('upcoming');
+        expect(boardEventStatus(start, end, new Date('2026-08-22T18:00:00Z'))).toBe('live');
+        expect(boardEventStatus(start, end, new Date('2026-08-24T20:29:00Z'))).toBe('live');
+        expect(boardEventStatus(start, end, new Date('2026-08-24T20:30:00Z'))).toBe('ended');
     });
 
     /** An event with no window at all is running, not broken. */

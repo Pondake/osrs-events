@@ -310,7 +310,7 @@ class StagingFeedbackTest extends TestCase
             parse_str(parse_url($request->url(), PHP_URL_QUERY) ?? '', $query);
 
             return str_starts_with($query['startDate'] ?? '', '2026-07-01')
-                && str_starts_with($query['endDate'] ?? '', '2026-07-31');
+                && str_starts_with($query['endDate'] ?? '', '2026-08-01');
         });
     }
 

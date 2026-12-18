@@ -110,7 +110,7 @@
                                 </span>
                                 <span class="inline-flex items-center gap-1">
                                     <u-icon name="i-lucide-calendar" class="size-3.5" />
-                                    {{ dateRange(entry.board) }}
+                                    <event-date-span :start="entry.board.start_date" :end="entry.board.end_date" />
                                 </span>
                                 <!-- The one fact every kind has, unlike the
                                      kind-specific one before it — a race
@@ -244,7 +244,8 @@ import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import RacePreview from '@/Components/RacePreview.vue';
-import { BOARD_SIZE_LABEL, BOARD_TILE_COUNT, eventStatus, formatDate } from '@/Support/board';
+import { BOARD_SIZE_LABEL, BOARD_TILE_COUNT, eventStatus } from '@/Support/board';
+import EventDateSpan from '@/Components/EventDateSpan.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { metricKindFor, rankedByLabel } from '@/Support/metrics';
 
@@ -302,12 +303,6 @@ function statusDot(board) {
 
 function statusText(board) {
     return STATUS_TEXT[statusOf(board)] ?? 'text-muted';
-}
-
-function dateRange(board) {
-    if (!board.start_date && !board.end_date) return trans('boards.no_dates');
-
-    return `${formatDate(board.start_date)} – ${formatDate(board.end_date)}`;
 }
 
 const filterTabs = computed(() => [
