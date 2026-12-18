@@ -127,7 +127,7 @@
                                  every connector landed up to ten pixels off its
                                  tile — worst at the edges, where a snake looked
                                  like it started outside the board. -->
-                            <div class="relative">
+                            <div class="relative" :class="spotlight ? 'board-spotlight' : ''">
                             <!-- Percentage coordinates, not pixels: the grid is
                                  fluid-width, so the overlay scales with it without a
                                  ResizeObserver. Geometry lives in
@@ -296,6 +296,7 @@
                                             :icon="namesArePublic ? undefined : 'i-lucide-user'"
                                             size="xs"
                                             class="ring-2 ring-primary bg-elevated shadow-md"
+                                            :class="spotlight && p.id === spotlight.id ? 'board-spotlit-piece' : ''"
                                         />
                                         <!-- An avatar is half a tile on a phone,
                                              so three of them push the icon out.
@@ -760,7 +761,9 @@
                                     v-for="(p, i) in livePlayers.slice(0, 5)"
                                     :key="p.id"
                                     class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm"
-                                    :class="isMyPlayerRow(p) ? 'bg-primary/10 ring-1 ring-primary/30' : ''"
+                                    :class="isMyPlayerRow(p) ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-elevated'"
+                                    @mouseenter="spotlightId = pieceId(p)"
+                                    @mouseleave="spotlightId = null"
                                 >
                                     <span class="w-4 text-center text-xs font-bold shrink-0" :class="i < 3 ? 'text-primary' : 'text-muted'">{{ i + 1 }}</span>
                                     <img
@@ -1834,9 +1837,6 @@ const clickedTileTitle = computed(() => clickedTile.value?.title_override ?? cli
 const authUser = computed(() => inertiaPage.props.auth?.user ?? null);
 const isMyPlayerRow = (p) => (liveBoard.value.mode === 'TEAM' ? p.team_id === props.playerBoard?.team_id : p.user_id === authUser.value?.id);
 const otherPlayers = computed(() => livePlayers.value.filter((p) => !isMyPlayerRow(p)));
-// Reads the live list, so a roll by anyone moves their avatar on every
-// open board rather than only after a refresh.
-const visiblePlayers = computed(() => livePlayers.value.filter((p) => isMyPlayerRow(p) || showingOthers.value));
 
 /**
  * The pieces in motion. A roll is two motions: the walk the dice bought and,
@@ -2121,15 +2121,14 @@ function playersOnTile(position) {
         return [];
     }
 
-    return visiblePlayers.value
+    return livePlayers.value
+        .filter((p) => isMyPlayerRow(p) || showingOthers.value || pieceId(p) === spotlight.value?.id)
         .filter((p) => p.current_position === position)
-        // While a piece is walking it is drawn by the walker instead, so it
-        // is not also sitting on the tile it is leaving.
         // A piece that is walking is drawn by the walker instead, so it is
         // not also sitting on the tile it is leaving.
         .filter((p) => !walkers.value.has(p.id))
         .map((p) => ({
-            id: p.team?.id ?? p.user_id,
+            id: pieceId(p),
             // Falls through to the deleted-player label rather than a hardcoded
             // 'Player': a board keeps the space somebody occupied after
             // they close their account, and an unlabelled row reads as a bug.
@@ -2137,6 +2136,23 @@ function playersOnTile(position) {
             avatarUrl: p.team?.icon_url ?? p.team?.guild_icon_url ?? p.user?.avatar_url ?? null,
         }));
 }
+
+function pieceId(p) {
+    return p.team?.id ?? p.user_id;
+}
+
+/**
+ * The leaderboard row being pointed at: its piece and tile stand out and the
+ * rest of the board steps back. Shown even with other players hidden, since
+ * "where is this team?" is the question being asked.
+ */
+const spotlightId = ref(null);
+
+const spotlight = computed(() => {
+    const p = livePlayers.value.find((row) => pieceId(row) === spotlightId.value);
+
+    return p ? { id: spotlightId.value, position: p.current_position } : null;
+});
 
 // Unlike playersOnTile(), ignores the show-other-players toggle and walking pieces.
 function standingOn(position) {
@@ -2336,6 +2352,8 @@ function tileClasses(tile) {
     if (isTileCompleted(tile)) classes.push('board-tile--completed');
 
     if (isLinkedTile(tile)) classes.push('board-tile--linked');
+
+    if (spotlight.value?.position === tile.position) classes.push('board-tile--spotlit');
 
     return classes;
 }
