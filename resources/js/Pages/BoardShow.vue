@@ -2148,10 +2148,18 @@ function pieceId(p) {
  */
 const spotlightId = ref(null);
 
+// A selected tile holds the same effect until another is picked or its card
+// is closed; pointing at a row takes over while the pointer is there.
 const spotlight = computed(() => {
     const p = livePlayers.value.find((row) => pieceId(row) === spotlightId.value);
 
-    return p ? { id: spotlightId.value, position: p.current_position } : null;
+    if (p) return { id: spotlightId.value, position: p.current_position };
+
+    if (clickedTile.value && !editMode.value && clickedTile.value.position !== props.playerBoard?.current_position) {
+        return { id: null, position: clickedTile.value.position };
+    }
+
+    return null;
 });
 
 // Unlike playersOnTile(), ignores the show-other-players toggle and walking pieces.
