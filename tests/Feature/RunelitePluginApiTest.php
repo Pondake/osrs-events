@@ -235,6 +235,47 @@ class RunelitePluginApiTest extends TestCase
         $this->assertSame(0, BingoCompletion::count());
     }
 
+    #[Test]
+    #[DataProvider('dropStates')]
+    public function an_item_that_drops_uncharged_claims_its_square(string $title, string $drop): void
+    {
+        $this->card([0 => $this->task($title)]);
+
+        $this->assertContains(RuneliteName::normalize($drop), $this->api()->getJson('/api/plugin/v1/events')->json('watch'));
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion($drop))
+            ->assertCreated()
+            ->assertJsonPath('claims.0.kind', 'bingo_square');
+    }
+
+    public static function dropStates(): array
+    {
+        return [
+            'uncharged' => ['Bracelet of ethereum', 'Bracelet of ethereum (uncharged)'],
+            'u' => ["Craw's bow", "Craw's bow (u)"],
+            'full' => ['Trident of the seas', 'Trident of the seas (full)'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('otherItems')]
+    public function a_suffix_that_names_another_item_claims_nothing(string $title, string $drop): void
+    {
+        $this->card([0 => $this->task($title)]);
+
+        $this->assertNotContains(RuneliteName::normalize($drop), $this->api()->getJson('/api/plugin/v1/events')->json('watch'));
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion($drop))->assertJsonPath('claims', []);
+    }
+
+    public static function otherItems(): array
+    {
+        return [
+            'unstrung bow' => ['Yew longbow', 'Yew longbow (u)'],
+            'unstrung amulet' => ['Ruby amulet', 'Ruby amulet (u)'],
+            'poisoned' => ['Dragon dagger', 'Dragon dagger(p++)'],
+            'imbued' => ['Berserker ring', 'Berserker ring (i)'],
+        ];
+    }
+
     // ------------------------------------------------------ min_quantity
 
     #[Test]

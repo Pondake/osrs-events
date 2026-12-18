@@ -55,7 +55,7 @@ class RunelitePluginController extends Controller
             // race's boss is in here without being a target: it claims
             // nothing, it moves a leaderboard, and the plugin needs no change
             // to report a kill of a name it is watching.
-            'watch' => $events->flatMap(fn (array $row) => $row['targets']->pluck('match'))
+            'watch' => $events->flatMap(fn (array $row) => $row['targets']->pluck('matches')->flatten())
                 ->merge($races->watchNames($request->user()))
                 ->unique()->sort()->values()->all(),
         ]);

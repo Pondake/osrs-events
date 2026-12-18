@@ -352,7 +352,7 @@ class RunelitePluginService
             // there is not.
             $before = $this->finishes->finishFor($event, $user)?->id;
 
-            foreach ($targets->where('match', $match) as $target) {
+            foreach ($targets->filter(fn (array $target) => in_array($match, $target['matches'], true)) as $target) {
                 // One report of at least N, not N reports adding up: a clan
                 // that agreed only the 25-stack Soaked page counts did not
                 // agree that twenty-five single pages count. A report under
@@ -511,6 +511,7 @@ class RunelitePluginService
             'label' => $label,
             'name' => $model->task->title,
             'match' => RuneliteName::normalize($model->task->title),
+            'matches' => RuneliteName::dropNames($model->task->title),
             // The bar this target sets. 1 means any amount counts, which is
             // every target configured before the column existed.
             'min_quantity' => $model->min_quantity,
