@@ -73,17 +73,17 @@ The split only holds if new findings land in the right one, so:
 | a real idea, thought through, not scheduled | `docs/ideas.md` |
 | a render/SSR trap that bit us once | `docs/ssr-gotchas.md` |
 | a Discord server detail | `docs/discord.md` — always gitignored |
-| finished — `[x]` plus what was built | stays put in the backlog |
+| finished | leaves the backlog; one dated line in the done list |
 
 Three rules that are easy to get wrong:
 
-- **Finished items stay.** Mark `[x]` with a note on what was built and leave
-  it in place. A `[x]` is "I built it", which is not the same claim as "it
-  works" — only the owner deletes a line, after verifying it. Never tidy them
-  away on your own initiative.
-- **The backlog archive (2026-08) is closed.** It lives with the backlog,
-  outside this repo. Read it for history and for the reasoning behind a
-  decision; don't add to it, don't delete from it. Code comments across `app/`,
+- **Done is gone.** A finished item leaves the backlog and gets one line
+  (date + what was built) in the done list next to it. The backlog only holds
+  open work, so it stays short. Being in the done list means "I built it", not
+  "it works"; the owner decides that.
+- **The backlog archives (2026-08 and 2026-12) are closed.** They live with the
+  backlog, outside this repo. Read them for history and for the reasoning
+  behind a decision; don't add to them, don't delete from them. Code comments across `app/`,
   `database/` and `resources/js` that cite `docs/backlog.md` as provenance mean
   that archive — same convention as the deleted `stale/` paths.
 - **Moving an item between backlog and ideas is normal.** Something that keeps
@@ -464,7 +464,7 @@ at https://osrs-events.test. The Windows-side folder is a symlink to it.
 
 ## Backlog
 
-The backlog is **not in this repo**; it lives in the Obsidian vault as `OSRS Events backlog.md` and `OSRS Events backlog-archief 2026-08.md` in
+The backlog is **not in this repo**; it lives in the Obsidian vault as `OSRS Events backlog.md`, with finished work in `OSRS Events afgerond.md`, in
 the project folder, found via the `repo:` field in its frontmatter, which points at this checkout. Read it there
 before starting work and keep it up to date there.
 
