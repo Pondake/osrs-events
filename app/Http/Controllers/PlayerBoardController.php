@@ -258,6 +258,16 @@ class PlayerBoardController extends Controller
             ->where('tile_id', $tile->id)
             ->first();
 
+        // The endpoint toggles, so a page that is behind (a teammate or the
+        // plugin just claimed it) says which way it meant to go.
+        if ($existing && $request->boolean('claim')) {
+            return back()->with('board-save-error', trans('board.already_claimed'));
+        }
+
+        if (! $existing && $request->boolean('withdraw')) {
+            return back()->with('board-save', trans('board.tile_cleared'));
+        }
+
         if ($existing) {
             // Undoing an APPROVAL is the host's call, not the claimant's —
             // same restriction bingo enforces. A REJECTION is deliberately

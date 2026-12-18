@@ -341,7 +341,7 @@ const withdrawNotice = computed(() => {
 });
 
 function submit() {
-    form.post(`/events/${props.eventId}/tiles/${props.tile.id}/toggle`, {
+    form.transform((data) => ({ ...data, claim: true })).post(`/events/${props.eventId}/tiles/${props.tile.id}/toggle`, {
         preserveScroll: true,
         onSuccess: () => (isOpen.value = false),
     });
@@ -356,7 +356,7 @@ function withdraw() {
     // the next render and this same dialog turns straight into the
     // submission form, so trying again is one continuous flow instead of
     // closing and reopening.
-    router.post(`/events/${props.eventId}/tiles/${props.tile.id}/toggle`, {}, {
+    router.post(`/events/${props.eventId}/tiles/${props.tile.id}/toggle`, { withdraw: true }, {
         preserveScroll: true,
         onSuccess: () => {
             if (!isRetry.value) isOpen.value = false;

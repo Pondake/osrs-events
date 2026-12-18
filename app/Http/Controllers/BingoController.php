@@ -99,6 +99,16 @@ class BingoController extends Controller
             ->where('user_id', $competitor['user_id'])
             ->first();
 
+        // The endpoint toggles, so a page that is behind (a teammate or the
+        // plugin just claimed it) says which way it meant to go.
+        if ($existing && $request->boolean('claim')) {
+            return back()->with('board-save-error', trans('bingo.already_claimed'));
+        }
+
+        if (! $existing && $request->boolean('withdraw')) {
+            return back()->with('board-save', trans('bingo.square_cleared'));
+        }
+
         if ($existing) {
             // Withdrawing your own pending claim is fine; undoing a host's
             // decision is not something the claimant gets to do. Naming the

@@ -2439,7 +2439,7 @@ function roll(force = null) {
 // stamps the finish (EventFinishService) and `myFinish` comes back with the
 // visit; the watch below is what celebrates.
 function toggleTile(tile) {
-    router.post(`/events/${liveBoard.value.id}/tiles/${tile.id}/toggle`, {}, {
+    router.post(`/events/${liveBoard.value.id}/tiles/${tile.id}/toggle`, currentTileCompleted.value ? { withdraw: true } : { claim: true }, {
         preserveScroll: true,
     });
 }
