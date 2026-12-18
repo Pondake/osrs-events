@@ -727,14 +727,15 @@ function seedFromBoard(board) {
         // opening, which is what the watch on `open` below does.
         if (! props.open) activeTab.value = props.initialTab;
 
-        if (board && board.access_mode === 'INVITE') fetchInvites();
+        // Only for an open dialog: this also runs on every live update of a closed one.
+        if (props.open && board && board.access_mode === 'INVITE') fetchInvites();
 
         // Both modes need the pickable list; only an existing event has an
         // assigned one to read back.
         assignedTeams.value = [];
         availableTeams.value = [];
         teamToAdd.value = null;
-        if ((board?.mode ?? 'SOLO') === 'TEAM') loadTeams();
+        if (props.open && (board?.mode ?? 'SOLO') === 'TEAM') loadTeams();
 
         // The backend always keeps the true owner(s) as an editor regardless
         // of what is submitted here, so a new board did not technically need
@@ -1215,7 +1216,7 @@ async function loadTeams() {
 // Covers switching to TEAM mid-form, in both modes — the watch on `board`
 // above only fires when the modal is opened on one that already was.
 watch(() => form.mode, (mode) => {
-    if (mode === 'TEAM' && !loadingTeams.value && !assignedTeams.value.length && !availableTeams.value.length) loadTeams();
+    if (props.open && mode === 'TEAM' && !loadingTeams.value && !assignedTeams.value.length && !availableTeams.value.length) loadTeams();
 });
 
 async function addTeam() {
