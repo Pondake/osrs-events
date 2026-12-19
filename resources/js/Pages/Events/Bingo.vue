@@ -262,9 +262,9 @@
                                 :title="squareTitle(square)"
                                 :aria-label="squareTitle(square)"
                                 @click="onSquareClick(square)"
-                                @mouseenter="hoveredPosition = square.position"
-                                @mouseleave="hoveredPosition = null"
-                                @focus="hoveredPosition = square.position"
+                                @pointerenter="onSquarePointerEnter($event, square)"
+                                @pointerleave="hoveredPosition = null"
+                                @focus="onSquareFocus($event, square)"
                                 @blur="hoveredPosition = null"
                             >
                                 <!-- Points sit in the corner rather than in the
@@ -1034,6 +1034,17 @@ function statusOf(square) {
  * four lights up most of the card, which says nothing.
  */
 const hoveredPosition = ref(null);
+
+// A tap is not a hover. On a phone the tap also focuses the square, and the
+// dialog hands focus back to it on close, so the hint stayed on the card
+// until something else was tapped. Mouse and keyboard only.
+function onSquarePointerEnter(event, square) {
+    if (event.pointerType === 'mouse') hoveredPosition.value = square.position;
+}
+
+function onSquareFocus(event, square) {
+    if (event.target.matches(':focus-visible')) hoveredPosition.value = square.position;
+}
 
 const mine = computed(() => new Set(props.completed));
 

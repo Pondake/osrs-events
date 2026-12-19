@@ -71,7 +71,9 @@ export const uiConfig = {
     // which is absolutely positioned in the header's corner.
     // On a phone the dialog takes almost the full width and gets a roomier
     // header. Header and footer must not shrink: a tall body squeezed them
-    // and cut the title off at the top.
+    // and cut the title off at the top. The close button grows to 44px there (see
+    // `button`); its icon is centred in that box, which Nuxt UI leaves
+    // left-aligned, and the default top-4 then lines it up with the title.
     modal: {
         slots: {
             overlay: 'z-[60]',
@@ -79,7 +81,7 @@ export const uiConfig = {
             header: 'shrink-0 max-sm:py-5',
             footer: 'shrink-0',
             wrapper: 'pe-10 max-sm:pe-12',
-            close: 'max-sm:top-5',
+            close: 'justify-center max-sm:end-1.5',
         },
         variants: {
             fullscreen: {

@@ -181,9 +181,9 @@
                                     :aria-label="tileHint(tile)"
                                     @click="handleTileClick(tile)"
                                     @contextmenu="tileMenuTarget = tile"
-                                    @mouseenter="highlightConnector(tile)"
-                                    @mouseleave="clearConnector"
-                                    @focus="highlightConnector(tile)"
+                                    @pointerenter="$event.pointerType === 'mouse' && highlightConnector(tile)"
+                                    @pointerleave="clearConnector"
+                                    @focus="$event.target.matches(':focus-visible') && highlightConnector(tile)"
                                     @blur="clearConnector"
                                 >
                                     <!-- Everything a tile SHOWS lives in here, so a passed
@@ -2256,7 +2256,9 @@ const snakeLadderConnections = computed(() => {
 
 /**
  * The connector being pointed at. Either end lights the whole thing: the
- * question asked of a snake is always about the other tile.
+ * question asked of a snake is always about the other tile. Mouse and
+ * keyboard only: a tap focuses the tile, and the dialog hands focus back on
+ * close, which kept both ends lit after it was gone.
  */
 const activeConnector = ref(null);
 
@@ -2389,17 +2391,19 @@ function handleTileClick(tile) {
         openTileEditor(tile);
         return;
     }
-    clickedTile.value = tile;
+    // Under `lg` the sidebar card sits below the whole board, so the dialog
+    // answers instead. Selecting the tile as well would leave its spotlight
+    // on the board after the dialog closes, with the only way out a close
+    // button far down the page. `isNarrow()` rather than `narrow`: the ref is
+    // seeded in onMounted, and the first tap can land before that.
+    if (isNarrow()) {
+        clickedTile.value = null;
+        openTileDetail(tile);
 
-    // Under `lg` the sidebar card this feeds sits below the whole board, so
-    // a tap "did nothing" as far as the screen shows. The dialog is the same
-    // card, in front of the reader — see openTileDetail().
-    //
-    // Measured here rather than read off `narrow`: that ref is seeded in
-    // onMounted, and the very first tap after a page load was landing before
-    // it had been. A click only ever happens in a browser, so there is
-    // nothing to guard against.
-    if (isNarrow()) openTileDetail(tile);
+        return;
+    }
+
+    clickedTile.value = tile;
 }
 
 /**
