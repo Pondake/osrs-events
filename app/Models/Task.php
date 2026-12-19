@@ -20,7 +20,7 @@ class Task extends Model
      */
     use SoftDeletes;
 
-    protected $fillable = ['title', 'icon_url', 'description', 'wiki_page_id', 'wiki_url', 'wiki_synced_at'];
+    protected $fillable = ['title', 'icon_url', 'description', 'wiki_page_id', 'wiki_url', 'wiki_synced_at', 'wiki_kind'];
 
     /** Only set on tasks the OSRS Wiki picker created — see WikiController. */
     protected $casts = ['wiki_page_id' => 'integer', 'wiki_synced_at' => 'datetime'];

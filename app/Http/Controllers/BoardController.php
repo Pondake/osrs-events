@@ -681,7 +681,7 @@ class BoardController extends Controller
             $bingo->ensureSquares($card);
         }
 
-        $card->load('squares.task:id,title,icon_url,description,wiki_url');
+        $card->load('squares.task:id,title,icon_url,description,wiki_url,wiki_kind');
 
         $user = Auth::user();
         $canEdit = $user?->canEditEvent($event) ?? false;

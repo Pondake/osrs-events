@@ -151,7 +151,7 @@ class SnakesLaddersChannel implements EventChannel
             // both being set on the task. Same class of bug already fixed
             // once on BingoChannel's squares.task select.
             'tiles' => $event->board()->first()?->tiles()
-                ->with('task:id,title,description,icon_url,wiki_url')
+                ->with('task:id,title,description,icon_url,wiki_url,wiki_kind')
                 ->orderBy('position')
                 ->get()
                 ->all() ?? [],

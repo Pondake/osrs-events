@@ -174,7 +174,7 @@ class BingoChannel implements EventChannel
         // initial props with this narrower shape, so the claim dialog's
         // task header lost its description and wiki link moments after the
         // page rendered them correctly.
-        $card->load('squares.task:id,title,description,icon_url,wiki_url');
+        $card->load('squares.task:id,title,description,icon_url,wiki_url,wiki_kind');
 
         return [
             'event_version' => $this->eventVersion($event),
