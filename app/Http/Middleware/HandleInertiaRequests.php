@@ -142,6 +142,7 @@ class HandleInertiaRequests extends Middleware
                 // invite is meant to be handed to strangers, which is the
                 // opposite of a secret.
                 'discordInviteUrl' => Setting::get('discord_invite_url'),
+                'discordSupportUrl' => Setting::get('discord_support_url') ?: Setting::get('discord_invite_url'),
                 'runelitePluginMode' => Setting::get('runelite_plugin_mode'),
                 'maxOsrsCharacters' => OsrsIdentityService::maxCharacters(),
                 // Only the ones an admin overrode, keyed by metric. The

@@ -202,6 +202,10 @@
                     <u-input v-model="form.discord_invite_url" type="url" class="w-full" placeholder="https://discord.gg/..." />
                 </setting-field>
 
+                <setting-field name="discord_support_url" section="discord" :error="form.errors.discord_support_url" class="max-w-lg mt-6">
+                    <u-input v-model="form.discord_support_url" type="url" class="w-full" placeholder="https://discord.gg/..." />
+                </setting-field>
+
                 <u-separator class="my-6" />
 
                 <!-- Off until somebody has watched it post to a real Discord
@@ -307,6 +311,7 @@ const form = useForm({
     default_event_duration: props.settings.default_event_duration ?? '2w',
     kofi_url: props.settings.kofi_url ?? '',
     discord_invite_url: props.settings.discord_invite_url ?? '',
+    discord_support_url: props.settings.discord_support_url ?? '',
     announcement: props.settings.announcement ?? '',
     announcement_type: props.settings.announcement_type ?? 'info',
     announcement_public: props.settings.announcement_public ?? false,

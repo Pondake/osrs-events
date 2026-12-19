@@ -166,7 +166,11 @@
         <div :class="isLanding ? 'contents landing-page' : 'contents'">
             <component :is="page" :class="{ 'page-navigating': navigating }" v-bind="pageProps" />
         </div>
-        <app-footer v-if="showSiteChrome" />
+        <app-footer v-if="showSiteChrome" :class="{ 'pb-16': supportUrl }" />
+
+        <client-only>
+            <support-button v-if="showSiteChrome && supportUrl" :url="supportUrl" :hide-on-phone="onEventPage" />
+        </client-only>
 
         <!-- Lives here rather than on any one page because it has to be able
              to appear wherever a new user first lands. ClientOnly for the
@@ -184,6 +188,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, re
 import { router, usePage } from '@inertiajs/vue3';
 import AppHeader from '@/Components/AppHeader.vue';
 import AppFooter from '@/Components/AppFooter.vue';
+import SupportButton from '@/Components/SupportButton.vue';
 import RichText from '@/Components/RichText.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import { bannerBgFor, bannerIconFor, styleFor } from '@/Support/announcement';
@@ -416,6 +421,12 @@ const showSiteChrome = computed(() => {
 // (so "Skip for now" and the join-a-board step bounced off it). The gate wins,
 // and the unverified-name notice stays quiet here too — it would be nagging
 // about the very field on screen.
+const supportUrl = computed(() => inertiaPage.value.props?.site?.discordSupportUrl ?? null);
+
+// On a phone the board fills the screen, so a floating button would sit on a tile.
+const EVENT_PAGES = ['BoardShow', 'Events/Bingo', 'Events/SkillRace'];
+const onEventPage = computed(() => EVENT_PAGES.includes(String(inertiaPage.value.component ?? '')));
+
 const onAuthPage = computed(() => String(inertiaPage.value.component ?? '').startsWith('Auth/'));
 
 const announcement = computed(() => inertiaPage.value.props?.site?.announcement ?? null);

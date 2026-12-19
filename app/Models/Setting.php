@@ -89,6 +89,9 @@ class Setting extends Model
         // repository. Null renders no button at all, which is the honest
         // state on a fresh install rather than a link to nowhere.
         'discord_invite_url' => null,
+        // An invite made on the support channel, so it lands people there.
+        // Falls back to discord_invite_url when blank.
+        'discord_support_url' => null,
         // A shared password in front of the whole site for the pre-launch
         // stretch — see EnsureSiteUnlocked. The password is stored hashed
         // under site_lock_password and is never read back into a form; the
