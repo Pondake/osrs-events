@@ -80,6 +80,7 @@ class SiteSettingsController extends Controller
             // default for an invite that belongs to one server, and a blank
             // field renders no button rather than a broken one.
             'discord_invite_url' => ['nullable', 'url:http,https', 'max:255'],
+            'discord_support_url' => ['nullable', 'url:http,https', 'max:255'],
             'discord_webhooks_enabled' => ['required', 'boolean'],
             'site_lock_enabled' => ['required', 'boolean'],
             'admin_lockdown_enabled' => ['required', 'boolean'],
@@ -100,6 +101,7 @@ class SiteSettingsController extends Controller
             // Laravel's snake_case-to-words fallback.
             'kofi_url' => __('admin.setting_kofi_url'),
             'discord_invite_url' => __('admin.setting_discord_invite_url'),
+            'discord_support_url' => __('admin.setting_discord_support_url'),
         ]);
 
         // `boolean` accepts "1" and "0" and does not cast them, so without
@@ -124,6 +126,7 @@ class SiteSettingsController extends Controller
             // still redirects with no validation messages: the form looks
             // like it saved and nothing was written.
             'discord_invite_url' => ($data['discord_invite_url'] ?? null) ?: null,
+            'discord_support_url' => ($data['discord_support_url'] ?? null) ?: null,
         ];
 
         // Hashed on the way in, and dropped from the write entirely when the

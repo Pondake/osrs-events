@@ -7,13 +7,16 @@
         <meta name="theme-color" content="#1c1919">
         <title>{{ __('errors.maintenance_heading') }} — {{ config('app.name') }}</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cinzel+Decorative:wght@700&display=swap">
         {{-- Inline on purpose: this page is pre-rendered by `artisan down` and
              served while the app and its bundles are half-deployed, so it can
              depend on nothing that a deploy replaces. --}}
         <style>
+            @font-face {
+                font-family: 'Cinzel';
+                font-weight: 400 900;
+                font-display: swap;
+                src: url('/fonts/cinzel-latin-wght-normal.woff2') format('woff2-variations');
+            }
             *, *::before, *::after { box-sizing: border-box; }
             html { color-scheme: dark; }
             body {
@@ -52,7 +55,7 @@
             .logo { width: 56px; height: 56px; display: block; margin: 0 auto; }
             .code {
                 margin: 24px 0 0;
-                font-family: 'Cinzel Decorative', Georgia, serif;
+                font-family: 'Cinzel', Georgia, serif;
                 font-size: 4.5rem;
                 font-weight: 700;
                 line-height: 1;

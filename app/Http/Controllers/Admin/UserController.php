@@ -17,6 +17,8 @@ use App\Models\Role;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\AccountDeletionService;
+use App\Services\PluginActivityReport;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -56,6 +58,14 @@ class UserController extends Controller
             ->orderByDesc('created_at')
             ->get()
             ->each(fn (User $user) => $user->setAttribute('is_online', $user->isOnline()));
+
+        $tokens = PluginToken::query()->get(['user_id', 'last_used_at', 'last_plugin_version'])->keyBy('user_id');
+        $failed = PluginActivityReport::failedSince(CarbonImmutable::now()->subDays(7));
+        $users->each(fn (User $user) => $user->setAttribute('plugin', $tokens->has($user->id) ? [
+            'version' => $tokens[$user->id]->last_plugin_version,
+            'lastUsedAt' => $tokens[$user->id]->last_used_at,
+            'failedThisWeek' => $failed[$user->id] ?? 0,
+        ] : null));
 
         return Inertia::render('Admin/Users', [
             'users' => $users,
@@ -110,6 +120,7 @@ class UserController extends Controller
                 ])
                 ->values(),
             'claims' => $this->claimsBy($user),
+            'pluginActivity' => app(PluginActivityReport::class)->forUser($user),
             'auditRetentionDays' => AuditLog::retentionDays(),
             'activity' => AuditLog::query()
                 ->where('actor_id', $user->id)

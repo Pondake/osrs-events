@@ -596,3 +596,30 @@ html:not(.dark) .landing-panel {
 .board-svg-overlay g.sl-behind {
     opacity: 0.4;
 }
+
+/* A leaderboard row being pointed at: the rest of the board steps back so
+   that team's tile and piece are the one thing left at full strength. */
+.board-spotlight .board-svg-overlay,
+.board-spotlight .board-tile:not(.board-tile--spotlit) .board-tile__content {
+    opacity: 0.3;
+}
+.board-svg-overlay,
+.board-tile__content {
+    transition: opacity 0.15s ease;
+}
+.board-tile--spotlit {
+    outline: 2px solid var(--ui-color-primary-500, #d4a33e);
+}
+.board-spotlit-piece {
+    transform-origin: bottom right;
+    transform: scale(1.35);
+    transition: transform 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .board-svg-overlay,
+    .board-tile__content,
+    .board-spotlit-piece {
+        transition: none;
+    }
+}

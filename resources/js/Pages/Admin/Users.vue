@@ -47,6 +47,14 @@
 
                 <div class="flex items-center gap-1.5 flex-wrap justify-end">
                     <u-badge
+                        v-if="u.plugin"
+                        :label="u.plugin.failedThisWeek ? $t('admin.user_plugin_badge_failed', { count: u.plugin.failedThisWeek }) : $t('admin.user_plugin_badge')"
+                        :title="pluginTitle(u.plugin)"
+                        :color="u.plugin.failedThisWeek ? 'warning' : 'neutral'"
+                        variant="subtle"
+                        icon="i-lucide-plug"
+                    />
+                    <u-badge
                         v-for="role in u.roles"
                         :key="role.id"
                         :label="role.name"
@@ -135,6 +143,11 @@ function seenLabel(u) {
     return trans('admin.user_last_seen', { time: relativeTime(u.last_seen_at) });
 }
 
+function pluginTitle(plugin) {
+    const used = plugin.lastUsedAt ? trans('admin.user_plugin_last_used', { date: formatDate(plugin.lastUsedAt) }) : trans('admin.user_plugin_never_used');
+    return plugin.version ? `${used} · ${plugin.version}` : used;
+}
+
 const roleLabel = (name) => {
     const key = `admin.role_label_${name.toLowerCase()}`;
     const label = trans(key);
@@ -150,6 +163,7 @@ const tabs = computed(() => {
 
     return [
         { key: 'all', label: trans('admin.users_tab_all'), count: props.users.length },
+        { key: 'plugin', label: trans('admin.users_tab_plugin'), count: props.users.filter((u) => u.plugin).length },
         ...[...middle, 'ADMIN'].map((name) => ({ key: name, label: roleLabel(name), count: count(name) })),
     ];
 });
@@ -157,9 +171,11 @@ const tabs = computed(() => {
 const page = usePage();
 const activeRole = ref(new URLSearchParams(page.url.split('?')[1] ?? '').get('role') ?? 'all');
 
-const visibleUsers = computed(() => (activeRole.value === 'all'
-    ? props.users
-    : props.users.filter((u) => u.roles.some((role) => role.name === activeRole.value))));
+const visibleUsers = computed(() => {
+    if (activeRole.value === 'all') return props.users;
+    if (activeRole.value === 'plugin') return props.users.filter((u) => u.plugin);
+    return props.users.filter((u) => u.roles.some((role) => role.name === activeRole.value));
+});
 
 function query(overrides = {}) {
     const params = { search: search.value, role: activeRole.value, ...overrides };

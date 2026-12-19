@@ -38,13 +38,14 @@ class AuthenticatePluginToken
         Auth::setUser($user);
         $request->setUserResolver(fn () => $user);
         $request->attributes->set('plugin_token_id', $token->id);
+        $request->attributes->set('plugin_user_id', $user->id);
         $request->attributes->set('plugin_version', $version);
 
         return $next($request);
     }
 
     /** The X-Plugin-Version header, or null when absent or not shaped like a version. */
-    private static function version(Request $request): ?string
+    public static function version(Request $request): ?string
     {
         $version = trim((string) $request->header('X-Plugin-Version'));
 

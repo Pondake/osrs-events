@@ -249,6 +249,14 @@ each report (`plugin_completions.plugin_version`). A missing or malformed
 header is stored as null, never refused. While
 `runelite_plugin_mode` is `off` all three answer **404**, token or not.
 
+Every answer is counted per hour in `plugin_request_stats` (account, route,
+status, version, response time), shown at `/admin/plugin` and pruned after 30
+days. What never reaches the app (no answer, 502/503/504 from in front of
+it) the plugin counts itself and sends on its next request as
+`X-Plugin-Failures: completions:504:2,events:-1:1` (`-1` is no answer). The
+server only accepts it from a known code, and only those four statuses, so a
+500 the app already counted is never counted twice.
+
 ### `GET /events`
 
 The player's joined, running events (not paused, closed, ended or upcoming)
@@ -577,9 +585,17 @@ and the plugin must apply the same steps:
 5. drop a trailing **numeric** suffix: `Prayer potion(4)`, `Games necklace (8)`
 6. lowercase
 
-Non-numeric suffixes stay: `Clue scroll (medium)`, `Berserker ring (i)` and
-`(uncharged)` are different items. `kind` is not used for matching yet; a
-trigger column only gets added if the test set shows name alone is not enough.
+Non-numeric suffixes stay: `Clue scroll (medium)` and `Berserker ring (i)`
+are different items. The exception is an item that only drops in another
+state, under a name the wiki redirects to the item's own page: `Bracelet of
+ethereum (uncharged)`, `Craw's bow (u)`, `Torva platebody (damaged)`. Those are
+listed in `RuneliteName::DROPS_AS`, taken from the wiki's drop tables. The
+server adds them to `watch`, so the plugin itself needs no change. A suffix
+that is its own page stays its own item: `Yew longbow (u)` is unstrung, not an
+uncharged `Yew longbow`.
+
+`kind` is not used for matching yet; a trigger column only gets added if the
+test set shows name alone is not enough.
 
 ### The test set testers play
 

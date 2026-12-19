@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\Page;
+use App\Models\PluginRequestStat;
+use App\Models\UserNotification;
 use App\Support\LegalPages;
 use Carbon\CarbonInterval;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -158,9 +160,27 @@ class LegalPagesTest extends TestCase
     {
         $text = json_encode(LegalPages::privacy());
 
-        foreach (['IP address', 'user-agent', 'notifications', 'invite link', 'Discord server'] as $topic) {
+        foreach (['IP address', 'user-agent', 'notifications', 'invite link', 'Discord server', 'RuneLite', 'last active', 'backed up'] as $topic) {
             $this->assertStringContainsString($topic, $text, "The privacy page no longer mentions: {$topic}");
         }
+    }
+
+    #[Test]
+    public function the_privacy_page_states_how_long_notifications_are_kept(): void
+    {
+        $this->assertStringContainsString(
+            UserNotification::RETENTION_DAYS.' days',
+            json_encode(LegalPages::privacy()),
+        );
+    }
+
+    #[Test]
+    public function the_privacy_page_states_how_long_plugin_request_counts_are_kept(): void
+    {
+        $this->assertStringContainsString(
+            PluginRequestStat::RETENTION_DAYS.' days',
+            json_encode(LegalPages::privacy()),
+        );
     }
 
     /** What a host may do to the people in their event, which nothing said. */
