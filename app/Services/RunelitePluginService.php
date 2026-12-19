@@ -75,10 +75,11 @@ class RunelitePluginService
     }
 
     /**
-     * Set while this account (or its team) may roll the dice, null otherwise.
-     * Only asked for running events, see openTargets().
+     * Set once the tile this account (or its team) stands on is done: the dice
+     * may be rolled, or only the daily limit is in the way (`allowed` false).
+     * Null otherwise. Only asked for running events, see openTargets().
      *
-     * @return array{turn: int, team: bool}|null
+     * @return array{turn: int, team: bool, allowed: bool}|null
      */
     public function roll(Event $event, User $user): ?array
     {
@@ -89,12 +90,14 @@ class RunelitePluginService
         $playerBoard = $this->playerBoards->find($event, $user);
         $onLastTile = ($playerBoard?->current_position ?? 0) >= $event->board->tileCount() - 1;
 
-        if ($onLastTile || $this->playerBoards->rollRefusal($event, $playerBoard) !== null
+        $refusal = $this->playerBoards->rollRefusal($event, $playerBoard)[0] ?? null;
+
+        if ($onLastTile || ! in_array($refusal, [null, 'board.roll_limit_reached'], true)
             || $this->finishes->finishFor($event, $user) !== null) {
             return null;
         }
 
-        return ['turn' => (int) $playerBoard?->move_seq, 'team' => $event->mode === 'TEAM'];
+        return ['turn' => (int) $playerBoard?->move_seq, 'team' => $event->mode === 'TEAM', 'allowed' => $refusal === null];
     }
 
     private function finishShape(Event $event, EventFinish $finish): array

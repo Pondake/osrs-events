@@ -311,18 +311,19 @@ last tile, then:
 submission is still waiting for a host and could take the place; say "you're
 in" rather than a number then. `team` is the team's name, null on a solo event.
 
-Every entry in `events` also carries `roll` (added 2026-12-19): null unless the
-account — or its team — may roll the dice on a snakes & ladders board right
-now, then:
+Every entry in `events` also carries `roll` (added 2026-12-19): null until the
+account — or its team — is done on the tile it stands on, on a snakes & ladders
+board, then:
 
 ```json
-"roll": { "turn": 4, "team": false }
+"roll": { "turn": 4, "team": false, "allowed": true }
 ```
 
-It is the same rule the dice button uses (`PlayerBoardService::rollRefusal()`):
-the current tile is approved and the daily limit is not reached. It is also
-null after a finish and on the last tile. `turn` goes up with every move, so
-the plugin can say it once per turn.
+`allowed` is whether the dice button would work right now; false means only the
+daily limit is in the way, which resets at 00:00 UTC. It is the same rule the
+button uses (`PlayerBoardService::rollRefusal()`). `roll` is also null after a
+finish and on the last tile. `turn` goes up with every move, so the plugin can
+say each state once per turn.
 
 `other_events` (added 2026-09-24) lists the events the player is in that are
 not running: `upcoming`, `paused`, or `ended` in the last 7 days. It is a key of

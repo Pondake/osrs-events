@@ -42,7 +42,7 @@ class RunelitePluginController extends Controller
                 'url' => url("/events/{$row['event']->id}"),
                 // This account's (or team's) place, once it has finished.
                 'finish' => $plugin->finish($row['event'], $request->user()),
-                // Set while the account (or its team) may roll the dice.
+                // Set once the account (or its team) is done on its tile.
                 'roll' => $plugin->roll($row['event'], $request->user()),
                 'targets' => $row['targets']->map(fn (array $target) => RunelitePluginService::describe($target))->all(),
             ])->all(),

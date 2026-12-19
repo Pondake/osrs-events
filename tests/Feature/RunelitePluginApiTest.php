@@ -233,7 +233,7 @@ class RunelitePluginApiTest extends TestCase
 
         $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
         $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Dragon bones'))->assertJsonPath('claims.0.status', 'APPROVED');
-        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 2, 'team' => false]);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 2, 'team' => false, 'allowed' => true]);
     }
 
     #[Test]
@@ -249,13 +249,16 @@ class RunelitePluginApiTest extends TestCase
     }
 
     #[Test]
-    public function no_roll_is_offered_past_the_daily_limit_or_on_the_last_tile(): void
+    public function a_spent_daily_limit_is_said_and_the_last_tile_offers_no_roll(): void
     {
         $piece = $this->standingOnATask(['dice_roll_limit' => 1], ['current_position' => 5, 'dice_rolls_today' => 1, 'last_roll_date' => now()]);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 2, 'team' => false, 'allowed' => false]);
+
+        $piece->update(['current_position' => 3]);
         $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
 
-        $piece->update(['last_roll_date' => now()->subDay()]);
-        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll.turn', 2);
+        $piece->update(['current_position' => 5, 'last_roll_date' => now()->subDay()]);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll.allowed', true);
 
         $piece->update(['current_position' => 24]);
         $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
@@ -274,7 +277,7 @@ class RunelitePluginApiTest extends TestCase
         TeamMember::create(['team_id' => $team->id, 'user_id' => $this->player->id, 'role' => 'OWNER']);
         BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
 
-        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 0, 'team' => true]);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 0, 'team' => true, 'allowed' => true]);
     }
 
     #[Test]
