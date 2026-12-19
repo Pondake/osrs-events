@@ -249,6 +249,14 @@ each report (`plugin_completions.plugin_version`). A missing or malformed
 header is stored as null, never refused. While
 `runelite_plugin_mode` is `off` all three answer **404**, token or not.
 
+Every answer is counted per hour in `plugin_request_stats` (account, route,
+status, version, response time), shown at `/admin/plugin` and pruned after 30
+days. What never reaches the app (no answer, 502/503/504 from in front of
+it) the plugin counts itself and sends on its next request as
+`X-Plugin-Failures: completions:504:2,events:-1:1` (`-1` is no answer). The
+server only accepts it from a known code, and only those four statuses, so a
+500 the app already counted is never counted twice.
+
 ### `GET /events`
 
 The player's joined, running events (not paused, closed, ended or upcoming)

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AuditLog;
+use App\Models\PluginRequestStat;
 use App\Models\UserNotification;
 use Carbon\CarbonInterval;
 
@@ -101,6 +102,7 @@ final class LegalPages
                     ['type' => 'list', 'props' => ['items' => [
                         ['text' => '**A connection code**, created under Settings. We store only a scrambled (hashed) version of it, plus when it was last used and which plugin version used it.'],
                         ['text' => '**What happened in-game** — a kill, a drop, a kill count or a pet — with the OSRS name it happened on, the time, the monster and items involved, and the game region it happened in.'],
+                        ['text' => '**How its requests went**: per hour, how many it made, whether they worked, any error and how long the answer took, so we can see when the plugin is failing. No IP address is kept, and these counts are deleted after **'.PluginRequestStat::RETENTION_DAYS.' days**.'],
                     ]]],
                     ['type' => 'prose', 'props' => ['text' => 'It never sends chat, other players\' names or your exact position. Disconnecting the plugin under Settings stops it immediately. What it already reported stays with your account, because the tiles it completed are built on it, and goes when your account does.']],
                 ],
@@ -163,6 +165,7 @@ final class LegalPages
                         ['text' => '**Sessions**: '.self::sessionLifetime().' of inactivity, or until you log out.'],
                         ['text' => '**Notifications in the bell**: '.UserNotification::RETENTION_DAYS.' days.'],
                         ['text' => '**Audit log entries**: '.AuditLog::retentionDays().' days.'],
+                        ['text' => '**Plugin request counts**: '.PluginRequestStat::RETENTION_DAYS.' days.'],
                         ['text' => '**A device registered for notifications** stays until you remove it, or until its push service tells us it no longer exists.'],
                         ['text' => '**A deleted event** is hidden rather than erased at once, so one deleted by mistake can be restored. Your own progress in it goes when your account does.'],
                     ]]],

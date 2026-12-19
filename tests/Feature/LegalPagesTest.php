@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\Page;
+use App\Models\PluginRequestStat;
 use App\Models\UserNotification;
 use App\Support\LegalPages;
 use Carbon\CarbonInterval;
@@ -169,6 +170,15 @@ class LegalPagesTest extends TestCase
     {
         $this->assertStringContainsString(
             UserNotification::RETENTION_DAYS.' days',
+            json_encode(LegalPages::privacy()),
+        );
+    }
+
+    #[Test]
+    public function the_privacy_page_states_how_long_plugin_request_counts_are_kept(): void
+    {
+        $this->assertStringContainsString(
+            PluginRequestStat::RETENTION_DAYS.' days',
             json_encode(LegalPages::privacy()),
         );
     }

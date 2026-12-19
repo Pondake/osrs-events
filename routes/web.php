@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiagnosticsController;
 use App\Http\Controllers\Admin\EventBlueprintController as AdminEventBlueprintController;
 use App\Http\Controllers\Admin\InviteController;
+use App\Http\Controllers\Admin\PluginActivityController;
 use App\Http\Controllers\Admin\PluginTestController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\Admin\SupporterController as AdminSupporterController;
@@ -550,6 +551,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         Route::get('/audit', [AuditLogController::class, 'index'])->name('audit');
 
         Route::get('/plugin-tests', [PluginTestController::class, 'index'])->name('plugin-tests');
+        Route::get('/plugin', [PluginActivityController::class, 'index'])->name('plugin');
 
         // The "why is nothing happening" page. The checks are reads; the four
         // original actions each address the admin pressing them (their own
