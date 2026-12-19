@@ -265,13 +265,55 @@ class RunelitePluginApiTest extends TestCase
     }
 
     #[Test]
+    public function the_events_call_describes_the_tile_and_the_rank_on_a_board(): void
+    {
+        $piece = $this->standingOnATask(['requires_approval' => true, 'trust_runelite_completions' => false]);
+        Tile::where('position', 3)->update(['required_count' => 2]);
+        $ahead = User::factory()->create();
+        PlayerBoard::create(['board_id' => $piece->board_id, 'user_id' => $ahead->id, 'current_position' => 9]);
+
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Dragon bones'))->assertCreated();
+        $this->api()->getJson('/api/plugin/v1/events')
+            ->assertJsonPath('events.0.standing', ['at' => 4, 'of' => 25, 'pending' => 0, 'rank' => 2, 'entrants' => 2])
+            ->assertJsonPath('events.0.tile', ['label' => 'Dragon bones', 'state' => 'open', 'progress' => 1, 'required' => 2, 'automatic' => true]);
+
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Dragon bones'))->assertCreated();
+        $this->api()->getJson('/api/plugin/v1/events')
+            ->assertJsonPath('events.0.standing.pending', 1)
+            ->assertJsonPath('events.0.tile.state', 'pending');
+
+        $piece->update(['current_position' => 5]);
+        $this->api()->getJson('/api/plugin/v1/events')
+            ->assertJsonPath('events.0.tile.label', null)
+            ->assertJsonPath('events.0.tile.state', 'done');
+    }
+
+    #[Test]
+    public function the_events_call_describes_progress_and_rank_on_a_card(): void
+    {
+        $this->card([0 => $this->task('Abyssal whip'), 1 => $this->task('Dragon bones')], ['requires_approval' => true, 'trust_runelite_completions' => false]);
+
+        $this->api()->getJson('/api/plugin/v1/events')
+            ->assertJsonPath('events.0.standing', ['at' => 0, 'of' => 9, 'pending' => 0, 'rank' => null, 'entrants' => 0])
+            ->assertJsonPath('events.0.tile', null);
+
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Abyssal whip'))->assertCreated();
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.standing.pending', 1);
+
+        BingoCompletion::sole()->update(['status' => 'APPROVED']);
+        $this->api()->getJson('/api/plugin/v1/events')
+            ->assertJsonPath('events.0.standing', ['at' => 1, 'of' => 9, 'pending' => 0, 'rank' => 1, 'entrants' => 1]);
+    }
+
+    #[Test]
     public function a_team_rolls_as_a_team_and_a_bingo_never_rolls(): void
     {
         $event = $this->event('SNAKES_LADDERS', ['mode' => 'TEAM', 'title' => 'A board']);
         $event->board()->create(['size' => 'SIZE_5X5']);
         $this->card([0 => $this->task('Abyssal whip')]);
 
-        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null)->assertJsonPath('events.1.roll', null);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null)->assertJsonPath('events.0.standing', null)
+            ->assertJsonPath('events.0.tile', null)->assertJsonPath('events.1.roll', null);
 
         $team = Team::create(['name' => 'Blue', 'owner_id' => $this->player->id]);
         TeamMember::create(['team_id' => $team->id, 'user_id' => $this->player->id, 'role' => 'OWNER']);

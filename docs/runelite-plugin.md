@@ -325,6 +325,22 @@ button uses (`PlayerBoardService::rollRefusal()`). `roll` is also null after a
 finish and on the last tile. `turn` goes up with every move, so the plugin can
 say each state once per turn.
 
+`standing` and `tile` (added 2026-12-19) are what the side panel shows for an
+event in `events`:
+
+```json
+"standing": { "at": 12, "of": 49, "pending": 0, "rank": 1, "entrants": 3 },
+"tile": { "label": "Chicken", "state": "open", "progress": 1, "required": 2, "automatic": true }
+```
+
+`at` of `of` is approved squares on a bingo card and the tile number on a
+board. `rank` is the place on the event page's leaderboard, the team's on a
+team event, and null before there is anything to rank. `pending` counts claims
+waiting for a host. `tile` is null for bingo; its `state` is `open`, `pending`,
+`rejected` or `done`, `automatic` is whether the plugin can complete it, and a
+tile without a task has a null `label` and is `done`. Both are null for a player
+without a team on a team event.
+
 `other_events` (added 2026-09-24) lists the events the player is in that are
 not running: `upcoming`, `paused`, or `ended` in the last 7 days. It is a key of
 its own so a plugin that counts `events` as running ones stays right. Nothing

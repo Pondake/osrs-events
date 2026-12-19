@@ -36,6 +36,7 @@ class RunelitePluginService
         private EventFinishService $finishes,
         private TargetProgressService $progress,
         private EventStandingsService $standings,
+        private BoardLeaderboardService $leaderboard,
     ) {}
 
     /**
@@ -98,6 +99,95 @@ class RunelitePluginService
         }
 
         return ['turn' => (int) $playerBoard?->move_seq, 'team' => $event->mode === 'TEAM', 'allowed' => $refusal === null];
+    }
+
+    /**
+     * How this account (or its team) is doing on a bingo card or a board, as
+     * the event page ranks it. Null without a team on a team event.
+     *
+     * `at` of `of` is approved squares on a card, and the tile number on a
+     * board. `rank` is null while there is nothing to rank yet.
+     *
+     * @return array{at: int, of: int, pending: int, rank: ?int, entrants: int}|null
+     */
+    public function standing(Event $event, User $user): ?array
+    {
+        if ($event->type === 'BINGO') {
+            $card = $event->bingoCard;
+            $competitor = $card === null ? null : $this->bingo->competitorFor($event, $user);
+
+            if ($competitor === null) {
+                return null;
+            }
+
+            $column = $competitor['team_id'] !== null ? 'team_id' : 'user_id';
+            $rows = $this->bingo->standings($event, $card);
+            $index = $rows->search(fn (array $row) => $row['id'] === $competitor[$column]);
+
+            return [
+                'at' => $index === false ? 0 : $rows[$index]['squares'],
+                'of' => $card->squares()->count(),
+                'pending' => BingoCompletion::query()
+                    ->whereIn('bingo_square_id', $card->squares()->select('id'))
+                    ->where($column, $competitor[$column])
+                    ->where('status', 'PENDING')
+                    ->count(),
+                'rank' => $index === false ? null : $index + 1,
+                'entrants' => $rows->count(),
+            ];
+        }
+
+        if ($event->board === null || ! $this->playerBoards->hasTeam($event, $user)) {
+            return null;
+        }
+
+        $playerBoard = $this->playerBoards->find($event, $user);
+        $entries = collect($this->leaderboard->for($event, false)['entries']);
+
+        return [
+            'at' => ($playerBoard?->current_position ?? 0) + 1,
+            'of' => $event->board->tileCount(),
+            'pending' => (int) ($this->tile($event, $user)['state'] === 'pending'),
+            'rank' => $playerBoard === null ? null : $entries->firstWhere('playerId', $playerBoard->id)['rank'] ?? null,
+            'entrants' => $entries->count(),
+        ];
+    }
+
+    /**
+     * The tile this account (or its team) stands on, done or not, whether or
+     * not the plugin can complete it. Null for anything but a board.
+     *
+     * @return array{label: ?string, state: string, progress: int, required: int, automatic: bool}|null
+     */
+    public function tile(Event $event, User $user): ?array
+    {
+        if ($event->type !== 'SNAKES_LADDERS' || $event->board === null || ! $this->playerBoards->hasTeam($event, $user)) {
+            return null;
+        }
+
+        $playerBoard = $this->playerBoards->find($event, $user);
+        $tile = $event->board->tiles()->with('task')->where('position', $playerBoard?->current_position ?? 0)->first();
+        $label = $tile?->title_override ?: $tile?->task?->title;
+
+        // A tile nobody gave a task asks for nothing.
+        if ($label === null) {
+            return ['label' => null, 'state' => 'done', 'progress' => 0, 'required' => 1, 'automatic' => false];
+        }
+
+        $claim = $playerBoard === null ? null : CompletedTile::where('player_board_id', $playerBoard->id)->where('tile_id', $tile->id)->first();
+
+        return [
+            'label' => $label,
+            'state' => match ($claim?->status) {
+                null => 'open',
+                'APPROVED' => 'done',
+                'PENDING' => 'pending',
+                default => 'rejected',
+            },
+            'progress' => $playerBoard === null ? 0 : $this->progress->count('tile', $tile->id, TargetProgressService::boardKey($playerBoard)),
+            'required' => $tile->required_count,
+            'automatic' => $tile->task?->wiki_page_id !== null,
+        ];
     }
 
     private function finishShape(Event $event, EventFinish $finish): array
