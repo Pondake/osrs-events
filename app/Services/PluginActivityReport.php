@@ -98,6 +98,37 @@ class PluginActivityReport
             ])->all();
     }
 
+    /** One account's plugin traffic over the whole retention window, for its admin page. */
+    public function forUser(User $user): array
+    {
+        $stats = PluginRequestStat::query()->where('user_id', $user->id)
+            ->where('hour', '>=', CarbonImmutable::now()->subDays(PluginRequestStat::RETENTION_DAYS));
+
+        $ok = (clone $stats)->whereBetween('status', [200, 299])->sum('requests');
+        $total = (clone $stats)->sum('requests');
+
+        return [
+            'ok' => (int) $ok,
+            'failed' => (int) $total - (int) $ok,
+            'days' => PluginRequestStat::RETENTION_DAYS,
+            'failures' => $this->failures($stats),
+        ];
+    }
+
+    /**
+     * Failed requests per account since a moment, for the users list.
+     *
+     * @return Collection<string, int>
+     */
+    public static function failedSince(CarbonImmutable $since): Collection
+    {
+        return PluginRequestStat::query()
+            ->where('hour', '>=', $since)->whereNotNull('user_id')
+            ->where(fn ($q) => $q->where('status', '<', 200)->orWhere('status', '>', 299))
+            ->selectRaw('user_id, SUM(requests) AS failed')->groupBy('user_id')
+            ->pluck('failed', 'user_id')->map(fn ($failed) => (int) $failed);
+    }
+
     private function failures($stats): array
     {
         $rows = $stats->where(fn ($q) => $q->where('status', '<', 200)->orWhere('status', '>', 299))

@@ -161,6 +161,35 @@ class PluginActivityTest extends TestCase
     }
 
     #[Test]
+    public function the_users_list_marks_who_has_the_plugin_and_who_has_trouble(): void
+    {
+        $other = User::factory()->create();
+        PluginRequestStat::record($this->player->id, 'completions', 504, 'client', '0.0.5', requests: 2);
+
+        $this->actingAs($this->admin())->get('/admin/users')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('users', fn ($users) => collect($users)->firstWhere('id', $this->player->id)['plugin']['failedThisWeek'] === 2
+                    && collect($users)->firstWhere('id', $other->id)['plugin'] === null)
+            );
+    }
+
+    #[Test]
+    public function an_account_page_shows_its_own_plugin_errors(): void
+    {
+        PluginRequestStat::record($this->player->id, 'events', 200, 'server', '0.0.5');
+        PluginRequestStat::record($this->player->id, 'completions', 422, 'server', '0.0.5', 10, 'Wrong name');
+        PluginRequestStat::record(User::factory()->create()->id, 'events', 500, 'server', '0.0.5');
+
+        $this->actingAs($this->admin())->get("/admin/users/{$this->player->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pluginActivity.ok', 1)
+                ->where('pluginActivity.failed', 1)
+                ->has('pluginActivity.failures', 1)
+                ->where('pluginActivity.failures.0.lastError', 'Wrong name')
+            );
+    }
+
+    #[Test]
     public function only_admins_see_it(): void
     {
         $this->actingAs($this->player)->get('/admin/plugin')->assertForbidden();

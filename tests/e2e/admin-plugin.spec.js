@@ -50,6 +50,19 @@ test('requests, failures and the accounts behind them reach the admin page', asy
     const accounts = admin.locator('table').filter({ hasText: 'Claims' });
     await expect(accounts.getByRole('row').filter({ hasText: 'Member' })).toContainText('9.9.9');
 
+    await expect(admin.locator('a[href="/admin/users?role=plugin"]')).toHaveCount(1);
+    await admin.goto('/admin/users?role=plugin');
+    await hydrated(admin);
+    const row = admin.locator('.divide-y > div:not([data-slot])').filter({ hasText: '@e2e_member' });
+    await expect(row).toContainText('Plugin: 3 failed this week');
+    await expect(admin.locator('.divide-y > div:not([data-slot])').filter({ hasText: '@e2e_creator' })).toHaveCount(0);
+
+    await row.getByRole('link').first().click();
+    await expect(admin.getByText('Plugin, last 30 days')).toBeVisible();
+    await expect(admin.getByText('completions').first()).toBeVisible();
+
+    await admin.goto('/admin/plugin?period=24h');
+    await hydrated(admin);
     await admin.getByRole('button', { name: 'Last 30 days' }).click();
     await expect(admin).toHaveURL(/period=30d/);
     await expect(admin.getByText('Requests per day (UTC)')).toBeVisible();

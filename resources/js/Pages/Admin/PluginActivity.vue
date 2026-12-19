@@ -25,14 +25,14 @@
         </u-alert>
 
         <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
-            <u-card v-for="tile in tiles" :key="tile.key" variant="subtle" class="min-w-0">
+            <u-page-card v-for="tile in tiles" :key="tile.key" :to="tile.to" variant="subtle" class="min-w-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <u-icon :name="tile.icon" class="size-4 shrink-0" :class="tile.iconClass" />
                     <span class="text-xs text-muted truncate">{{ tile.label }}</span>
                 </div>
                 <div class="text-2xl font-semibold text-highlighted tabular-nums mt-1">{{ tile.value }}</div>
                 <p v-if="tile.hint" class="text-xs text-muted mt-0.5">{{ tile.hint }}</p>
-            </u-card>
+            </u-page-card>
         </div>
 
         <u-card>
@@ -227,7 +227,7 @@ const successRate = computed(() => {
 });
 
 const tiles = computed(() => [
-    { key: 'connected', label: trans('plugin_activity.tile_connected'), value: summary.value.connected, icon: 'i-lucide-plug', iconClass: 'text-primary' },
+    { key: 'connected', label: trans('plugin_activity.tile_connected'), value: summary.value.connected, to: '/admin/users?role=plugin', icon: 'i-lucide-plug', iconClass: 'text-primary' },
     { key: 'active', label: trans('plugin_activity.tile_active'), value: summary.value.activeAccounts, icon: 'i-lucide-users', iconClass: 'text-primary' },
     { key: 'requests', label: trans('plugin_activity.tile_requests'), value: number(summary.value.requests), icon: 'i-lucide-arrow-left-right', iconClass: 'text-primary' },
     {

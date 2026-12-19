@@ -172,6 +172,43 @@
                     <p v-else class="text-sm text-muted">{{ $t('admin.user_no_claims') }}</p>
                 </u-card>
 
+                <u-card v-if="connections.plugin || pluginActivity.ok || pluginActivity.failed">
+                    <template #header>
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-semibold">{{ $t('admin.user_plugin_activity', { days: pluginActivity.days }) }}</span>
+                            <u-button to="/admin/plugin" size="xs" variant="ghost" color="neutral" trailing-icon="i-lucide-arrow-right" :label="$t('settings.nav_admin_plugin_activity')" />
+                        </div>
+                    </template>
+
+                    <dl class="space-y-2 text-sm">
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted">{{ $t('plugin_activity.col_version') }}</dt>
+                            <dd class="font-mono text-xs">{{ connections.plugin?.last_plugin_version ?? '-' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted">{{ $t('plugin_activity.col_requests') }}</dt>
+                            <dd class="tabular-nums">{{ pluginActivity.ok + pluginActivity.failed }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted">{{ $t('plugin_activity.col_failed') }}</dt>
+                            <dd class="tabular-nums" :class="{ 'text-error': pluginActivity.failed }">{{ pluginActivity.failed }}</dd>
+                        </div>
+                    </dl>
+
+                    <ul v-if="pluginActivity.failures.length" class="divide-y divide-default mt-3 border-t border-default">
+                        <li v-for="row in pluginActivity.failures" :key="`${row.source}-${row.status}-${row.endpoint}`" class="py-2.5">
+                            <div class="flex items-center gap-2 text-sm flex-wrap">
+                                <u-badge :label="row.status === -1 ? '-' : String(row.status)" :color="row.status >= 500 || row.status === -1 ? 'error' : 'warning'" variant="subtle" size="sm" class="tabular-nums" />
+                                <span>{{ pluginStatusLabel(row.status) }}</span>
+                                <span class="text-muted">{{ $t('admin.user_plugin_times', { count: row.requests }) }} · <span class="font-mono text-xs">{{ row.endpoint }}</span></span>
+                                <span class="ms-auto text-xs text-dimmed tabular-nums">{{ formatTimestamp(row.lastSeenAt) }}</span>
+                            </div>
+                            <p v-if="row.lastError" class="text-xs text-muted mt-1 break-words">{{ row.lastError }}</p>
+                        </li>
+                    </ul>
+                    <p v-else class="text-sm text-muted mt-3">{{ $t('plugin_activity.no_failures') }}</p>
+                </u-card>
+
                 <u-card>
                     <template #header>
                         <div class="flex items-center justify-between gap-3">
@@ -208,6 +245,14 @@ import { auditLabel, auditStyleFor, formatTimestamp, permissionLabel } from '@/S
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { formatDate } from '@/Support/invite';
 
+const KNOWN_PLUGIN_STATUSES = [-1, 401, 403, 404, 422, 429, 500, 502, 503, 504];
+
+function pluginStatusLabel(status) {
+    return KNOWN_PLUGIN_STATUSES.includes(status)
+        ? trans(`plugin_activity.status_${status === -1 ? 'none' : status}`)
+        : trans('plugin_activity.status_other');
+}
+
 defineProps({
     profile: { type: Object, required: true },
     characters: { type: Array, required: true },
@@ -215,6 +260,7 @@ defineProps({
     events: { type: Array, required: true },
     teams: { type: Array, required: true },
     claims: { type: Array, required: true },
+    pluginActivity: { type: Object, required: true },
     activity: { type: Array, required: true },
     auditRetentionDays: { type: Number, required: true },
 });
