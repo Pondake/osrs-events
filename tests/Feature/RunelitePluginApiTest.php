@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BingoCard;
 use App\Models\BingoCompletion;
+use App\Models\BoardTeam;
 use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventParticipant;
@@ -13,6 +14,8 @@ use App\Models\PluginToken;
 use App\Models\Setting;
 use App\Models\TargetProgress;
 use App\Models\Task;
+use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\Tile;
 use App\Models\User;
 use App\Services\BingoService;
@@ -212,6 +215,66 @@ class RunelitePluginApiTest extends TestCase
 
         $this->assertSame('RUNELITE', CompletedTile::sole()->completed_via);
         $this->api()->getJson('/api/plugin/v1/events')->assertJsonCount(0, 'events.0.targets');
+    }
+
+    /** The player on tile 3 of a 5x5 board, on their second turn. */
+    private function standingOnATask(array $board = [], array $piece = []): PlayerBoard
+    {
+        $board = $this->event('SNAKES_LADDERS')->board()->create(['size' => 'SIZE_5X5', 'requires_approval' => false, ...$board]);
+        Tile::create(['board_id' => $board->id, 'position' => 3, 'type' => 'NORMAL', 'task_id' => $this->task('Dragon bones')->id]);
+
+        return PlayerBoard::create(['board_id' => $board->id, 'user_id' => $this->player->id, 'current_position' => 3, 'move_seq' => 2, ...$piece]);
+    }
+
+    #[Test]
+    public function the_events_call_says_when_the_player_may_roll(): void
+    {
+        $this->standingOnATask();
+
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Dragon bones'))->assertJsonPath('claims.0.status', 'APPROVED');
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 2, 'team' => false]);
+    }
+
+    #[Test]
+    public function a_claim_waiting_for_a_host_is_no_reason_to_roll_until_it_is_approved(): void
+    {
+        $this->standingOnATask(['requires_approval' => true, 'trust_runelite_completions' => false]);
+
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Dragon bones'))->assertJsonPath('claims.0.status', 'PENDING');
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
+
+        CompletedTile::sole()->update(['status' => 'APPROVED']);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll.turn', 2);
+    }
+
+    #[Test]
+    public function no_roll_is_offered_past_the_daily_limit_or_on_the_last_tile(): void
+    {
+        $piece = $this->standingOnATask(['dice_roll_limit' => 1], ['current_position' => 5, 'dice_rolls_today' => 1, 'last_roll_date' => now()]);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
+
+        $piece->update(['last_roll_date' => now()->subDay()]);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll.turn', 2);
+
+        $piece->update(['current_position' => 24]);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
+    }
+
+    #[Test]
+    public function a_team_rolls_as_a_team_and_a_bingo_never_rolls(): void
+    {
+        $event = $this->event('SNAKES_LADDERS', ['mode' => 'TEAM', 'title' => 'A board']);
+        $event->board()->create(['size' => 'SIZE_5X5']);
+        $this->card([0 => $this->task('Abyssal whip')]);
+
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null)->assertJsonPath('events.1.roll', null);
+
+        $team = Team::create(['name' => 'Blue', 'owner_id' => $this->player->id]);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $this->player->id, 'role' => 'OWNER']);
+        BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 0, 'team' => true]);
     }
 
     #[Test]

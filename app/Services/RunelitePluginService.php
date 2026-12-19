@@ -74,6 +74,29 @@ class RunelitePluginService
         return $finish === null ? null : $this->finishShape($event, $finish);
     }
 
+    /**
+     * Set while this account (or its team) may roll the dice, null otherwise.
+     * Only asked for running events, see openTargets().
+     *
+     * @return array{turn: int, team: bool}|null
+     */
+    public function roll(Event $event, User $user): ?array
+    {
+        if ($event->type !== 'SNAKES_LADDERS' || $event->board === null || ! $this->playerBoards->hasTeam($event, $user)) {
+            return null;
+        }
+
+        $playerBoard = $this->playerBoards->find($event, $user);
+        $onLastTile = ($playerBoard?->current_position ?? 0) >= $event->board->tileCount() - 1;
+
+        if ($onLastTile || $this->playerBoards->rollRefusal($event, $playerBoard) !== null
+            || $this->finishes->finishFor($event, $user) !== null) {
+            return null;
+        }
+
+        return ['turn' => (int) $playerBoard?->move_seq, 'team' => $event->mode === 'TEAM'];
+    }
+
     private function finishShape(Event $event, EventFinish $finish): array
     {
         return [
