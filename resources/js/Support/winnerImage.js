@@ -183,10 +183,6 @@ async function draw(canvas, { eventTitle, places, finishedAt, team }, withPictur
     ctx.fillText(fit(ctx, parts.join('  ·  '), tw), tx, py + 224);
 
     const runners = places.slice(1, 3);
-    if (runners.length) {
-        ctx.fillStyle = '#57534e99';
-        ctx.fillRect(tx, py + 254, tw, 2);
-    }
     let rx = tx;
     runners.forEach((place, index) => {
         if (index > 0) {
