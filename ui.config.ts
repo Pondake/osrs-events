@@ -18,7 +18,7 @@ export const uiConfig = {
             // the emphasis of any one button. min-w matters for the
             // icon-only ones, which would otherwise grow tall and stay
             // narrow; on a button with a label it is inert.
-            base: ['cursor-pointer', 'max-sm:min-h-11', 'max-sm:min-w-11'],
+            base: ['cursor-pointer', 'select-none', 'max-sm:min-h-11', 'max-sm:min-w-11'],
         },
         // Nuxt UI does not centre the content, so an icon-only button grown
         // to 44px above kept its icon in the left corner.
