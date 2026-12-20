@@ -1,0 +1,72 @@
+import { tileCenter, travelPath } from './snakesLadders';
+
+// How far each lap after a snake is shifted, so a stretch walked twice shows
+// as two lines instead of one.
+const LAP_SHIFT = 0.9;
+const MAX_LAPS = 4;
+
+const shifted = (point, lap) => ({ x: point.x + lap * LAP_SHIFT, y: point.y + lap * LAP_SHIFT });
+
+/**
+ * A recorded route as drawable pieces, in the 0-100 space of the board overlay.
+ *
+ * `legs` is what to draw: a walk over every tile in between (so it follows
+ * the rows the way a piece does), then the snake or ladder ride if there was
+ * one. `stops` is where each roll ended.
+ */
+export function routeGeometry(moves, cols) {
+    const legs = [];
+    const stops = [];
+    let lap = 0;
+
+    for (const move of moves) {
+        const shift = lap % MAX_LAPS;
+        const step = move.landed >= move.from ? 1 : -1;
+        const walk = [];
+
+        for (let p = move.from; ; p += step) {
+            walk.push(shifted(tileCenter(p, cols), shift));
+            if (p === move.landed) break;
+        }
+
+        if (walk.length > 1) {
+            legs.push({ key: `${move.seq}-walk`, kind: 'walk', points: walk });
+        }
+
+        if (move.jump && move.to !== move.landed) {
+            const type = move.jump === 'snake' ? 'SNAKE' : 'LADDER';
+            const ride = travelPath(move.landed, move.to, cols, type);
+            const points = ride.length ? ride : [tileCenter(move.landed, cols), tileCenter(move.to, cols)];
+
+            if (move.jump === 'snake') lap++;
+
+            legs.push({ key: `${move.seq}-jump`, kind: move.jump, points: points.map((pt, i) => (i === 0 ? shifted(pt, shift) : shifted(pt, lap % MAX_LAPS))) });
+        }
+
+        stops.push({ seq: move.seq, position: move.to, at: shifted(tileCenter(move.to, cols), lap % MAX_LAPS) });
+    }
+
+    return { legs, stops, start: moves.length ? tileCenter(moves[0].from, cols) : null };
+}
+
+export function pathData(points) {
+    return points.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`).join(' ');
+}
+
+/**
+ * The move a live update describes, in the shape the route list holds. The
+ * stream does not carry the die itself; outside the clamp at the finish the
+ * distance walked is the same number.
+ */
+export function moveFromStream(player) {
+    return {
+        seq: player.move_seq,
+        rolled: player.last_move_landed - player.last_move_from,
+        from: player.last_move_from,
+        landed: player.last_move_landed,
+        to: player.current_position,
+        jump: player.last_move_jump,
+        by: null,
+        at: new Date().toISOString(),
+    };
+}

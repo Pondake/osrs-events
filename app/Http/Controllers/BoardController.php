@@ -21,6 +21,7 @@ use App\Notifications\EventStatusChanged;
 use App\Services\BingoService;
 use App\Services\BoardAccessService;
 use App\Services\BoardLeaderboardService;
+use App\Services\BoardRouteService;
 use App\Services\BoardReviewService;
 use App\Services\DiscordAnnouncer;
 use App\Services\EventFinishService;
@@ -518,6 +519,7 @@ class BoardController extends Controller
                 ]]),
             ],
             'players' => $players,
+            'routes' => app(BoardRouteService::class)->forEvent($event, $namesArePublic),
             // Who has the one tile the detail dialog is open on, and who is
             // on the way to it. Optional, so it costs a normal render
             // nothing — see TargetDetailService and squareDetail() above.

@@ -623,3 +623,55 @@ html:not(.dark) .landing-panel {
         transition: none;
     }
 }
+
+/* The route a piece took, drawn over the board when a player is picked. */
+.board-route-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: board-route-in 0.2s ease;
+}
+.board-route__halo {
+    stroke: rgb(0 0 0 / 0.55);
+    stroke-width: 6px;
+}
+.board-route__walk {
+    stroke: var(--ui-primary);
+    stroke-width: 3px;
+}
+.board-route__snake,
+.board-route__ladder {
+    stroke-width: 3px;
+    stroke-dasharray: 2 6;
+}
+.board-route__snake {
+    stroke: var(--ui-error);
+}
+.board-route__ladder {
+    stroke: var(--ui-success);
+}
+.board-route__start {
+    fill: var(--ui-primary);
+}
+.board-route__stop {
+    fill: var(--ui-bg-elevated);
+    stroke: var(--ui-primary);
+    stroke-width: 2px;
+}
+.board-route__stop--active {
+    fill: var(--ui-primary);
+}
+.board-route__label {
+    fill: var(--ui-text-highlighted);
+    font-weight: 700;
+}
+@keyframes board-route-in {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .board-route-overlay {
+        animation: none;
+    }
+}

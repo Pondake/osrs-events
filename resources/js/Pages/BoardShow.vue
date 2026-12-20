@@ -326,6 +326,8 @@
 
                             <board-connectors v-if="!narrow" :connections="snakeLadderConnections" :active-key="activeConnector" :passed-position="playerBoard?.current_position ?? null" clip-ends />
 
+                            <board-route v-if="routeMoves.length && !editMode" :key="routeRow?.id" :moves="routeMoves" :cols="cols" :compact="narrow" :highlight-seq="routeStepSeq" />
+
                             <!-- The piece that moves. Bigger than the avatars
                                  stacked on a tile, and drawn after the top
                                  connector pass so it rides ON the snake rather
@@ -761,9 +763,14 @@
                                     v-for="(p, i) in livePlayers.slice(0, 5)"
                                     :key="p.id"
                                     class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm"
-                                    :class="isMyPlayerRow(p) ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-elevated'"
-                                    @mouseenter="spotlightId = pieceId(p)"
-                                    @mouseleave="spotlightId = null"
+                                    :class="[
+                                        isMyPlayerRow(p) ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-elevated',
+                                        hasRoute(p) ? 'cursor-pointer' : '',
+                                        pinnedRowId === p.id ? 'outline-2 outline-primary' : '',
+                                    ]"
+                                    @mouseenter="spotlightId = pieceId(p); hoveredRowId = p.id"
+                                    @mouseleave="spotlightId = null; hoveredRowId = null"
+                                    @click="togglePinned(p)"
                                 >
                                     <span class="w-4 text-center text-xs font-bold shrink-0" :class="i < 3 ? 'text-primary' : 'text-muted'">{{ i + 1 }}</span>
                                     <img
@@ -843,6 +850,53 @@
                                     :label="$t('leaderboard.show_all', { count: livePlayers.length })"
                                 />
                             </div>
+                            <p v-if="routedPlayers.length && !pinnedRow" class="mt-2 text-xs text-muted text-center">{{ $t('board.route_hint') }}</p>
+                        </u-card>
+
+                        <u-card v-if="pinnedRow" class="ring-2 ring-primary">
+                            <template #header>
+                                <div class="flex items-center gap-2">
+                                    <span class="flex-1 min-w-0 truncate font-semibold">{{ $t('board.route_title', { name: playerName(pinnedRow) }) }}</span>
+                                    <u-button
+                                        v-if="routedPlayers.length > 1"
+                                        icon="i-lucide-chevron-left"
+                                        variant="ghost"
+                                        color="neutral"
+                                        size="xs"
+                                        :aria-label="$t('board.route_previous')"
+                                        @click="cyclePinned(-1)"
+                                    />
+                                    <u-button
+                                        v-if="routedPlayers.length > 1"
+                                        icon="i-lucide-chevron-right"
+                                        variant="ghost"
+                                        color="neutral"
+                                        size="xs"
+                                        :aria-label="$t('board.route_next')"
+                                        @click="cyclePinned(1)"
+                                    />
+                                    <u-button icon="i-lucide-x" variant="ghost" color="neutral" size="xs" :aria-label="$t('board.route_close')" @click="pinnedRowId = null" />
+                                </div>
+                            </template>
+                            <ol class="flex flex-col gap-0.5 -mx-2 max-h-72 overflow-y-auto text-sm">
+                                <li
+                                    v-for="move in pinnedMoves"
+                                    :key="move.seq"
+                                    class="flex items-start gap-2 px-2 py-1 rounded-md hover:bg-elevated"
+                                    @mouseenter="routeStepSeq = move.seq"
+                                    @mouseleave="routeStepSeq = null"
+                                >
+                                    <span class="w-5 text-right text-xs font-bold text-muted tabular-nums shrink-0 pt-0.5">{{ move.seq }}</span>
+                                    <div class="flex-1 min-w-0">
+                                        <div>
+                                            {{ $t('board.route_step', { n: move.rolled, from: move.from + 1, to: move.landed + 1 }) }}
+                                            <span v-if="move.jump === 'ladder'" class="text-success">{{ $t('board.route_ladder', { tile: move.to + 1 }) }}</span>
+                                            <span v-else-if="move.jump === 'snake'" class="text-error">{{ $t('board.route_snake', { tile: move.to + 1 }) }}</span>
+                                        </div>
+                                        <div v-if="move.by && liveBoard.mode === 'TEAM'" class="text-xs text-muted truncate">{{ $t('board.route_by', { name: move.by }) }}</div>
+                                    </div>
+                                </li>
+                            </ol>
                         </u-card>
                     </div>
                 </div>
@@ -965,6 +1019,7 @@ import { computed, defineAsyncComponent, defineComponent, onMounted, ref, shallo
 import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import BoardRoute from '@/Components/BoardRoute.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import BoardConnectors from '@/Components/BoardConnectors.vue';
@@ -985,6 +1040,7 @@ import TileSurface from '@/Components/TileSurface.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
 import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, claimAreaIsShown, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
+import { moveFromStream } from '@/Support/boardRoute';
 import { bridgeParts, connection, endTiles, isSameRow, ladderParts, snakeParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
@@ -1011,6 +1067,8 @@ const props = defineProps({
     tileDetail: { type: Object, default: null },
     playerBoard: { type: Object, default: null },
     players: { type: Array, default: () => [] },
+    // Every recorded move, keyed by player board id.
+    routes: { type: Object, default: () => ({}) },
     // Whether the pieces on this board may be named. False on a listed
     // invite-only event, where the progress is public and the roster is
     // not — see BoardAccessService::canSeeParticipants(). Sent as its own
@@ -1077,6 +1135,9 @@ const breadcrumbs = computed(() => [
 // board's own channel — a roll moves one player and everybody watching should
 // see it, the same as a bingo square being ticked.
 const livePlayers = ref([...props.players]);
+
+const liveRoutes = ref({ ...props.routes });
+watch(() => props.routes, (value) => (liveRoutes.value = { ...value }));
 
 // Same first-paint-then-stream shape as the players list: somebody getting
 // home is a fact about the board, so every open page hears it on the
@@ -2099,6 +2160,11 @@ watch(
                 continue;
             }
 
+            const route = liveRoutes.value[player.id] ?? [];
+            if (!route.length || route[route.length - 1].seq < seq) {
+                liveRoutes.value = { ...liveRoutes.value, [player.id]: [...route, moveFromStream(player)] };
+            }
+
             if (isMyPlayerRow(player) ? !ownAnimationOn.value : !othersAnimationOn.value) {
                 continue;
             }
@@ -2154,12 +2220,38 @@ function pieceId(p) {
  */
 const spotlightId = ref(null);
 
+// A clicked leaderboard row keeps its spotlight and shows its route until it
+// is closed; hovering another row previews that one meanwhile. By row id, not
+// piece id: on an anonymous board every piece id is null.
+const pinnedRowId = ref(null);
+const hoveredRowId = ref(null);
+const routeStepSeq = ref(null);
+
+const routeOf = (row) => (row ? liveRoutes.value[row.id] ?? [] : []);
+const hasRoute = (row) => routeOf(row).length > 0;
+const routedPlayers = computed(() => livePlayers.value.filter(hasRoute));
+const pinnedRow = computed(() => livePlayers.value.find((row) => row.id === pinnedRowId.value) ?? null);
+const pinnedMoves = computed(() => routeOf(pinnedRow.value));
+const routeRow = computed(() => livePlayers.value.find((row) => row.id === (hoveredRowId.value ?? pinnedRowId.value)) ?? null);
+const routeMoves = computed(() => routeOf(routeRow.value));
+
+function togglePinned(row) {
+    if (!hasRoute(row)) return;
+    pinnedRowId.value = pinnedRowId.value === row.id ? null : row.id;
+}
+
+function cyclePinned(step) {
+    const list = routedPlayers.value;
+    const at = list.findIndex((row) => row.id === pinnedRowId.value);
+    pinnedRowId.value = list[(at + step + list.length) % list.length].id;
+}
+
 // A selected tile holds the same effect until another is picked or its card
 // is closed; pointing at a row takes over while the pointer is there.
 const spotlight = computed(() => {
-    const p = livePlayers.value.find((row) => pieceId(row) === spotlightId.value);
+    const p = livePlayers.value.find((row) => pieceId(row) === spotlightId.value) ?? (spotlightId.value === null ? pinnedRow.value : null);
 
-    if (p) return { id: spotlightId.value, position: p.current_position };
+    if (p) return { id: pieceId(p), position: p.current_position };
 
     if (clickedTile.value && !editMode.value && clickedTile.value.position !== props.playerBoard?.current_position) {
         return { id: null, position: clickedTile.value.position };
