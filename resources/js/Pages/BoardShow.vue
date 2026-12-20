@@ -136,7 +136,11 @@
                                 @toggle="replay.toggle"
                                 @seek="replay.seek"
                                 @speed="replay.setSpeed"
+                                :people="replayPeople"
+                                :only="replay.only.value"
                                 @close="closeReplay"
+                                @follow="replay.toggleOnly"
+                                @follow-all="replay.setOnly([])"
                             />
                         </client-only>
                         <tile-surface
@@ -881,11 +885,7 @@
                                     @click="showAllPlayers = !showAllPlayers"
                                 />
                             </div>
-                            <div v-if="replay.active.value" class="mt-2 flex flex-col items-center gap-1 text-xs text-muted text-center">
-                                <p>{{ $t('events.replay_filter_hint') }}</p>
-                                <u-button v-if="replay.only.value.length" variant="ghost" size="xs" color="neutral" icon="i-lucide-users" :label="$t('events.replay_filter_clear')" @click="replay.setOnly([])" />
-                            </div>
-                            <p v-else-if="routedPlayers.length && !pinnedRow" class="mt-2 text-xs text-muted text-center">{{ $t('board.route_hint') }}</p>
+                            <p v-if="routedPlayers.length && !pinnedRow && !replay.active.value" class="mt-2 text-xs text-muted text-center">{{ $t('board.route_hint') }}</p>
                         </u-card>
 
                         <u-card v-if="pinnedRow" class="ring-2 ring-primary">
@@ -2336,6 +2336,13 @@ const replayColor = (id) => {
 
     return at < 0 ? null : TRAIL_COLORS[at % TRAIL_COLORS.length];
 };
+
+const replayPeople = computed(() => routedPlayers.value.map((p) => ({
+    id: p.id,
+    name: playerName(p),
+    avatarUrl: p.team?.icon_url ?? p.team?.guild_icon_url ?? p.user?.avatar_url ?? null,
+    color: replayColor(p.id),
+})));
 
 const replayTrails = computed(() => {
     if (!replay.active.value) return [];
