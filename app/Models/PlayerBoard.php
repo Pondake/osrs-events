@@ -36,4 +36,9 @@ class PlayerBoard extends Model
     {
         return $this->hasMany(CompletedTile::class);
     }
+
+    public function moves(): HasMany
+    {
+        return $this->hasMany(BoardMove::class)->orderBy('seq');
+    }
 }

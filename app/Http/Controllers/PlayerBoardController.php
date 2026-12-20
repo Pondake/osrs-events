@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Board;
+use App\Models\BoardMove;
 use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventParticipant;
@@ -113,7 +114,7 @@ class PlayerBoardController extends Controller
             }
         }
 
-        $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles) {
+        $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles, $rolled) {
             $isToday = $playerBoard->last_roll_date?->isToday() ?? false;
 
             // Only if nobody moved this board since it was read: two team
@@ -135,6 +136,17 @@ class PlayerBoardController extends Controller
             if ($updated === 0) {
                 return false;
             }
+
+            BoardMove::create([
+                'player_board_id' => $playerBoard->id,
+                'user_id' => Auth::id(),
+                'seq' => $playerBoard->move_seq + 1,
+                'rolled' => $rolled,
+                'from_position' => $previousPosition,
+                'landed_position' => $landedOn,
+                'to_position' => $newPosition,
+                'jump' => $jump,
+            ]);
 
             if ($jump === 'snake') {
                 // Everything past where the snake dropped you, not just the
