@@ -2197,7 +2197,6 @@
     "leaderboard.path_snake_and_ladder": "Both a snake and a ladder are on the path ahead",
     "leaderboard.player_count": ":count players in this event",
     "leaderboard.see_more": "Full leaderboard",
-    "leaderboard.show_all": "See all :count players",
     "leaderboard.tile_number": "#:n",
     "leaderboard.tiles_left": "left",
     "leaderboard.tiles_remaining": "Tiles remaining",
@@ -2745,6 +2744,7 @@
     "supporters.consent_discord": "Helped out and want your name added, or taken off? Ask in the Discord.",
     "supporters.empty_body": "This page thanks the people who test, suggest and support OSRS Events. Names only go up with their permission, and nobody is listed yet.",
     "supporters.empty_title": "No names here yet",
+    "supporters.manage": "Manage supporters",
     "supporters.role_donor": "Donors",
     "supporters.role_ideas": "Ideas and feedback",
     "supporters.role_tester": "Beta testers",
@@ -3127,5 +3127,16 @@
     "board.turn_roll_after_task": "Mark the task complete first, then roll.",
     "events.more_actions": "More actions",
     "events.no_longer_host": "You are no longer a host of this event.",
-    "events.now_host": "You are now a host of this event."
+    "events.now_host": "You are now a host of this event.",
+    "board.route_title": "Route of :name",
+    "board.route_hint": "Click a player to see the route they took.",
+    "board.route_step": "Rolled :n, tile :from to :to",
+    "board.route_ladder": "then a ladder up to :tile",
+    "board.route_snake": "then a snake down to :tile",
+    "board.route_by": "Rolled by :name",
+    "board.route_previous": "Previous player",
+    "board.route_next": "Next player",
+    "board.route_close": "Hide route",
+    "board.leaderboard_more": "Show all :count players",
+    "board.leaderboard_fewer": "Show fewer"
 }
