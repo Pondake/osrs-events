@@ -12,8 +12,14 @@ php artisan pages:sync-legal          # apply it
 ```
 
 It **overwrites** those two page bodies, so anything edited through admin →
-Content on `/privacy` or `/terms` is replaced. That is why it is a command
-somebody runs on purpose and not something a deploy does quietly.
+Content on `/privacy` or `/terms` is replaced. The deploy script runs it for
+`/privacy` only, after `migrate`, and the CMS editor warns on that page:
+
+```bash
+php artisan pages:sync-legal --slug=privacy
+```
+
+`/terms` stays editable through the CMS and is synced by hand.
 
 Still true, and still the point: **this is a legal document and being accurate
 is the floor, not the whole bar.** Everything below is what the code does. None

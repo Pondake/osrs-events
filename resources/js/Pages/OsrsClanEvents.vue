@@ -21,11 +21,8 @@
                 :description="$t('lock.app_not_open')"
             />
             <template v-else>
-                <u-button v-if="isAuthenticated" href="/events" color="primary" icon="i-simple-icons-discord" :label="$t('landing.cta_create')" />
-                <!-- route() called directly in the template, not from script —
-                     it's only bound on Vue's globalProperties (template-only
-                     access) by the ZiggyVue plugin. -->
-                <u-button v-else to="/login" color="primary" icon="i-lucide-log-in" :label="$t('landing.cta_login')" />
+                <u-button v-if="isAuthenticated" href="/events" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
+                <u-button v-else href="/login" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
             </template>
         </template>
 
@@ -124,7 +121,6 @@ const features = [
     { icon: 'i-lucide-users', title: trans('landing.clan_events.feature_teams_title'), description: trans('landing.clan_events.feature_teams_desc') },
     { icon: 'i-lucide-link', title: trans('landing.clan_events.feature_invites_title'), description: trans('landing.clan_events.feature_invites_desc') },
     { icon: 'i-lucide-trophy', title: trans('landing.clan_events.feature_leaderboard_title'), description: trans('landing.clan_events.feature_leaderboard_desc') },
-    { icon: 'i-lucide-heart', title: trans('landing.clan_events.feature_free_title'), description: trans('landing.clan_events.feature_free_desc') },
 ];
 
 const accessModes = [

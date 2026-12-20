@@ -70,6 +70,9 @@ class Event extends Model
         // entry, not a field somebody can slip into an ordinary settings save.
     ];
 
+    // Host and admin only; every page that shows it adds it by hand.
+    protected $hidden = ['share_visits'];
+
     // The column default, known before the first save as well.
     protected $attributes = ['allow_alts' => true];
 

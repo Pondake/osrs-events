@@ -564,6 +564,7 @@ class BoardController extends Controller
             'teamOptions' => $user === null ? [] : app(EventParticipationService::class)->enterableTeams($user, $event),
             'joined' => $user !== null && app(EventParticipationService::class)->has($user, $event),
             'canEdit' => $canEdit,
+            'shareVisits' => $canEdit ? $event->share_visits : null,
             // Only to somebody who may edit the event. A webhook URL is a
             // capability, not a setting: anyone holding it can post into that
             // Discord channel, so it must never ride along in EventCard,
@@ -817,6 +818,7 @@ class BoardController extends Controller
             // judging to judge it.
             'pending' => $canEdit ? $bingo->pendingQueue($card) : [],
             'canEdit' => $canEdit,
+            'shareVisits' => $canEdit ? $event->share_visits : null,
             'webhookUrl' => $canEdit ? $event->discord_webhook_url : null,
             // Withheld the same way, for a plainer reason than the URL: this
             // is a warning about a settings field, so it only means anything
@@ -902,6 +904,7 @@ class BoardController extends Controller
             'isParticipant' => app(EventParticipationService::class)->has($user, $event)
                 || $event->standings()->where('user_id', $user?->id)->exists(),
             'canEdit' => $user?->canEditEvent($event) ?? false,
+            'shareVisits' => $user?->canEditEvent($event) ? $event->share_visits : null,
             'webhookUrl' => $user?->canEditEvent($event) ? $event->discord_webhook_url : null,
             'webhookFailedAt' => $user?->canEditEvent($event) ? $event->discord_webhook_failed_at : null,
             'announcements' => $this->announcementSettings($event, $user?->canEditEvent($event) ?? false),

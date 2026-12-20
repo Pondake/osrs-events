@@ -9,7 +9,7 @@
         :quick-facts="quickFacts"
     >
         <template #cta>
-            <u-button href="/osrs-snakes-and-ladders" color="primary" icon="i-lucide-arrow-up-from-line" :label="$t('landing.event_ideas.supported_cta')" />
+            <u-button href="/osrs-snakes-and-ladders" color="primary" icon="i-lucide-dice-6" :label="$t('landing.event_ideas.supported_cta')" />
         </template>
 
         <p :class="prose.p">{{ $t('landing.event_ideas.intro') }}</p>

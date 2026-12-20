@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Page;
 use App\Models\PluginRequestStat;
+use App\Models\PushSubscription;
+use App\Models\Role;
+use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\LegalPages;
 use Carbon\CarbonInterval;
@@ -181,6 +184,30 @@ class LegalPagesTest extends TestCase
             PluginRequestStat::RETENTION_DAYS.' days',
             json_encode(LegalPages::privacy()),
         );
+    }
+
+    #[Test]
+    public function the_privacy_page_states_when_a_dead_push_device_is_deleted(): void
+    {
+        $this->assertStringContainsString(
+            'within '.PushSubscription::EXPIRED_RETENTION_DAYS.' days',
+            json_encode(LegalPages::privacy()),
+        );
+    }
+
+    #[Test]
+    public function the_cms_editor_warns_only_on_the_page_the_deploy_overwrites(): void
+    {
+        $admin = tap(User::factory()->create())->assignRole(Role::findOrCreate('ADMIN', 'web'));
+
+        foreach (['privacy' => true, 'terms' => false] as $slug => $warned) {
+            $page = Page::create(['slug' => $slug, 'title' => ucfirst($slug), 'is_published' => true, 'blocks' => []]);
+
+            $this->actingAs($admin)
+                ->get("/admin/content/{$page->slug}")
+                ->assertOk()
+                ->assertInertia(fn ($p) => $p->where('page.syncedOnDeploy', $warned));
+        }
     }
 
     /** What a host may do to the people in their event, which nothing said. */

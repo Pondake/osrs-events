@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\AuditLog;
 use App\Models\PluginRequestStat;
+use App\Models\PushSubscription;
 use App\Models\UserNotification;
 use Carbon\CarbonInterval;
 
@@ -30,6 +31,9 @@ final class LegalPages
 {
     public const SLUGS = ['privacy', 'terms'];
 
+    /** Rewritten by `pages:sync-legal --slug=privacy` in the deploy script, so CMS edits do not last. */
+    public const SYNCED_ON_DEPLOY = ['privacy'];
+
     /**
      * How long an idle session survives, in words.
      *
@@ -40,9 +44,7 @@ final class LegalPages
      * the two together.
      *
      * The number is the session driver's own — Laravel's database handler
-     * deletes rows whose last activity is older than this. Push
-     * subscriptions have no equivalent, because nothing prunes them, which
-     * is why this page states a period for one and not the other.
+     * deletes rows whose last activity is older than this.
      */
     private static function sessionLifetime(): string
     {
@@ -125,7 +127,7 @@ final class LegalPages
                 'blocks' => [
                     ['type' => 'list', 'props' => ['items' => [
                         ['text' => 'We do not read your Discord messages. The login only ever asks for your identity and your server list.'],
-                        ['text' => 'We do not run analytics, advertising or third-party tracking of any kind. Every script and font is served from this site.'],
+                        ['text' => 'We do not run analytics, advertising or third-party tracking of any kind. Every script and font is served from this site. The one count we keep: how often an event was opened from a link made with its Share button. That is a single number per event; to count each visitor only once a day, a one-way hash of their IP address is kept until it expires after 24 hours. It is not linked to an account.'],
                         ['text' => 'We do not sell or share your data with anyone.'],
                     ]]],
                 ],
@@ -166,7 +168,7 @@ final class LegalPages
                         ['text' => '**Notifications in the bell**: '.UserNotification::RETENTION_DAYS.' days.'],
                         ['text' => '**Audit log entries**: '.AuditLog::retentionDays().' days.'],
                         ['text' => '**Plugin request counts**: '.PluginRequestStat::RETENTION_DAYS.' days.'],
-                        ['text' => '**A device registered for notifications** stays until you remove it, or until its push service tells us it no longer exists.'],
+                        ['text' => '**A device registered for notifications** stays until you remove it. Once its push service tells us it no longer exists, it is deleted within '.PushSubscription::EXPIRED_RETENTION_DAYS.' days.'],
                         ['text' => '**A deleted event** is hidden rather than erased at once, so one deleted by mistake can be restored. Your own progress in it goes when your account does.'],
                     ]]],
                     ['type' => 'prose', 'props' => ['text' => 'The database is also backed up, so a deleted record can survive in a backup until that backup is replaced.']],

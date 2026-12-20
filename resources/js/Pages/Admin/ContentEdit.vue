@@ -14,6 +14,16 @@
              PageRenderer the public page does, so what it shows is what the
              page will be, not an approximation of it. That is the payoff for
              having built the renderer before the editor. -->
+        <u-alert
+            v-if="page.syncedOnDeploy"
+            class="mb-6"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-triangle-alert"
+            :title="$t('cms.synced_on_deploy_title')"
+            :description="$t('cms.synced_on_deploy_desc')"
+        />
+
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
             <div class="space-y-6">
                 <u-card>

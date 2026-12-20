@@ -8,7 +8,7 @@
                  without one. The BUTTON below stays in code: which one you
                  get depends on whether you are signed in, and that is
                  behaviour rather than content. -->
-            <u-page-hero :title="heroTitle" :description="heroDescription">
+            <u-page-hero :title="heroTitle" :description="heroDescription" :ui="{ description: 'max-w-xl mx-auto' }">
                 <template #links>
                     <!-- Stacked rather than laid out in one row, because the
                          locked state puts a paragraph where the others put a
@@ -30,7 +30,7 @@
                         <div class="flex flex-wrap gap-3 max-sm:*:grow max-sm:*:justify-center sm:justify-center">
                             <template v-if="!locked">
                                 <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" />
-                                <u-button v-else to="/login" size="xl" icon="i-lucide-log-in" color="primary" :label="$t('home.cta_login')" />
+                                <u-button v-else href="/login" size="xl" icon="i-lucide-plus" color="primary" :label="$t('landing.cta_create')" />
                             </template>
 
                             <!-- Deliberately the one thing on this page that
@@ -117,6 +117,7 @@ import PluginDemoVideo from '@/Components/PluginDemoVideo.vue';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
 import { useCurrentPage } from '@/Support/pageState';
+import { GUIDE_LINKS } from '@/Support/guides';
 
 const { isAuthenticated, isAdmin } = useAuth();
 
@@ -158,24 +159,21 @@ const seo = {
 };
 
 const features = [
-    { icon: 'i-simple-icons-discord', title: trans('home.feature_discord_title'), description: trans('home.feature_discord_desc') },
-    // Reordered so the first thing said about the product is that it runs
-    // more than one kind of event. The old list opened with boards and then
-    // spent two more entries on dice and snakes, which read as a Snakes &
-    // Ladders site with some extras — true once, not any more.
-    { icon: 'i-lucide-layers', title: trans('home.feature_types_title'), description: trans('home.feature_types_desc') },
+    { icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
     { icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
     { icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc') },
     { icon: 'i-lucide-list-checks', title: trans('home.feature_tasks_title'), description: trans('home.feature_tasks_desc') },
+    { icon: 'i-simple-icons-discord', title: trans('home.feature_discord_title'), description: trans('home.feature_discord_desc') },
     { icon: 'i-lucide-user-round', title: trans('home.feature_profile_title'), description: trans('home.feature_profile_desc') },
 ];
 
-const guideLinks = [
-    { label: trans('nav.snakes'), to: '/osrs-snakes-and-ladders', icon: 'i-lucide-arrow-up-from-line', color: 'primary', variant: 'outline' },
-    { label: trans('nav.clan_events'), to: '/osrs-clan-events', icon: 'i-lucide-users', color: 'neutral', variant: 'outline' },
-    { label: trans('nav.event_ideas'), to: '/osrs-event-ideas', icon: 'i-lucide-lightbulb', color: 'neutral', variant: 'outline' },
-    { label: trans('nav.tile_ideas'), to: '/osrs-bingo-tile-ideas', icon: 'i-lucide-list-checks', color: 'neutral', variant: 'outline' },
-];
+const guideLinks = GUIDE_LINKS.map((link, i) => ({
+    label: trans(`home.guide_link_${link.key}`),
+    to: link.to,
+    icon: link.icon,
+    color: i === 0 ? 'primary' : 'neutral',
+    variant: 'outline',
+}));
 
 const adminLinks = [
     { label: trans('nav.admin_boards'), to: '/admin/events', icon: 'i-lucide-settings', color: 'primary', variant: 'outline' },

@@ -71,6 +71,7 @@ class BoardController extends Controller
             // and a save of the title alone writes them to the card.
             'boards' => $boards->map(fn (Event $event) => [
                 ...$event->toArray(),
+                'share_visits' => $event->share_visits,
                 'card' => EventCard::cardSettings($event->bingoCard),
             ]),
             // Keyed by event id, because this page edits whichever row was

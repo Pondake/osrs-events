@@ -27,6 +27,7 @@ use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\EventBlueprintController;
 use App\Http\Controllers\EventDraftController;
 use App\Http\Controllers\EventParticipationController;
+use App\Http\Controllers\EventShareVisitController;
 use App\Http\Controllers\EventStreamController;
 use App\Http\Controllers\EventWebhookTestController;
 use App\Http\Controllers\IndexNowKeyController;
@@ -230,6 +231,9 @@ Route::get('/events/{event}/leaderboard', [LeaderboardController::class, 'show']
 Route::get('/events/{event}/stream', EventStreamController::class)
     ->name('events.stream');
 Route::get('/events/{event}/join/{token}', [BoardController::class, 'joinByLink'])->name('events.join-link');
+Route::post('/events/{event}/share-visit', EventShareVisitController::class)
+    ->middleware('throttle:20,1')
+    ->name('events.share-visit');
 
 // The one thing a logged-in account is allowed to do before it has an OSRS
 // username — everything else in the group below redirects here until it does.

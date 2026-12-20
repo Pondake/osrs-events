@@ -11,6 +11,7 @@
                         :event="liveEvent"
                         :streaming="streaming"
                         :stale="stale"
+                        :share-visits="shareVisits"
                     >
                         <template #meta>
                             <!-- The skill's own icon, beside the line that
@@ -69,6 +70,8 @@
                             :join-label="$t('events.enter')"
                             :leave-label="$t('events.leave')"
                         />
+
+                        <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
 
                         <!-- The page has always been handed `canEdit` and
                              never rendered anything with it, so an owner had
@@ -422,6 +425,7 @@ import EventSeoHead from '@/Components/EventSeoHead.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
+import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
@@ -492,6 +496,7 @@ const props = defineProps({
     osrsUsername: { type: String, default: null },
     isParticipant: { type: Boolean, default: false },
     canEdit: { type: Boolean, default: false },
+    shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
     // invited to — the heading says so rather than letting it be silent.
     viewingAsAdmin: { type: Boolean, default: false },
