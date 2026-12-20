@@ -46,7 +46,23 @@ export function routeGeometry(moves, cols) {
         stops.push({ seq: move.seq, position: move.to, at: shifted(tileCenter(move.to, cols), lap % MAX_LAPS) });
     }
 
-    return { legs, stops, start: moves.length ? tileCenter(moves[0].from, cols) : null };
+    const trace = legs.flatMap((leg) => leg.points);
+    const lengths = [0];
+    for (let i = 1; i < trace.length; i++) {
+        lengths.push(lengths[i - 1] + Math.hypot(trace[i].x - trace[i - 1].x, trace[i].y - trace[i - 1].y));
+    }
+    const total = lengths.at(-1) || 1;
+
+    // Where along the whole route each stop is reached, 0 to 1, so it can
+    // appear when the line drawing in gets there.
+    let cursor = 0;
+    for (const stop of stops) {
+        while (cursor < trace.length - 1 && (trace[cursor].x !== stop.at.x || trace[cursor].y !== stop.at.y)) cursor++;
+        stop.reachedAt = trace.length ? lengths[cursor] / total : 0;
+        cursor++;
+    }
+
+    return { legs, stops, trace, start: moves.length ? tileCenter(moves[0].from, cols) : null };
 }
 
 export function pathData(points) {

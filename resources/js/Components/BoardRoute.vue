@@ -5,8 +5,21 @@
         preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
+        :style="{ '--route-ms': `${duration}ms` }"
     >
-        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <mask :id="maskId" maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110">
+            <path
+                :d="pathData(geometry.trace)"
+                pathLength="1"
+                class="board-route__trace"
+                fill="none"
+                stroke="white"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            />
+        </mask>
+
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round" :mask="`url(#${maskId})`">
             <path
                 v-for="leg in geometry.legs"
                 :key="`${leg.key}-halo`"
@@ -25,7 +38,7 @@
 
         <circle v-if="geometry.start" :cx="geometry.start.x" :cy="geometry.start.y" :r="dot * 0.7" class="board-route__start" />
 
-        <g v-for="stop in geometry.stops" :key="stop.seq">
+        <g v-for="stop in geometry.stops" :key="stop.seq" class="board-route__reveal" :style="{ animationDelay: `${Math.round(stop.reachedAt * duration)}ms` }">
             <circle
                 :cx="stop.at.x"
                 :cy="stop.at.y"
@@ -48,7 +61,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 
 import { pathData, routeGeometry } from '@/Support/boardRoute';
 
@@ -61,6 +74,11 @@ const props = defineProps({
 });
 
 const geometry = computed(() => routeGeometry(props.moves, props.cols));
+
+// Quick enough to read as one gesture, slow enough to follow the order.
+const duration = computed(() => Math.min(1600, Math.max(500, props.moves.length * 45)));
+
+const maskId = `route-${useId()}`;
 
 const dot = computed(() => (props.compact ? 1.1 : 1.7) * (7 / props.cols));
 </script>

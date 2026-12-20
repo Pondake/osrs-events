@@ -11,7 +11,7 @@ describe('routeGeometry', () => {
         expect(legs[0].points).toHaveLength(5);
         // Tile 7 is the first tile of the second row, straight above tile 6.
         expect(legs[0].points[2]).toEqual(tileCenter(7, 7));
-        expect(stops).toEqual([{ seq: 1, position: 9, at: tileCenter(9, 7) }]);
+        expect(stops).toMatchObject([{ seq: 1, position: 9, at: tileCenter(9, 7) }]);
     });
 
     it('adds the ride after landing on a snake or ladder', () => {
@@ -50,5 +50,18 @@ describe('moveFromStream', () => {
         const move = moveFromStream({ move_seq: 4, last_move_from: 3, last_move_landed: 8, current_position: 20, last_move_jump: 'ladder' });
 
         expect(move).toMatchObject({ seq: 4, rolled: 5, from: 3, landed: 8, to: 20, jump: 'ladder', by: null });
+    });
+});
+
+describe('stop timing', () => {
+    it('reaches each stop in order and the last one at the end', () => {
+        const { stops } = routeGeometry([
+            { seq: 1, from: 0, landed: 3, to: 3, jump: null },
+            { seq: 2, from: 3, landed: 5, to: 15, jump: 'ladder' },
+        ], 7);
+
+        expect(stops[0].reachedAt).toBeGreaterThan(0);
+        expect(stops[0].reachedAt).toBeLessThan(stops[1].reachedAt);
+        expect(stops[1].reachedAt).toBeCloseTo(1);
     });
 });

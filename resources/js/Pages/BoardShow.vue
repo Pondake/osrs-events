@@ -760,7 +760,7 @@
                             <!-- -mx-2 undoes the rows' px-2, which only exists for the own-row highlight. -->
                             <div class="flex flex-col gap-1 -mx-2">
                                 <div
-                                    v-for="(p, i) in livePlayers.slice(0, 5)"
+                                    v-for="(p, i) in (showAllPlayers ? livePlayers : livePlayers.slice(0, 5))"
                                     :key="p.id"
                                     class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm"
                                     :class="[
@@ -843,11 +843,12 @@
                             </div>
                             <div v-if="livePlayers.length > 5" class="mt-1 text-center">
                                 <u-button
-                                    :href="`/events/${liveBoard.id}/participants#leaderboard`"
                                     variant="ghost"
                                     size="xs"
                                     color="neutral"
-                                    :label="$t('leaderboard.show_all', { count: livePlayers.length })"
+                                    :trailing-icon="showAllPlayers ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                                    :label="showAllPlayers ? $t('board.leaderboard_fewer') : $t('board.leaderboard_more', { count: livePlayers.length })"
+                                    @click="showAllPlayers = !showAllPlayers"
                                 />
                             </div>
                             <p v-if="routedPlayers.length && !pinnedRow" class="mt-2 text-xs text-muted text-center">{{ $t('board.route_hint') }}</p>
@@ -2224,6 +2225,7 @@ const spotlightId = ref(null);
 // is closed; hovering another row previews that one meanwhile. By row id, not
 // piece id: on an anonymous board every piece id is null.
 const pinnedRowId = ref(null);
+const showAllPlayers = ref(false);
 const hoveredRowId = ref(null);
 const routeStepSeq = ref(null);
 
