@@ -58,28 +58,37 @@ onMounted(() => {
     const step = () => {
         const { left, right, top, bottom } = card;
         t++;
-        for (let y = top; y <= bottom; y++) {
-            ignite(left, y, 0.9);
-            ignite(right, y, 0.9);
-        }
-        // Along the top the heat wanders, so it burns in tongues instead of one even band.
-        for (let x = left + 1; x < right; x++) {
-            const wave = (Math.sin(x * 0.09 + t * 0.05) + Math.sin(x * 0.09 - t * 0.05)) / 2;
-            ignite(x, top, Math.max(0, 0.15 + 0.55 * wave));
-        }
-
-        for (let y = 1; y < rows; y++) {
+        // Each cell pulls from a neighbour below. Pushing upward instead lets
+        // the last writer in a row win, which made the whole fire lean one
+        // way. The pull favours the side nearer the card, mirrored about the
+        // middle, so the flames curl outwards on both sides alike.
+        const middle = (cols - 1) / 2;
+        for (let y = 0; y < rows - 1; y++) {
             for (let x = 0; x < cols; x++) {
-                const from = y * cols + x;
-                // Drift and cooling drawn apart: tied together, the flames
-                // that drift one way also cool slowest and the fire leans.
-                const to = from - cols + Math.floor(Math.random() * 3) - 1;
-                if (to >= 0) heat[to] = Math.max(0, heat[from] - (Math.random() < 0.7 ? 1 : 0));
+                const roll = Math.random();
+                const inward = x < middle ? 1 : -1;
+                const offset = roll < 0.45 ? inward : roll < 0.8 ? 0 : -inward;
+                const below = Math.min(cols - 1, Math.max(0, x + offset));
+                const source = heat[(y + 1) * cols + below];
+                heat[y * cols + x] = Math.max(0, source - (Math.random() < 0.7 ? 1 : 0));
             }
         }
 
         // Behind the card nothing shows, and nothing should rise out of it either.
         for (let y = top + 1; y <= bottom; y++) heat.fill(0, y * cols + left + 1, y * cols + right);
+
+        // Hottest at the bottom of the card, so the sides burn upwards
+        // instead of throwing a short flame sideways from every row.
+        for (let y = top; y <= bottom; y++) {
+            const rise = (y - top) / Math.max(1, bottom - top);
+            ignite(left, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2));
+            ignite(right, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2));
+        }
+        // Along the top the heat wanders, so it burns in tongues instead of one even band.
+        for (let x = left + 1; x < right; x++) {
+            const wave = (Math.sin(x * 0.09 + t * 0.05) + Math.sin(x * 0.09 - t * 0.05)) / 2;
+            ignite(x, top, Math.max(0, 0.25 + 0.5 * wave));
+        }
     };
 
     const paint = () => {
