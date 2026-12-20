@@ -20,6 +20,9 @@ importers:
       '@nuxt/ui':
         specifier: ^4.12.0
         version: 4.12.2(a145422cd5e2ef3fd010ddce22565126)
+      '@unhead/vue':
+        specifier: 3.4.3
+        version: 3.4.3(@oxc-project/types@0.156.0)(esbuild@0.28.2)(lightningcss@1.33.0)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0))(vue@3.5.45(typescript@6.0.3))
       '@vue/server-renderer':
         specifier: ^3.5.45
         version: 3.5.45

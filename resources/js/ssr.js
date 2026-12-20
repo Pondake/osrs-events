@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderToString } from '@vue/server-renderer';
+import { createHead, renderSSRHead } from '@unhead/vue/server';
 import { createSSRApp, h } from 'vue';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from 'ziggy-js';
@@ -30,15 +31,22 @@ function ssrPort() {
     return port || 13714;
 }
 
+// Nuxt UI puts its colour variables (--ui-color-*, --ui-primary) in a head
+// <style> through unhead, which Inertia's SSR head does not collect. Without
+// them the page paints without a background until app.js has run, which in
+// dark mode is a white flash. A server head installed before Nuxt UI is used
+// instead of its client one, and its tags are added to Inertia's head.
 createServer(
-    (page) =>
-        createInertiaApp({
+    async (page) => {
+        const unhead = createHead({ disableDefaults: true });
+        const result = await createInertiaApp({
             page,
             render: renderToString,
             resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
             setup({ App, props, plugin }) {
                 return createSSRApp({ render: () => h(AppRoot, { page: App, pageProps: props }) })
                     .use(plugin)
+                    .use(unhead)
                     .use(ui)
                     .use(ZiggyVue, page.props.ziggy)
                     // Eager glob: a dynamic import() here would resolve after renderToString() has already run.
@@ -50,6 +58,10 @@ createServer(
                         },
                     });
             },
-        }),
+        });
+        const { headTags } = await renderSSRHead(unhead);
+
+        return { ...result, head: [...result.head, headTags] };
+    },
     { port: ssrPort() },
 );

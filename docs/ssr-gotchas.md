@@ -175,3 +175,12 @@ list itself is unchanged.
    loading screen, while crawlers and link previews only ever see the text.
    Fixed by moving to Inertia v3, which awaits the render. Stay on v3 or
    later; v2 cannot be combined with a current Vue.
+19. **Nuxt UI's colour variables only exist once app.js has run.** The
+   `--ui-color-*` shades and `--ui-primary` & co. come from a head `<style>`
+   that Nuxt UI adds through unhead, and Inertia's SSR head does not collect
+   unhead's tags. The server-rendered page then paints with no background
+   until the bundle loads: harmless in light mode (`--ui-bg` is a literal
+   white), a white flash in dark mode. `ssr.js` installs a server unhead
+   before Nuxt UI and appends its tags to Inertia's head. The inline script
+   in `app.blade.php` that sets `.dark` before first paint is the other half;
+   neither fixes the flash alone.
