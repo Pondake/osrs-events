@@ -83,22 +83,12 @@
             </template>
         </u-alert>
 
-        <!-- Somebody got home. Everyone sees this, not only the person it
-             happened to: the celebration this replaces was a modal in one
-             browser that a refresh erased, so an event could be won and the
-             other twenty people playing it would never find out.
-
-             Two sentences, because the difference between them is the only
-             thing anyone needs: under CONTINUE the podium is still filling
-             up and the board is still open, under STOP the first finish
-             ended it — which is also why the dice have gone, a question the
-             page should answer before it is asked. -->
-        <u-alert
-            v-if="finishNotice"
-            :color="event.closed_at ? 'success' : 'primary'"
-            variant="subtle"
-            :icon="event.closed_at ? 'i-lucide-trophy' : 'i-lucide-flag'"
-            :description="finishNotice"
+        <!-- Everyone sees this, not only the person it happened to. -->
+        <event-winner-card
+            v-if="winnerPlaces"
+            :places="winnerPlaces"
+            :team="event.mode === 'TEAM'"
+            :subtitle="$t(event.closed_at ? 'events.winner_finished_first' : 'events.winner_board_open')"
         />
 
         <!-- The moment a host knows whether the format was worth keeping.
@@ -135,6 +125,7 @@ import { trans } from 'laravel-vue-i18n';
 import { eventStatus } from '@/Support/board';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import BlueprintSaveModal from '@/Components/BlueprintSaveModal.vue';
+import EventWinnerCard from '@/Components/EventWinnerCard.vue';
 
 const props = defineProps({
     event: { type: Object, required: true },
@@ -159,33 +150,16 @@ const props = defineProps({
 const status = computed(() => eventStatus(props.event));
 
 /**
- * Who won, and whether that was the end of it.
- *
- * Reads the first row rather than a "winner" field: the list is already in
- * finish order, and a second source for the same fact is a second thing to
- * keep in step.
+ * Nothing while the top of the podium can still change: a host approving the
+ * second submission first would otherwise crown the wrong team while the real
+ * winning claim sits in the review queue.
  */
-const finishNotice = computed(() => {
+const winnerPlaces = computed(() => {
     const first = props.finishes[0];
 
-    if (!first) return null;
+    if (!first || first.provisional) return null;
 
-    // Nothing while the top of the podium can still change. Reported
-    // directly: a host approved the second submission first and every player
-    // was told that team had got home first, while the claim that actually
-    // won was still sitting unopened in the review queue. Saying nothing for
-    // the minute it takes to open that claim is the honest option — the
-    // correction is what makes it look broken.
-    if (first.provisional) return null;
-
-    if (props.event.closed_at) {
-        return trans('events.finish_banner_won', { name: first.label });
-    }
-
-    return trans('events.finish_banner_continue', {
-        name: first.label,
-        count: props.finishes.length,
-    });
+    return props.finishes.map((place) => ({ ...place, anonymous: !place.userId && !place.teamId }));
 });
 
 // Nothing to say is nothing to render — an empty wrapper would still hand
@@ -194,7 +168,7 @@ const hasNotice = computed(() => Boolean(props.adminEditUrl)
     || props.viewingAsAdmin
     || (props.canEdit && Boolean(props.webhookFailedAt))
     || status.value === 'paused'
-    || finishNotice.value !== null
+    || winnerPlaces.value !== null
     || (props.canEdit && status.value === 'ended'));
 
 /**

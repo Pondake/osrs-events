@@ -706,3 +706,39 @@ html:not(.dark) .landing-panel {
         opacity: 0.3;
     }
 }
+
+/* A slow light sweep over the winner card; Tailwind has no keyframes for a
+   moving gradient band. */
+.winner-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, color-mix(in oklab, var(--ui-color-primary-300, #fcd34d) 22%, transparent) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: winner-shine 6s ease-in-out 0.6s infinite;
+}
+
+.winner-sparkle {
+    animation: winner-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes winner-shine {
+    0% { transform: translateX(-100%); }
+    35%, 100% { transform: translateX(100%); }
+}
+
+@keyframes winner-twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.7); }
+    50% { opacity: 1; transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winner-card::after,
+    .winner-sparkle {
+        animation: none;
+    }
+    .winner-card::after {
+        display: none;
+    }
+}
