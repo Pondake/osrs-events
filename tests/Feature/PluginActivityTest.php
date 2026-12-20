@@ -156,6 +156,7 @@ class PluginActivityTest extends TestCase
                 ->where('report.failures.1.lastError', 'QueryException: boom')
                 ->where('report.accounts.0.id', $this->player->id)
                 ->where('report.accounts.0.failed', 4)
+                ->where('report.accounts.0.characters.0', ['username' => 'Iron Sample', 'isMain' => true, 'proven' => false])
                 ->has('report.timeline.slots', 24)
             );
     }

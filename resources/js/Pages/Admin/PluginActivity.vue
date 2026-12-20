@@ -111,22 +111,34 @@
                 <table class="w-full text-sm">
                     <thead class="text-left text-xs text-muted">
                         <tr>
-                            <th class="px-3 py-2 font-medium">{{ $t('plugin_activity.col_account') }}</th>
-                            <th class="px-3 py-2 font-medium">{{ $t('plugin_activity.col_version') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_requests') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_failed') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_reports') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_claims') }}</th>
-                            <th class="px-3 py-2 font-medium whitespace-nowrap">{{ $t('plugin_activity.col_last_seen') }}</th>
+                            <th
+                                v-for="column in accountColumns"
+                                :key="column.key"
+                                class="px-1 py-1 font-medium"
+                                :class="{ 'text-right': column.numeric }"
+                                :aria-sort="sortKey === column.key ? (sortDesc ? 'descending' : 'ascending') : 'none'"
+                            >
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1 min-h-11 px-2 rounded whitespace-nowrap hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary sm:min-h-8"
+                                    :class="{ 'text-highlighted': sortKey === column.key, 'flex-row-reverse': column.numeric }"
+                                    @click="sortBy(column)"
+                                >
+                                    {{ $t(column.label) }}
+                                    <u-icon :name="sortIcon(column.key)" class="size-3.5 shrink-0" :class="{ 'opacity-40': sortKey !== column.key }" />
+                                </button>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="account in report.accounts" :key="account.id" class="border-t border-default">
+                        <tr v-for="account in sortedAccounts" :key="account.id" class="border-t border-default">
                             <td class="px-3 py-1">
-                                <u-link :to="`/admin/users/${account.id}`" raw class="flex items-center gap-2 min-h-11 min-w-0 hover:underline">
-                                    <u-avatar :src="account.avatarUrl ?? undefined" :alt="account.name" size="xs" />
-                                    <span class="truncate">{{ account.name }}</span>
-                                </u-link>
+                                <user-hover-card :user="account">
+                                    <u-link :to="`/admin/users/${account.id}`" raw class="flex items-center gap-2 min-h-11 min-w-0 hover:underline">
+                                        <u-avatar :src="account.avatarUrl ?? undefined" :alt="account.name" size="xs" />
+                                        <span class="truncate">{{ account.name }}</span>
+                                    </u-link>
+                                </user-hover-card>
                             </td>
                             <td class="px-3 py-2 font-mono text-xs whitespace-nowrap">{{ account.version ?? '—' }}</td>
                             <td class="px-3 py-2 text-right tabular-nums">{{ number(account.ok + account.failed) }}</td>
@@ -200,10 +212,11 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/Components/AdminLayout.vue';
+import UserHoverCard from '@/Components/UserHoverCard.vue';
 import { formatTimestamp } from '@/Support/audit';
 
 const props = defineProps({
@@ -262,6 +275,45 @@ function statusLabel(status) {
         ? trans(`plugin_activity.status_${status === -1 ? 'none' : status}`)
         : trans('plugin_activity.status_other');
 }
+
+const accountColumns = [
+    { key: 'name', label: 'plugin_activity.col_account', value: (a) => a.name.toLowerCase() },
+    { key: 'version', label: 'plugin_activity.col_version', value: (a) => a.version ?? '' },
+    { key: 'requests', label: 'plugin_activity.col_requests', numeric: true, value: (a) => a.ok + a.failed },
+    { key: 'failed', label: 'plugin_activity.col_failed', numeric: true, value: (a) => a.failed },
+    { key: 'reports', label: 'plugin_activity.col_reports', numeric: true, value: (a) => a.reports },
+    { key: 'claims', label: 'plugin_activity.col_claims', numeric: true, value: (a) => a.claims },
+    { key: 'lastSeen', label: 'plugin_activity.col_last_seen', value: (a) => a.lastSeenAt },
+];
+
+const sortKey = ref('requests');
+const sortDesc = ref(true);
+
+// Text starts A to Z, numbers and dates start with the highest.
+function sortBy(column) {
+    if (sortKey.value === column.key) {
+        sortDesc.value = !sortDesc.value;
+        return;
+    }
+    sortKey.value = column.key;
+    sortDesc.value = column.key !== 'name' && column.key !== 'version';
+}
+
+function sortIcon(key) {
+    if (sortKey.value !== key) return 'i-lucide-arrow-up-down';
+    return sortDesc.value ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up';
+}
+
+const sortedAccounts = computed(() => {
+    const column = accountColumns.find((c) => c.key === sortKey.value);
+    const direction = sortDesc.value ? -1 : 1;
+    return [...props.report.accounts].sort((a, b) => {
+        const x = column.value(a);
+        const y = column.value(b);
+        if (x === y) return (b.ok + b.failed) - (a.ok + a.failed);
+        return (x < y ? -1 : 1) * direction;
+    });
+});
 
 function selectPeriod(key) {
     router.get('/admin/plugin', { period: key }, {

@@ -452,6 +452,7 @@
     "admin.user_link_participant": "Player",
     "admin.user_link_team": "Team :team",
     "admin.user_main": "Main",
+    "admin.user_alt": "Alt",
     "admin.user_no_activity": "Nothing logged for this account in the last :days days.",
     "admin.user_no_characters": "No RuneScape name yet.",
     "admin.user_no_claims": "No claims yet.",

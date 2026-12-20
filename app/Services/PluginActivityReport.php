@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\OsrsAccount;
 use App\Models\PluginCompletion;
 use App\Models\PluginRequestStat;
 use App\Models\PluginToken;
@@ -170,7 +171,7 @@ class PluginActivityReport
             ->limit(self::ACCOUNT_LIMIT)
             ->get();
 
-        $users = User::whereIn('id', $rows->pluck('user_id'))->get()->keyBy('id');
+        $users = User::with('osrsAccounts')->whereIn('id', $rows->pluck('user_id'))->get()->keyBy('id');
         $versions = PluginToken::whereIn('user_id', $rows->pluck('user_id'))->pluck('last_plugin_version', 'user_id');
 
         return $rows->filter(fn ($row) => $users->has($row->user_id))->map(function ($row) use ($users, $versions, $claimsByUser) {
@@ -179,7 +180,14 @@ class PluginActivityReport
             return [
                 'id' => $user->id,
                 'name' => $user->displayName(),
+                'nickname' => $user->nickname,
+                'discordUsername' => $user->discord_username,
                 'avatarUrl' => $user->avatar_url,
+                'characters' => $user->osrsAccounts->map(fn (OsrsAccount $account) => [
+                    'username' => $account->username,
+                    'isMain' => $account->isMain(),
+                    'proven' => $account->osrs_proven_at !== null,
+                ])->values()->all(),
                 'version' => $versions[$user->id] ?? null,
                 'ok' => (int) $row->ok,
                 'failed' => (int) $row->failed,
