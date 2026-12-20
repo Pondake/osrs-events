@@ -6,18 +6,25 @@
         icon="i-lucide-share-2"
         :label="iconOnly ? undefined : $t('events.share')"
         :aria-label="$t('events.share_aria')"
-        :title="$t('events.share_aria')"
+        :title="visits === null ? $t('events.share_aria') : transChoice('events.share_visits', visits, { count: visits })"
         @click="share"
-    />
+    >
+        <template v-if="visits !== null" #trailing>
+            <span class="rounded-full bg-elevated px-1.5 text-xs tabular-nums text-muted">{{ visits }}</span>
+        </template>
+    </u-button>
 </template>
 
 <script setup>
 import { onMounted } from 'vue';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
+import { markShared, shareUrl } from '@/Support/shareVisit';
 
 const props = defineProps({
     event: { type: Object, required: true },
     iconOnly: { type: Boolean, default: false },
+    // How often the event was opened from a shared link; null for anyone but its hosts.
+    visits: { type: Number, default: null },
 });
 
 // Nuxt UI's toast barrel crashes SSR when imported at the top (docs/ssr-gotchas.md).
@@ -28,7 +35,8 @@ onMounted(async () => {
 });
 
 async function share() {
-    const url = `${window.location.origin}/events/${props.event.id}`;
+    const url = shareUrl(props.event.id);
+    markShared(props.event.id);
 
     if (typeof navigator.share === 'function') {
         try {

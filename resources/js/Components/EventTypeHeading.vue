@@ -50,7 +50,7 @@
             </span>
 
             <!-- From lg the page puts this in its action bar instead. -->
-            <share-event-button :event="event" icon-only class="ml-auto -my-2 lg:hidden" />
+            <share-event-button :event="event" :visits="shareVisits" icon-only class="ml-auto -my-2 lg:hidden" />
         </div>
 
         <!-- A step smaller on a phone, and balanced. Clan events get titles
@@ -83,11 +83,12 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import { eventStatus } from '@/Support/board';
 import EventDateSpan from '@/Components/EventDateSpan.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
+import { reportShareVisit } from '@/Support/shareVisit';
 import { eventTypeMeta } from '@/Support/eventTypes';
 
 const props = defineProps({
@@ -96,7 +97,10 @@ const props = defineProps({
     // status dot is where it is reported — see the note in the template.
     streaming: { type: Boolean, default: false },
     stale: { type: Boolean, default: false },
+    shareVisits: { type: Number, default: null },
 });
+
+onMounted(() => reportShareVisit(props.event.id));
 
 const typeMeta = computed(() => eventTypeMeta(props.event.type));
 

@@ -11,6 +11,7 @@
                         :event="liveEvent"
                         :streaming="streaming"
                         :stale="stale"
+                        :share-visits="shareVisits"
                     >
                         <template #meta>
                             <span class="inline-flex items-center gap-1.5" :title="$t('bingo.size_hint')">
@@ -46,7 +47,7 @@
                              a square, so an empty card meant an empty event. -->
                         <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
 
-                        <share-event-button :event="liveEvent" class="hidden lg:inline-flex" />
+                        <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                         <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
                     </template>
@@ -663,6 +664,7 @@ const props = defineProps({
     // in the standings.
     approvedBy: { type: Object, default: () => ({}) },
     canEdit: { type: Boolean, default: false },
+    shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
     // invited to — the heading says so rather than letting it be silent.
     viewingAsAdmin: { type: Boolean, default: false },

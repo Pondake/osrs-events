@@ -46,8 +46,12 @@
                         <u-badge v-if="!board.is_listed" :label="$t('boards.unlisted')" size="xs" color="neutral" variant="subtle" />
                         <u-badge :label="board.access_mode" size="xs" color="primary" variant="subtle" />
                     </div>
-                    <div class="text-xs text-muted truncate">
-                        {{ board.authors.map((a) => a.user.nickname ?? a.user.discord_username).join(', ') || $t('admin.no_authors') }}
+                    <div class="flex items-center gap-3 text-xs text-muted">
+                        <span class="truncate">{{ board.authors.map((a) => a.user.nickname ?? a.user.discord_username).join(', ') || $t('admin.no_authors') }}</span>
+                        <span class="inline-flex shrink-0 items-center gap-1 tabular-nums" :title="$t('admin.share_visits_hint')">
+                            <u-icon name="i-lucide-share-2" class="size-3.5" />
+                            {{ board.share_visits }}
+                        </span>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">

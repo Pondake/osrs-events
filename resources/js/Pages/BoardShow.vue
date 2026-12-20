@@ -17,6 +17,7 @@
                         :event="liveBoard"
                         :streaming="streaming"
                         :stale="stale"
+                        :share-visits="shareVisits"
                     >
                             <template #meta>
                                 <span class="inline-flex items-center gap-1.5" :title="$t('admin.board_size_desc')">
@@ -56,7 +57,7 @@
                                     size="sm"
                                 />
                             </div>
-                            <share-event-button :event="liveBoard" class="hidden lg:inline-flex" />
+                            <share-event-button :event="liveBoard" :visits="shareVisits" class="hidden lg:inline-flex" />
                             <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                             <event-more-menu v-if="moreItems.length" :items="moreItems" @select="onMore" />
                     </template>
@@ -1083,6 +1084,7 @@ const props = defineProps({
     // TeamEntryModal. Empty for everyone with nothing to offer.
     teamOptions: { type: Array, default: () => [] },
     canEdit: { type: Boolean, default: false },
+    shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
     // invited to — the heading says so rather than letting it be silent.
     viewingAsAdmin: { type: Boolean, default: false },

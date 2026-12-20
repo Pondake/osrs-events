@@ -127,7 +127,7 @@ final class LegalPages
                 'blocks' => [
                     ['type' => 'list', 'props' => ['items' => [
                         ['text' => 'We do not read your Discord messages. The login only ever asks for your identity and your server list.'],
-                        ['text' => 'We do not run analytics, advertising or third-party tracking of any kind. Every script and font is served from this site.'],
+                        ['text' => 'We do not run analytics, advertising or third-party tracking of any kind. Every script and font is served from this site. The one count we keep: how often an event was opened from a link made with its Share button. That is a single number per event; to count each visitor only once a day, a one-way hash of their IP address is kept until it expires after 24 hours. It is not linked to an account.'],
                         ['text' => 'We do not sell or share your data with anyone.'],
                     ]]],
                 ],
