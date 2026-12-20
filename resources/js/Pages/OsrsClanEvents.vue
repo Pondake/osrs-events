@@ -121,7 +121,6 @@ const features = [
     { icon: 'i-lucide-users', title: trans('landing.clan_events.feature_teams_title'), description: trans('landing.clan_events.feature_teams_desc') },
     { icon: 'i-lucide-link', title: trans('landing.clan_events.feature_invites_title'), description: trans('landing.clan_events.feature_invites_desc') },
     { icon: 'i-lucide-trophy', title: trans('landing.clan_events.feature_leaderboard_title'), description: trans('landing.clan_events.feature_leaderboard_desc') },
-    { icon: 'i-lucide-heart', title: trans('landing.clan_events.feature_free_title'), description: trans('landing.clan_events.feature_free_desc') },
 ];
 
 const accessModes = [
