@@ -48,6 +48,9 @@
                     {{ $t('events.reconnecting') }}
                 </span>
             </span>
+
+            <!-- From lg the page puts this in its action bar instead. -->
+            <share-event-button :event="event" icon-only class="ml-auto -my-2 lg:hidden" />
         </div>
 
         <!-- A step smaller on a phone, and balanced. Clan events get titles
@@ -84,6 +87,7 @@ import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import { eventStatus } from '@/Support/board';
 import EventDateSpan from '@/Components/EventDateSpan.vue';
+import ShareEventButton from '@/Components/ShareEventButton.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 
 const props = defineProps({

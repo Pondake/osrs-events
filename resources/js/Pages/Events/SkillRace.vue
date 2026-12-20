@@ -70,6 +70,8 @@
                             :leave-label="$t('events.leave')"
                         />
 
+                        <share-event-button :event="liveEvent" class="hidden lg:inline-flex" />
+
                         <!-- The page has always been handed `canEdit` and
                              never rendered anything with it, so an owner had
                              no way into their own race's settings — the same
@@ -422,6 +424,7 @@ import EventSeoHead from '@/Components/EventSeoHead.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
+import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';

@@ -46,6 +46,7 @@
                              a square, so an empty card meant an empty event. -->
                         <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
 
+                        <share-event-button :event="liveEvent" class="hidden lg:inline-flex" />
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                         <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
                     </template>
@@ -620,6 +621,7 @@ import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
+import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';

@@ -56,6 +56,7 @@
                                     size="sm"
                                 />
                             </div>
+                            <share-event-button :event="liveBoard" class="hidden lg:inline-flex" />
                             <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                             <event-more-menu v-if="moreItems.length" :items="moreItems" @select="onMore" />
                     </template>
@@ -1026,6 +1027,7 @@ import EventSeoHead from '@/Components/EventSeoHead.vue';
 import BoardConnectors from '@/Components/BoardConnectors.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
+import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
