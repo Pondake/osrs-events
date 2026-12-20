@@ -12,6 +12,7 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\Tile;
 use App\Models\User;
+use App\Services\AccountDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -139,5 +140,25 @@ class BoardRouteTest extends TestCase
         PlayerBoard::first()->delete();
 
         $this->assertSame(0, BoardMove::count());
+    }
+
+    #[Test]
+    public function a_route_outlives_the_account_that_rolled_it_without_its_name(): void
+    {
+        [$owner, $event] = $this->board('TEAM');
+
+        $team = Team::create(['name' => 'Blue']);
+        $mate = User::factory()->create(['osrs_username' => 'Mate']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $owner->id, 'role' => 'OWNER']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $mate->id, 'role' => 'MEMBER']);
+        BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+
+        $this->actingAs($mate)->post("/events/{$event->id}/roll");
+        $this->actingAs($owner)->post("/events/{$event->id}/roll");
+
+        app(AccountDeletionService::class)->delete($mate->fresh());
+
+        $this->assertSame(2, BoardMove::count());
+        $this->assertSame([null, $owner->id], BoardMove::orderBy('seq')->pluck('user_id')->all());
     }
 }
