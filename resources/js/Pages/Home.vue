@@ -119,20 +119,49 @@
         </section>
 
         <section>
-            <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:gap-12">
-                <h2 class="text-3xl text-highlighted sm:text-4xl lg:col-span-4">{{ $t('home.guides_title') }}</h2>
-                <ul class="grid gap-x-8 sm:grid-cols-2 lg:col-span-8">
-                    <li v-for="guide in guides" :key="guide.to" class="border-b border-default">
-                        <u-link :to="guide.to" class="group flex min-h-11 items-start gap-3 py-4">
-                            <u-icon :name="guide.icon" class="mt-0.5 size-5 shrink-0 text-dimmed group-hover:text-primary" />
-                            <span class="grow">
-                                <span class="block font-semibold text-highlighted group-hover:text-primary">{{ guide.label }}</span>
-                                <span class="mt-0.5 block text-sm text-muted">{{ guide.description }}</span>
+            <u-container class="py-16 sm:py-20">
+                <h2 class="text-3xl text-highlighted sm:text-4xl">{{ $t('home.guides_title') }}</h2>
+
+                <div class="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
+                    <u-link
+                        :to="featuredGuide.to"
+                        class="landing-panel group flex flex-col rounded-xl bg-elevated/50 p-6 ring ring-default transition hover:ring-primary/50 lg:col-span-5"
+                    >
+                        <div class="grid max-w-sm grid-cols-8 gap-1.5 sm:gap-2" aria-hidden="true">
+                            <span v-for="icon in FORMAT_ICONS" :key="icon" class="grid aspect-square place-items-center rounded-md bg-default ring ring-default">
+                                <u-icon :name="icon" class="size-5 text-primary" />
                             </span>
-                            <u-icon name="i-lucide-arrow-right" class="mt-0.5 size-4 shrink-0 text-dimmed transition group-hover:translate-x-0.5 group-hover:text-primary" />
-                        </u-link>
-                    </li>
-                </ul>
+                        </div>
+                        <h3 class="mt-6 text-2xl text-highlighted">{{ featuredGuide.label }}</h3>
+                        <p class="mt-2 grow text-muted">{{ featuredGuide.description }}</p>
+                        <span class="mt-6 inline-flex items-center gap-1 font-medium text-primary">
+                            {{ $t('home.guide_read') }}
+                            <u-icon name="i-lucide-arrow-right" class="size-4 transition group-hover:translate-x-0.5" />
+                        </span>
+                    </u-link>
+
+                    <ul class="grid content-start gap-x-8 sm:grid-cols-2 lg:col-span-7">
+                        <li v-for="guide in otherGuides" :key="guide.to" class="border-b border-default">
+                            <u-link :to="guide.to" class="group flex min-h-11 items-start gap-3 py-4">
+                                <u-icon :name="guide.icon" class="mt-0.5 size-5 shrink-0 text-dimmed group-hover:text-primary" />
+                                <span class="grow">
+                                    <span class="block font-semibold text-highlighted group-hover:text-primary">{{ guide.label }}</span>
+                                    <span class="mt-0.5 block text-sm text-muted">{{ guide.description }}</span>
+                                </span>
+                            </u-link>
+                        </li>
+                    </ul>
+                </div>
+            </u-container>
+        </section>
+
+        <section v-if="!locked">
+            <u-container class="pb-20 sm:pb-28">
+                <div class="landing-panel flex flex-col gap-6 rounded-xl bg-elevated/50 p-6 ring ring-default sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                    <p class="text-2xl text-highlighted osrs-font sm:text-3xl">{{ $t('home.closing_title') }}</p>
+                    <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" class="max-sm:justify-center" />
+                    <u-button v-else href="/login" size="xl" icon="i-lucide-plus" color="primary" :label="$t('landing.cta_create')" class="max-sm:justify-center" />
+                </div>
             </u-container>
         </section>
 
@@ -199,11 +228,20 @@ const formats = [
 
 
 const guides = GUIDE_LINKS.map((link) => ({
+    key: link.key,
     to: link.to,
     icon: link.icon,
     label: trans(`home.guide_link_${link.key}`),
     description: trans(`home.guide_${link.key}_desc`),
 }));
+const featuredGuide = guides.find((guide) => guide.key === 'event_ideas');
+const otherGuides = guides.filter((guide) => guide !== featuredGuide);
+
+// The eight formats the event ideas guide compares, in its order.
+const FORMAT_ICONS = [
+    'i-lucide-dice-6', 'i-lucide-grid-3x3', 'i-lucide-swords', 'i-lucide-trophy',
+    'i-lucide-timer', 'i-lucide-scroll-text', 'i-lucide-ship', 'i-lucide-book-open',
+];
 
 const adminLinks = [
     { label: trans('nav.admin_boards'), to: '/admin/events', icon: 'i-lucide-settings' },

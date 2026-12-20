@@ -64,16 +64,17 @@ onMounted(() => {
         }
         // Along the top the heat wanders, so it burns in tongues instead of one even band.
         for (let x = left + 1; x < right; x++) {
-            const wave = Math.sin(x * 0.11 + t * 0.06) * Math.sin(x * 0.047 - t * 0.035);
+            const wave = (Math.sin(x * 0.09 + t * 0.05) + Math.sin(x * 0.09 - t * 0.05)) / 2;
             ignite(x, top, Math.max(0, 0.15 + 0.55 * wave));
         }
 
         for (let y = 1; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 const from = y * cols + x;
-                const decay = Math.floor(Math.random() * 3);
-                const to = from - cols + decay - 1;
-                if (to >= 0) heat[to] = Math.max(0, heat[from] - decay);
+                // Drift and cooling drawn apart: tied together, the flames
+                // that drift one way also cool slowest and the fire leans.
+                const to = from - cols + Math.floor(Math.random() * 3) - 1;
+                if (to >= 0) heat[to] = Math.max(0, heat[from] - (Math.random() < 0.7 ? 1 : 0));
             }
         }
 
