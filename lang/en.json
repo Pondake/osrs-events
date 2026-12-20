@@ -1440,6 +1440,7 @@
     "events.winner_eyebrow": "Winner",
     "events.winner_eyebrow_team": "Winning team",
     "events.winner_you": "You",
+    "events.winner_place": ":place place",
     "events.winner_finished_first": "First to finish.",
     "events.winner_board_open": "First to finish. The board stays open for everyone else.",
     "events.winner_race_final": "Top of the final standings.",

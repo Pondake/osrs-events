@@ -1,11 +1,11 @@
 <template>
     <section
-        class="winner-card relative overflow-hidden rounded-xl border border-primary/50 bg-linear-to-br from-primary/25 via-primary/10 to-primary/5 p-5 sm:p-6"
+        class="winner-card relative overflow-hidden rounded-xl border-2 border-(--ui-color-primary-400) bg-linear-to-br from-(--ui-color-primary-300) via-(--ui-color-primary-200) to-(--ui-color-primary-100) p-5 shadow-lg shadow-primary/20 sm:p-6 dark:border dark:border-primary/50 dark:from-primary/25 dark:via-primary/10 dark:to-primary/5 dark:shadow-none"
         :aria-label="eyebrow"
     >
         <svg
             viewBox="0 0 64 64"
-            class="pointer-events-none absolute -right-4 -bottom-6 size-48 rotate-12 text-primary opacity-[0.08]"
+            class="pointer-events-none absolute -right-4 -bottom-6 size-48 rotate-12 text-(--ui-color-primary-700) opacity-[0.12] dark:text-primary dark:opacity-[0.08]"
             aria-hidden="true"
         >
             <path fill="currentColor" fill-rule="evenodd" :d="TROPHY" />
@@ -15,7 +15,7 @@
             v-for="(sparkle, index) in SPARKLES"
             :key="index"
             viewBox="0 0 24 24"
-            class="winner-sparkle pointer-events-none absolute text-primary"
+            class="winner-sparkle pointer-events-none absolute text-(--ui-color-primary-700) dark:text-primary"
             :class="sparkle.desktopOnly ? 'hidden sm:block' : ''"
             :style="{ top: sparkle.top, left: sparkle.left, width: sparkle.size, height: sparkle.size, animationDelay: sparkle.delay, animationDuration: sparkle.duration }"
             aria-hidden="true"
@@ -27,7 +27,7 @@
             <div class="relative shrink-0 pt-5">
                 <svg
                     viewBox="0 0 64 44"
-                    class="absolute top-0 left-1/2 z-10 w-11 -translate-x-1/2 -rotate-6 drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]"
+                    class="absolute top-0 left-[40%] z-10 w-11 -translate-x-1/2 -rotate-12 drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]"
                     aria-hidden="true"
                 >
                     <defs>
@@ -58,31 +58,37 @@
 
             <div class="min-w-0 flex-1">
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{{ eyebrow }}</p>
-                <h2 class="mt-1 text-2xl font-bold text-highlighted text-balance break-words sm:text-3xl">
+                <h2 class="mt-1 text-2xl font-black! text-highlighted text-balance break-words sm:text-3xl">
                     {{ winner.label }}
                     <u-badge v-if="winner.mine" color="primary" variant="solid" size="sm" :label="$t('events.winner_you')" class="ml-1 align-middle" />
                 </h2>
-                <p v-if="subtitle" class="mt-1 text-sm text-muted">{{ subtitle }}</p>
+                <p v-if="subtitle" class="mt-1 text-sm text-toned">{{ subtitle }}</p>
             </div>
 
-            <ol v-if="runnersUp.length" class="w-full space-y-1.5 sm:w-auto sm:min-w-48">
+            <ol v-if="runnersUp.length" class="grid w-full gap-2 sm:w-auto sm:grid-cols-[repeat(var(--places),minmax(0,13rem))] sm:gap-3" :style="{ '--places': runnersUp.length }">
                 <li
                     v-for="place in runnersUp"
                     :key="place.rank"
-                    class="flex items-center gap-2 rounded-lg bg-default/60 px-3 py-1.5 text-sm"
+                    class="relative flex items-center gap-3 rounded-xl border border-default/60 bg-default/70 px-3 py-2.5 text-left shadow-sm sm:flex-col sm:gap-2 sm:px-4 sm:py-4 sm:text-center"
                 >
-                    <span class="w-5 text-center" aria-hidden="true">{{ medal(place.rank) }}</span>
-                    <span class="sr-only">{{ ordinal(place.rank) }}</span>
-                    <u-avatar
-                        :src="place.avatarUrl ?? undefined"
-                        :alt="place.label"
-                        :icon="place.anonymous ? 'i-lucide-user' : undefined"
-                        size="xs"
-                    />
-                    <span class="truncate font-medium text-highlighted">{{ place.label }}</span>
-                    <u-badge v-if="place.mine" color="primary" variant="subtle" size="sm" :label="$t('events.winner_you')" class="ml-auto shrink-0" />
+                    <div class="relative shrink-0">
+                        <u-avatar
+                            :src="place.avatarUrl ?? undefined"
+                            :alt="place.label"
+                            :icon="place.anonymous ? 'i-lucide-user' : undefined"
+                            size="lg"
+                            class="ring-2"
+                            :class="place.rank === 2 ? 'ring-zinc-300' : 'ring-amber-700'"
+                        />
+                        <span class="absolute -right-3.5 -bottom-1.5 text-2xl leading-none drop-shadow" aria-hidden="true">{{ medal(place.rank) }}</span>
+                    </div>
+                    <div class="min-w-0 flex-1 sm:w-full">
+                        <p class="text-[11px] font-semibold uppercase tracking-widest text-muted">{{ $t('events.winner_place', { place: ordinal(place.rank) }) }}</p>
+                        <p class="truncate text-base font-bold text-highlighted">{{ place.label }}</p>
+                    </div>
+                    <u-badge v-if="place.mine" color="primary" variant="subtle" size="sm" :label="$t('events.winner_you')" class="shrink-0 sm:absolute sm:top-2 sm:right-2" />
                 </li>
-                <li v-if="more > 0" class="px-3 text-xs text-muted">{{ $t('events.winner_more_finished', { count: more }) }}</li>
+                <li v-if="more > 0" class="text-xs text-toned sm:col-span-full sm:text-center">{{ $t('events.winner_more_finished', { count: more }) }}</li>
             </ol>
         </div>
     </section>
