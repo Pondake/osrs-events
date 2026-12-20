@@ -3164,6 +3164,7 @@
     "board.route_previous": "Previous player",
     "board.route_next": "Next player",
     "board.route_close": "Hide route",
+    "board.route_none": "No rolls were saved for this player. Rolls from before routes were added to the site are not kept.",
     "board.leaderboard_more": "Show all :count players",
     "board.leaderboard_fewer": "Show fewer",
     "events.replay_open": "Replay",

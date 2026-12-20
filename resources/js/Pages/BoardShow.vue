@@ -788,7 +788,7 @@
                             <!-- -mx-2 undoes the rows' px-2, which only exists for the own-row highlight. -->
                             <div class="flex flex-col gap-1 -mx-2">
                                 <div
-                                    v-for="(p, i) in (showAllPlayers ? livePlayers : livePlayers.slice(0, 5))"
+                                    v-for="(p, i) in (showAllPlayers ? rankedPlayers : rankedPlayers.slice(0, 5))"
                                     :key="p.id"
                                     class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm"
                                     :class="[
@@ -846,7 +846,7 @@
                                          last square; they are done, and the
                                          place they came in is the only number
                                          about them that still matters. -->
-                                    <span v-if="finishRankFor(p)" class="text-xs shrink-0" :title="$t('board.finished_place', { place: ordinal(finishRankFor(p)) })">
+                                    <span v-if="finishRankFor(p)" class="text-lg leading-none shrink-0" :title="$t('board.finished_place', { place: ordinal(finishRankFor(p)) })">
                                         {{ medal(finishRankFor(p)) ?? `#${finishRankFor(p)}` }}
                                     </span>
                                     <!-- Home, but not yet in a place: an
@@ -856,7 +856,7 @@
                                          competitor while the winning claim sat
                                          unopened in the queue — the very thing
                                          the finish card above refuses to do. -->
-                                    <span v-else-if="finishFor(p)" class="text-xs shrink-0" :title="$t('board.finished_unsettled')">🏁</span>
+                                    <span v-else-if="finishFor(p)" class="text-lg leading-none shrink-0" :title="$t('board.finished_unsettled')">🏁</span>
                                     <span v-else class="text-xs text-muted shrink-0">#{{ p.current_position + 1 }}</span>
                                     <span
                                         v-if="!finishFor(p)"
@@ -908,6 +908,7 @@
                                     <u-button icon="i-lucide-x" variant="ghost" color="neutral" size="xs" :aria-label="$t('board.route_close')" @click="pinnedRowId = null" />
                                 </div>
                             </template>
+                            <p v-if="liveRoutes && !pinnedMoves.length" class="text-sm text-muted">{{ $t('board.route_none') }}</p>
                             <ol class="flex flex-col gap-0.5 -mx-2 max-h-72 overflow-y-auto text-sm">
                                 <li
                                     v-for="move in pinnedMoves"
@@ -1594,6 +1595,14 @@ function finishFor(player) {
 function finishRankFor(player) {
     return settledPlace(finishFor(player));
 }
+
+// Everyone who got home sits on the last tile, so position alone cannot order them.
+const rankedPlayers = computed(() => [...livePlayers.value].sort((a, b) => {
+    const ra = finishFor(a)?.rank ?? Infinity;
+    const rb = finishFor(b)?.rank ?? Infinity;
+
+    return ra !== rb ? ra - rb : b.current_position - a.current_position;
+}));
 const showOtherPlayers = ref(false);
 
 /**
