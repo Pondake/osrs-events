@@ -2,7 +2,7 @@
     <seo-head :options="seo" />
 
     <u-main>
-        <section>
+        <section class="overflow-x-clip">
             <u-container class="grid gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-24">
                 <div class="lg:col-span-5">
                     <h1 class="text-4xl font-bold text-highlighted sm:text-5xl lg:text-6xl text-balance">{{ heroTitle }}</h1>
@@ -43,7 +43,7 @@
                 </div>
 
                 <div class="relative isolate max-sm:-mx-4 lg:col-span-7">
-                    <pixel-fire class="absolute -inset-x-6 -bottom-6 -z-10 h-[calc(100%+1.5rem)] w-[calc(100%+3rem)] max-sm:hidden" />
+                    <pixel-fire class="absolute -inset-x-7 -top-28 bottom-0 -z-10 h-[calc(100%+7rem)] w-[calc(100%+3.5rem)] max-sm:hidden" />
                     <plugin-demo-video
                         :sources="['/videos/intro-92dcfd64.webm', '/videos/intro-cd51c2f0.mp4']"
                         poster="/videos/intro-poster-b7b5804c.webp"
@@ -98,14 +98,14 @@
 
         </section>
 
-        <section v-if="pluginAvailable">
+        <section v-if="pluginAvailable" class="overflow-x-clip">
             <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="lg:order-last lg:col-span-5">
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>
                     <p class="mt-4 max-w-md text-muted text-pretty">{{ $t('home.plugin_demo_subtitle') }}</p>
                 </div>
                 <div class="relative isolate lg:col-span-7">
-                    <pixel-fire class="absolute -inset-x-6 -bottom-6 -z-10 h-[calc(100%+1.5rem)] w-[calc(100%+3rem)] max-sm:hidden" />
+                    <pixel-fire :pad="{ x: 28, top: 112, bottom: 28 }" class="absolute -inset-x-7 -top-28 bottom-0 -z-10 h-[calc(100%+7rem)] w-[calc(100%+3.5rem)] max-sm:hidden" />
                     <plugin-demo-video caption-class="sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
                 </div>
             </u-container>

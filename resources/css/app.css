@@ -90,6 +90,12 @@ button:disabled,
     cursor: not-allowed;
 }
 
+/* A double-click on a button should not select its label. */
+button,
+[role='button'] {
+    user-select: none;
+}
+
 h1,
 h2,
 h3,

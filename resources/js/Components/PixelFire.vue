@@ -1,17 +1,25 @@
 <template>
-    <canvas ref="canvas" :width="cols" :height="rows" class="pointer-events-none [image-rendering:pixelated] [mask-image:linear-gradient(to_top,transparent,#000_15%)]" aria-hidden="true" />
+    <!-- Sized by the caller to the card plus `pad` on each side; the flames
+         start at the card's edges and burn out before they reach the canvas's own. -->
+    <canvas
+        ref="canvas"
+        class="pointer-events-none [image-rendering:pixelated]"
+        :style="{
+            maskImage: `linear-gradient(to right, transparent, #000 ${pad.x}px, #000 calc(100% - ${pad.x}px), transparent), linear-gradient(to bottom, transparent, #000 ${pad.top}px)`,
+            maskComposite: 'intersect',
+        }"
+        aria-hidden="true"
+    />
 </template>
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps({
-    cols: { type: Number, default: 186 },
-    rows: { type: Number, default: 100 },
-    // How hot the source row is across the width, 0 to 1, as [position, heat]
-    // stops. The default burns at the two edges only, so the flames climb the
-    // sides of whatever sits in front.
-    source: { type: Array, default: () => [[0, 1], [0.05, 1], [0.09, 0], [0.91, 0], [0.95, 1], [1, 1]] },
+    // Space in px between the canvas edge and the card it sits behind.
+    pad: { type: Object, default: () => ({ x: 28, top: 112, bottom: 0 }) },
+    // Size in px of one fire pixel.
+    cell: { type: Number, default: 4 },
     fps: { type: Number, default: 24 },
 });
 
@@ -26,55 +34,57 @@ const STOPS = [
     [183, 183, 47], [183, 183, 55], [207, 207, 111], [223, 223, 159], [239, 239, 199],
 ];
 const MAX = STOPS.length - 1;
+// Cool cells fade out, so the flames sit on the page rather than on a black box.
+const PALETTE = STOPS.map(([r, g, b], i) => [r, g, b, Math.round(((i / MAX) ** 1.5) * 220)]);
 
 let frame = 0;
 let observer = null;
+let resizer = null;
 
 onMounted(() => {
-    const ctx = canvas.value.getContext('2d');
-    const { cols, rows } = props;
-    const heat = new Uint8Array(cols * rows);
-    const image = ctx.createImageData(cols, rows);
+    const el = canvas.value;
+    const ctx = el.getContext('2d');
+    let cols = 0;
+    let rows = 0;
+    let heat = new Uint8Array(0);
+    let image = null;
+    let card = null;
 
-    // Cooler cells fade to transparent so the flames sit on the page, not on a black box.
-    const palette = STOPS.map(([r, g, b], i) => [r, g, b, Math.round(((i / MAX) ** 1.6) * 210)]);
-
-    const sourceAt = (x) => {
-        const t = x / (cols - 1);
-        const stops = props.source;
-        for (let i = 1; i < stops.length; i++) {
-            if (t <= stops[i][0]) {
-                const [t0, h0] = stops[i - 1];
-                const [t1, h1] = stops[i];
-                return h0 + (h1 - h0) * ((t - t0) / (t1 - t0 || 1));
-            }
-        }
-        return stops[stops.length - 1][1];
+    const ignite = (x, y, strength) => {
+        heat[y * cols + x] = Math.round(MAX * strength);
     };
 
-    const seed = () => {
-        for (let x = 0; x < cols; x++) {
-            const h = sourceAt(x);
-            heat[(rows - 1) * cols + x] = Math.random() < h ? Math.round(MAX * (0.6 + 0.4 * h)) : Math.round(MAX * h * 0.5);
-        }
-    };
-
+    let t = 0;
     const step = () => {
-        seed();
+        const { left, right, top, bottom } = card;
+        t++;
+        for (let y = top; y <= bottom; y++) {
+            ignite(left, y, 0.9);
+            ignite(right, y, 0.9);
+        }
+        // Along the top the heat wanders, so it burns in tongues instead of one even band.
+        for (let x = left + 1; x < right; x++) {
+            const wave = Math.sin(x * 0.11 + t * 0.06) * Math.sin(x * 0.047 - t * 0.035);
+            ignite(x, top, Math.max(0, 0.15 + 0.55 * wave));
+        }
+
         for (let y = 1; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 const from = y * cols + x;
-                const drift = Math.floor(Math.random() * 3) - 1;
-                const to = from - cols + drift;
-                if (to >= 0) heat[to] = Math.max(0, heat[from] - (Math.random() < 0.6 ? 1 : 0));
+                const decay = Math.floor(Math.random() * 3);
+                const to = from - cols + decay - 1;
+                if (to >= 0) heat[to] = Math.max(0, heat[from] - decay);
             }
         }
+
+        // Behind the card nothing shows, and nothing should rise out of it either.
+        for (let y = top + 1; y <= bottom; y++) heat.fill(0, y * cols + left + 1, y * cols + right);
     };
 
     const paint = () => {
         const data = image.data;
         for (let i = 0; i < heat.length; i++) {
-            const [r, g, b, a] = palette[heat[i]];
+            const [r, g, b, a] = PALETTE[heat[i]];
             data[i * 4] = r;
             data[i * 4 + 1] = g;
             data[i * 4 + 2] = b;
@@ -83,9 +93,29 @@ onMounted(() => {
         ctx.putImageData(image, 0, 0);
     };
 
-    // Warm it up so the first frame is already a fire, not a line.
-    for (let i = 0; i < rows * 2; i++) step();
-    paint();
+    const setup = () => {
+        cols = Math.max(1, Math.round(el.clientWidth / props.cell));
+        rows = Math.max(1, Math.round(el.clientHeight / props.cell));
+        el.width = cols;
+        el.height = rows;
+        heat = new Uint8Array(cols * rows);
+        image = ctx.createImageData(cols, rows);
+        card = {
+            left: Math.round(props.pad.x / props.cell),
+            right: cols - Math.round(props.pad.x / props.cell) - 1,
+            top: Math.round(props.pad.top / props.cell),
+            bottom: rows - Math.round(props.pad.bottom / props.cell) - 1,
+        };
+        // Warm it up so the first frame is already a fire.
+        for (let i = 0; i < rows; i++) step();
+        paint();
+    };
+
+    setup();
+    resizer = new ResizeObserver(() => {
+        if (Math.round(el.clientWidth / props.cell) !== cols || Math.round(el.clientHeight / props.cell) !== rows) setup();
+    });
+    resizer.observe(el);
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -105,11 +135,12 @@ onMounted(() => {
         cancelAnimationFrame(frame);
         if (visible) frame = requestAnimationFrame(tick);
     });
-    observer.observe(canvas.value);
+    observer.observe(el);
 });
 
 onBeforeUnmount(() => {
     cancelAnimationFrame(frame);
     observer?.disconnect();
+    resizer?.disconnect();
 });
 </script>
