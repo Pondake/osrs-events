@@ -104,10 +104,20 @@
 
         <u-card>
             <template #header>
-                <span class="font-semibold">{{ $t('plugin_activity.accounts_title') }}</span>
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <span class="font-semibold">{{ $t('plugin_activity.accounts_title') }}</span>
+                    <u-input
+                        v-model="search"
+                        :placeholder="$t('plugin_activity.search_accounts')"
+                        :aria-label="$t('plugin_activity.search_accounts')"
+                        icon="i-lucide-search"
+                        class="w-full sm:w-64"
+                        @update:model-value="onSearch"
+                    />
+                </div>
             </template>
 
-            <div v-if="report.accounts.length" class="overflow-x-auto -mx-4 sm:mx-0">
+            <div v-if="accounts.data.length" class="overflow-x-auto -mx-4 sm:mx-0">
                 <table class="w-full text-sm">
                     <thead class="text-left text-xs text-muted">
                         <tr>
@@ -116,22 +126,22 @@
                                 :key="column.key"
                                 class="px-1 py-1 font-medium"
                                 :class="{ 'text-right': column.numeric }"
-                                :aria-sort="sortKey === column.key ? (sortDesc ? 'descending' : 'ascending') : 'none'"
+                                :aria-sort="table.sort === column.key ? (table.dir === 'desc' ? 'descending' : 'ascending') : 'none'"
                             >
                                 <button
                                     type="button"
                                     class="inline-flex items-center gap-1 min-h-11 px-2 rounded whitespace-nowrap hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary sm:min-h-8"
-                                    :class="{ 'text-highlighted': sortKey === column.key, 'flex-row-reverse': column.numeric }"
+                                    :class="{ 'text-highlighted': table.sort === column.key, 'flex-row-reverse': column.numeric }"
                                     @click="sortBy(column)"
                                 >
                                     {{ $t(column.label) }}
-                                    <u-icon :name="sortIcon(column.key)" class="size-3.5 shrink-0" :class="{ 'opacity-40': sortKey !== column.key }" />
+                                    <u-icon :name="sortIcon(column.key)" class="size-3.5 shrink-0" :class="{ 'opacity-40': table.sort !== column.key }" />
                                 </button>
                             </th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="account in sortedAccounts" :key="account.id" class="border-t border-default">
+                        <tr v-for="account in accounts.data" :key="account.id" class="border-t border-default">
                             <td class="px-3 py-1">
                                 <user-hover-card :user="account">
                                     <u-link :to="`/admin/users/${account.id}`" raw class="flex items-center gap-2 min-h-11 min-w-0 hover:underline">
@@ -150,7 +160,15 @@
                     </tbody>
                 </table>
             </div>
-            <p v-else class="text-sm text-muted">{{ $t('plugin_activity.no_accounts') }}</p>
+            <p v-else class="text-sm text-muted">{{ table.search ? $t('plugin_activity.no_accounts_search') : $t('plugin_activity.no_accounts') }}</p>
+
+            <div v-if="accounts.last_page > 1" class="flex items-center justify-between gap-3 mt-3">
+                <p class="text-sm text-muted">{{ $t('admin.audit_page_of', { current: accounts.current_page, last: accounts.last_page, total: accounts.total }) }}</p>
+                <div class="flex gap-2">
+                    <u-button :disabled="accounts.current_page <= 1" color="neutral" variant="subtle" icon="i-lucide-chevron-left" :label="$t('common.previous')" @click="loadAccounts({ page: accounts.current_page - 1 })" />
+                    <u-button :disabled="accounts.current_page >= accounts.last_page" color="neutral" variant="subtle" trailing-icon="i-lucide-chevron-right" :label="$t('common.next')" @click="loadAccounts({ page: accounts.current_page + 1 })" />
+                </div>
+            </div>
         </u-card>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -225,6 +243,8 @@ const props = defineProps({
     periods: { type: Array, required: true },
     retentionDays: { type: Number, required: true },
     report: { type: Object, required: true },
+    table: { type: Object, required: true },
+    accounts: { type: Object, required: true },
 });
 
 const KNOWN_STATUSES = [-1, 401, 403, 404, 422, 429, 500, 502, 503, 504];
@@ -277,46 +297,56 @@ function statusLabel(status) {
 }
 
 const accountColumns = [
-    { key: 'name', label: 'plugin_activity.col_account', value: (a) => a.name.toLowerCase() },
-    { key: 'version', label: 'plugin_activity.col_version', value: (a) => a.version ?? '' },
-    { key: 'requests', label: 'plugin_activity.col_requests', numeric: true, value: (a) => a.ok + a.failed },
-    { key: 'failed', label: 'plugin_activity.col_failed', numeric: true, value: (a) => a.failed },
-    { key: 'reports', label: 'plugin_activity.col_reports', numeric: true, value: (a) => a.reports },
-    { key: 'claims', label: 'plugin_activity.col_claims', numeric: true, value: (a) => a.claims },
-    { key: 'lastSeen', label: 'plugin_activity.col_last_seen', value: (a) => a.lastSeenAt },
+    { key: 'name', label: 'plugin_activity.col_account' },
+    { key: 'version', label: 'plugin_activity.col_version' },
+    { key: 'requests', label: 'plugin_activity.col_requests', numeric: true },
+    { key: 'failed', label: 'plugin_activity.col_failed', numeric: true },
+    { key: 'reports', label: 'plugin_activity.col_reports', numeric: true },
+    { key: 'claims', label: 'plugin_activity.col_claims', numeric: true },
+    { key: 'lastSeen', label: 'plugin_activity.col_last_seen' },
 ];
 
-const sortKey = ref('requests');
-const sortDesc = ref(true);
+const search = ref(props.table.search);
+
+function tableQuery(overrides = {}) {
+    const query = { period: props.period, sort: props.table.sort, dir: props.table.dir, search: props.table.search, page: props.accounts.current_page, ...overrides };
+    if (query.sort === 'requests' && query.dir === 'desc') { delete query.sort; delete query.dir; }
+    if (!query.search) delete query.search;
+    if (query.page === 1) delete query.page;
+    return query;
+}
+
+function loadAccounts(overrides) {
+    router.get('/admin/plugin', tableQuery(overrides), {
+        only: ['accounts', 'table'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onError: (errors) => console.error(errors),
+    });
+}
 
 // Text starts A to Z, numbers and dates start with the highest.
 function sortBy(column) {
-    if (sortKey.value === column.key) {
-        sortDesc.value = !sortDesc.value;
-        return;
-    }
-    sortKey.value = column.key;
-    sortDesc.value = column.key !== 'name' && column.key !== 'version';
+    const dir = props.table.sort === column.key
+        ? (props.table.dir === 'desc' ? 'asc' : 'desc')
+        : (column.numeric || column.key === 'lastSeen' ? 'desc' : 'asc');
+    loadAccounts({ sort: column.key, dir, page: 1 });
 }
 
 function sortIcon(key) {
-    if (sortKey.value !== key) return 'i-lucide-arrow-up-down';
-    return sortDesc.value ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up';
+    if (props.table.sort !== key) return 'i-lucide-arrow-up-down';
+    return props.table.dir === 'desc' ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up';
 }
 
-const sortedAccounts = computed(() => {
-    const column = accountColumns.find((c) => c.key === sortKey.value);
-    const direction = sortDesc.value ? -1 : 1;
-    return [...props.report.accounts].sort((a, b) => {
-        const x = column.value(a);
-        const y = column.value(b);
-        if (x === y) return (b.ok + b.failed) - (a.ok + a.failed);
-        return (x < y ? -1 : 1) * direction;
-    });
-});
+let searchTimer = null;
+function onSearch(value) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadAccounts({ search: value.trim(), page: 1 }), 250);
+}
 
 function selectPeriod(key) {
-    router.get('/admin/plugin', { period: key }, {
+    router.get('/admin/plugin', tableQuery({ period: key, page: 1 }), {
         preserveScroll: true,
         replace: true,
         onError: (errors) => console.error(errors),
