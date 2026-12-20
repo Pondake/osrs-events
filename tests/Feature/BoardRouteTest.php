@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\BoardAuthor;
 use App\Models\BoardMove;
 use App\Models\BoardTeam;
@@ -41,6 +42,16 @@ class BoardRouteTest extends TestCase
         }
 
         return [$owner, $event->fresh()];
+    }
+
+    private static function partial(): array
+    {
+        return [
+            'X-Inertia' => 'true',
+            'X-Inertia-Partial-Component' => 'BoardShow',
+            'X-Inertia-Partial-Data' => 'routes',
+            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        ];
     }
 
     #[Test]
@@ -86,7 +97,7 @@ class BoardRouteTest extends TestCase
     }
 
     #[Test]
-    public function the_board_page_sends_each_pieces_route(): void
+    public function routes_are_only_sent_when_asked_for(): void
     {
         [$owner, $event] = $this->board();
 
@@ -94,11 +105,13 @@ class BoardRouteTest extends TestCase
         $playerBoard = PlayerBoard::first();
 
         $this->actingAs($owner)->get("/events/{$event->id}")
-            ->assertInertia(fn ($page) => $page
-                ->has("routes.{$playerBoard->id}", 1)
-                ->where("routes.{$playerBoard->id}.0.seq", 1)
-                ->where("routes.{$playerBoard->id}.0.from", 0)
-                ->where("routes.{$playerBoard->id}.0.by", $owner->displayName()));
+            ->assertInertia(fn ($page) => $page->missing('routes'));
+
+        $this->actingAs($owner)->get("/events/{$event->id}", self::partial())
+            ->assertJsonCount(1, "props.routes.{$playerBoard->id}")
+            ->assertJsonPath("props.routes.{$playerBoard->id}.0.seq", 1)
+            ->assertJsonPath("props.routes.{$playerBoard->id}.0.from", 0)
+            ->assertJsonPath("props.routes.{$playerBoard->id}.0.by", $owner->displayName());
     }
 
     #[Test]
@@ -112,10 +125,9 @@ class BoardRouteTest extends TestCase
             'from_position' => 0, 'landed_position' => 3, 'to_position' => 3,
         ]);
 
-        $this->get("/events/{$event->id}")
-            ->assertInertia(fn ($page) => $page
-                ->where("routes.{$playerBoard->id}.0.rolled", 3)
-                ->where("routes.{$playerBoard->id}.0.by", null));
+        $this->get("/events/{$event->id}", self::partial())
+            ->assertJsonPath("props.routes.{$playerBoard->id}.0.rolled", 3)
+            ->assertJsonPath("props.routes.{$playerBoard->id}.0.by", null);
     }
 
     #[Test]

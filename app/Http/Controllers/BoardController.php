@@ -519,7 +519,9 @@ class BoardController extends Controller
                 ]]),
             ],
             'players' => $players,
-            'routes' => app(BoardRouteService::class)->forEvent($event, $namesArePublic),
+            // Every roll of every piece. Optional: it grows with the event, and
+            // the page only needs it once somebody picks a player.
+            'routes' => Inertia::optional(fn () => app(BoardRouteService::class)->forEvent($event, $namesArePublic)),
             // Who has the one tile the detail dialog is open on, and who is
             // on the way to it. Optional, so it costs a normal render
             // nothing — see TargetDetailService and squareDetail() above.

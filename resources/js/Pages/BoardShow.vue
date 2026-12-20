@@ -1137,8 +1137,11 @@ const breadcrumbs = computed(() => [
 // see it, the same as a bingo square being ticked.
 const livePlayers = ref([...props.players]);
 
-const liveRoutes = ref({ ...props.routes });
-watch(() => props.routes, (value) => (liveRoutes.value = { ...value }));
+// Loaded the first time somebody picks a player; see BoardController::show().
+const liveRoutes = ref(null);
+watch(() => props.routes, (value) => {
+    if (value) liveRoutes.value = { ...value };
+});
 
 // Same first-paint-then-stream shape as the players list: somebody getting
 // home is a fact about the board, so every open page hears it on the
@@ -2161,8 +2164,8 @@ watch(
                 continue;
             }
 
-            const route = liveRoutes.value[player.id] ?? [];
-            if (!route.length || route[route.length - 1].seq < seq) {
+            const route = liveRoutes.value?.[player.id] ?? [];
+            if (liveRoutes.value && (!route.length || route[route.length - 1].seq < seq)) {
                 liveRoutes.value = { ...liveRoutes.value, [player.id]: [...route, moveFromStream(player)] };
             }
 
@@ -2229,8 +2232,15 @@ const showAllPlayers = ref(false);
 const hoveredRowId = ref(null);
 const routeStepSeq = ref(null);
 
-const routeOf = (row) => (row ? liveRoutes.value[row.id] ?? [] : []);
-const hasRoute = (row) => routeOf(row).length > 0;
+const routeOf = (row) => (row ? liveRoutes.value?.[row.id] ?? [] : []);
+const hasRoute = (row) => (row?.move_seq ?? 0) > 0;
+let routesRequested = false;
+
+watch([hoveredRowId, pinnedRowId], () => {
+    if (routesRequested || (!hoveredRowId.value && !pinnedRowId.value)) return;
+    routesRequested = true;
+    router.reload({ only: ['routes'], preserveUrl: true, onError: () => (routesRequested = false) });
+});
 const routedPlayers = computed(() => livePlayers.value.filter(hasRoute));
 const pinnedRow = computed(() => livePlayers.value.find((row) => row.id === pinnedRowId.value) ?? null);
 const pinnedMoves = computed(() => routeOf(pinnedRow.value));
