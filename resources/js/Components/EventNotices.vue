@@ -88,6 +88,7 @@
             v-if="winnerPlaces"
             :places="winnerPlaces"
             :team="event.mode === 'TEAM'"
+            :event-title="event.title"
             :finished-at="winnerPlaces[0].finishedAt"
             :note="event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length })"
         />

@@ -1,102 +1,89 @@
 <template>
     <section
-        class="winner-card relative overflow-hidden rounded-xl border border-(--ui-color-primary-400) bg-linear-to-b from-(--ui-color-primary-100) via-(--ui-color-primary-50) to-default px-3 pt-5 shadow-md shadow-primary/15 sm:px-6 sm:pt-6 dark:border-primary/50 dark:from-primary/25 dark:via-primary/10 dark:to-primary/5 dark:shadow-none"
+        class="winner-card relative overflow-hidden border-[3px] border-stone-950 bg-stone-800 p-1.5 shadow-lg shadow-black/30 ring-2 ring-inset ring-stone-600 dark:bg-stone-900"
         :aria-label="eyebrow"
     >
-        <svg
-            v-for="(sparkle, index) in SPARKLES"
-            :key="index"
-            viewBox="0 0 24 24"
-            class="winner-sparkle pointer-events-none absolute text-(--ui-color-primary-700) dark:text-primary"
-            :class="[sparkle.desktopOnly ? 'hidden sm:block' : '', parseFloat(sparkle.left) < 25 ? 'lg:hidden' : '']"
-            :style="{ top: sparkle.top, left: sparkle.left, width: sparkle.size, height: sparkle.size, animationDelay: sparkle.delay, animationDuration: sparkle.duration }"
-            aria-hidden="true"
-        >
-            <path fill="currentColor" :d="SPARKLE" />
-        </svg>
+        <div class="relative border-2 border-stone-950 bg-[repeating-linear-gradient(45deg,rgb(255_255_255/0.025)_0_6px,transparent_6px_12px)] px-4 py-4 shadow-[inset_0_0_0_1px_rgb(120_113_108/0.5)] sm:px-5">
+            <svg
+                v-for="(sparkle, index) in SPARKLES"
+                :key="index"
+                viewBox="0 0 24 24"
+                class="winner-sparkle pointer-events-none absolute text-primary"
+                :class="sparkle.desktopOnly ? 'hidden sm:block' : ''"
+                :style="{ top: sparkle.top, left: sparkle.left, width: sparkle.size, height: sparkle.size, animationDelay: sparkle.delay, animationDuration: sparkle.duration }"
+                aria-hidden="true"
+            >
+                <path fill="currentColor" :d="SPARKLE" />
+            </svg>
 
-        <div class="relative lg:flex lg:items-end lg:gap-10">
-        <div class="relative text-center lg:w-72 lg:shrink-0 lg:self-center lg:pb-6 lg:text-left">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{{ eyebrow }}</p>
-            <p v-if="finishedAt || note" class="mx-auto mt-1 max-w-xl text-balance text-sm text-toned lg:mx-0 lg:mt-2 lg:text-base">
-                <template v-if="finishedAt">{{ $t('events.winner_finished') }} <event-time :at="finishedAt" />. </template>{{ note }}
-            </p>
-        </div>
+            <client-only>
+                <u-dropdown-menu :items="shareItems" :content="{ align: 'end' }" :ui="{ content: 'w-52' }">
+                    <u-button
+                        color="neutral"
+                        variant="ghost"
+                        size="sm"
+                        icon="i-lucide-share-2"
+                        :loading="rendering"
+                        :label="$t('events.winner_share')"
+                        class="absolute top-1 right-1 z-10 text-stone-200 hover:bg-white/10 hover:text-white"
+                    />
+                </u-dropdown-menu>
+            </client-only>
 
-        <ol class="relative mx-auto mt-4 flex max-w-2xl items-end justify-center gap-2 sm:gap-4 lg:mt-0 lg:max-w-none lg:flex-1">
-            <template v-for="(place, slot) in podium" :key="slot">
-                <li v-if="!place" class="max-w-44 flex-1 lg:max-w-60" aria-hidden="true" />
-                <li
-                    v-else
-                    class="flex min-w-0 flex-1 flex-col items-center text-center"
-                    :class="place.rank === 1 ? 'max-w-56 lg:max-w-72' : 'max-w-44 lg:max-w-60'"
-                >
-                    <span class="sr-only">{{ ordinal(place.rank) }}</span>
+            <div class="relative flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
+                <div class="grid size-24 shrink-0 place-items-center border-2 border-stone-950 bg-stone-950/60 shadow-[inset_0_0_0_2px_rgb(120_113_108/0.6)]">
+                    <u-avatar
+                        :src="winner.avatarUrl ?? undefined"
+                        :alt="winner.label"
+                        :icon="winner.anonymous ? 'i-lucide-user' : undefined"
+                        size="3xl"
+                        class="ring-2 ring-primary"
+                    />
+                </div>
 
-                    <div class="relative" :class="place.rank === 1 ? 'pt-6' : ''">
-                        <svg
-                            v-if="place.rank === 1"
-                            viewBox="0 0 64 44"
-                            class="absolute top-0 left-[40%] z-10 w-11 -translate-x-1/2 -rotate-12 drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)] sm:w-12"
-                            aria-hidden="true"
-                        >
-                            <defs>
-                                <linearGradient :id="goldId" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0" style="stop-color: var(--ui-color-primary-200)" />
-                                    <stop offset="0.55" style="stop-color: var(--ui-color-primary-400)" />
-                                    <stop offset="1" style="stop-color: var(--ui-color-primary-700)" />
-                                </linearGradient>
-                            </defs>
-                            <path :fill="`url(#${goldId})`" d="M8 40 4 12l14 12L32 4l14 20 14-12-4 28Z" />
-                            <rect x="7" y="34" width="50" height="7" rx="2" :fill="`url(#${goldId})`" />
-                            <path d="M10 30 7.5 17l9 8" fill="none" stroke="white" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                            <circle cx="4" cy="12" r="3.5" :fill="`url(#${goldId})`" />
-                            <circle cx="32" cy="4" r="3.5" :fill="`url(#${goldId})`" />
-                            <circle cx="60" cy="12" r="3.5" :fill="`url(#${goldId})`" />
-                            <circle cx="32" cy="37.5" r="2.4" fill="#dc2626" />
-                            <circle cx="20" cy="37.5" r="1.8" fill="#2563eb" />
-                            <circle cx="44" cy="37.5" r="1.8" fill="#16a34a" />
-                        </svg>
-                        <u-avatar
-                            :src="place.avatarUrl ?? undefined"
-                            :alt="place.label"
-                            :icon="place.anonymous ? 'i-lucide-user' : undefined"
-                            :size="place.rank === 1 ? '3xl' : 'xl'"
-                            :class="STYLE[place.rank].ring"
-                        />
-                    </div>
+                <div class="min-w-0 flex-1 sm:pr-24">
+                    <p class="osrs-game-font text-primary [text-shadow:2px_2px_0_#000]">{{ $t('events.winner_congrats') }}</p>
+                    <h2 class="mt-1.5 text-2xl font-black! text-white text-balance break-words [text-shadow:2px_2px_0_#000] sm:text-3xl">
+                        {{ winner.label }}
+                        <u-badge v-if="winner.mine" color="primary" variant="solid" size="sm" :label="$t('events.winner_you')" class="ml-1 align-middle [text-shadow:none]" />
+                    </h2>
+                    <p class="mt-1 text-balance text-sm text-stone-300">
+                        {{ eyebrow }}<template v-if="finishedAt"> · {{ $t('events.winner_finished') }} <event-time :at="finishedAt" /></template><template v-if="note"> · {{ note }}</template>
+                    </p>
 
-                    <p
-                        class="mt-2 w-full truncate px-1 font-bold text-highlighted"
-                        :class="place.rank === 1 ? 'osrs-font text-lg font-black sm:text-2xl' : 'text-sm sm:text-base'"
-                        :title="place.label"
-                    >{{ place.label }}</p>
-                    <u-badge v-if="place.mine" color="primary" :variant="place.rank === 1 ? 'solid' : 'subtle'" size="sm" :label="$t('events.winner_you')" class="mt-0.5" />
-
-                    <div
-                        class="mt-2 flex w-full items-start justify-center rounded-t-lg pt-1.5 shadow-inner"
-                        :class="[STYLE[place.rank].block, STYLE[place.rank].height]"
-                        aria-hidden="true"
-                    >
-                        <span class="osrs-font text-xl leading-none font-black sm:text-2xl lg:text-xl" :class="STYLE[place.rank].digit">{{ place.rank }}</span>
-                    </div>
-                </li>
-            </template>
-        </ol>
+                    <ol v-if="runnersUp.length" class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 sm:justify-start">
+                        <li v-for="place in runnersUp" :key="place.rank" class="flex min-w-0 items-center gap-2">
+                            <span class="osrs-game-font text-primary [text-shadow:2px_2px_0_#000]">{{ ordinal(place.rank) }}</span>
+                            <u-avatar
+                                :src="place.avatarUrl ?? undefined"
+                                :alt="place.label"
+                                :icon="place.anonymous ? 'i-lucide-user' : undefined"
+                                size="sm"
+                                class="ring-2"
+                                :class="place.rank === 2 ? 'ring-zinc-300' : 'ring-amber-700'"
+                            />
+                            <span class="truncate font-semibold text-white">{{ place.label }}</span>
+                            <u-badge v-if="place.mine" color="primary" variant="subtle" size="sm" :label="$t('events.winner_you')" />
+                        </li>
+                    </ol>
+                </div>
+            </div>
         </div>
     </section>
 </template>
 
 <script setup>
-import { computed, useId } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import { ordinal } from '@/Support/board';
+import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTime from '@/Components/EventTime.vue';
 
 const props = defineProps({
     // Podium rows in rank order: { rank, label, avatarUrl, anonymous, mine }.
     places: { type: Array, required: true },
     team: { type: Boolean, default: false },
+    eventTitle: { type: String, required: true },
     finishedAt: { type: String, default: null },
     note: { type: String, default: null },
 });
@@ -104,41 +91,92 @@ const props = defineProps({
 const SPARKLE = 'M12 0c.6 5.6 6.4 11.4 12 12-5.6.6-11.4 6.4-12 12-.6-5.6-6.4-11.4-12-12C5.6 11.4 11.4 5.6 12 0Z';
 
 const SPARKLES = [
-    { top: '45%', left: '30%', size: '14px', delay: '0s', duration: '3.2s' },
-    { top: '62%', left: '12%', size: '10px', delay: '1.1s', duration: '3.6s', desktopOnly: true },
-    { top: '42%', left: '66%', size: '18px', delay: '0.5s', duration: '4s' },
-    { top: '58%', left: '82%', size: '12px', delay: '2s', duration: '3.4s', desktopOnly: true },
-    { top: '12%', left: '88%', size: '11px', delay: '1.6s', duration: '3.8s', desktopOnly: true },
-    { top: '14%', left: '8%', size: '9px', delay: '2.6s', duration: '3.3s', desktopOnly: true },
-    { top: '52%', left: '8%', size: '10px', delay: '1.9s', duration: '3.5s' },
-    { top: '50%', left: '90%', size: '9px', delay: '0.9s', duration: '3.1s' },
+    { top: '18%', left: '42%', size: '14px', delay: '0s', duration: '3.2s' },
+    { top: '62%', left: '56%', size: '10px', delay: '1.1s', duration: '3.6s', desktopOnly: true },
+    { top: '24%', left: '70%', size: '16px', delay: '0.5s', duration: '4s', desktopOnly: true },
+    { top: '68%', left: '82%', size: '12px', delay: '2s', duration: '3.4s' },
+    { top: '10%', left: '6%', size: '10px', delay: '1.6s', duration: '3.8s' },
 ];
 
-const STYLE = {
-    1: {
-        ring: 'ring-4 ring-primary shadow-lg shadow-primary/40',
-        block: 'bg-linear-to-b from-(--ui-color-primary-300) to-(--ui-color-primary-600)',
-        height: 'h-20 sm:h-24 lg:h-16',
-        digit: 'text-(--ui-color-primary-950)/70',
-    },
-    2: {
-        ring: 'ring-3 ring-zinc-300',
-        block: 'bg-linear-to-b from-zinc-200 to-zinc-400 dark:from-zinc-300 dark:to-zinc-500',
-        height: 'h-14 sm:h-16 lg:h-12',
-        digit: 'text-zinc-700/70',
-    },
-    3: {
-        ring: 'ring-3 ring-amber-700',
-        block: 'bg-linear-to-b from-amber-600 to-amber-800',
-        height: 'h-10 sm:h-12 lg:h-9',
-        digit: 'text-amber-950/60',
-    },
-};
-
-const goldId = `winner-gold-${useId()}`;
-
-// Second, first, third, with an empty slot for a missing place so the winner stays centred.
-const podium = computed(() => [props.places[1] ?? null, props.places[0], props.places[2] ?? null]);
-
+const winner = computed(() => props.places[0]);
+const runnersUp = computed(() => props.places.slice(1, 3));
 const eyebrow = computed(() => trans(props.team ? 'events.winner_eyebrow_team' : 'events.winner_eyebrow'));
+
+// Nuxt UI's toast barrel crashes SSR when imported at the top (docs/ssr-gotchas.md).
+let toast;
+const canShareFiles = ref(false);
+const canCopy = ref(false);
+onMounted(async () => {
+    const { useToast } = await import('@nuxt/ui/composables/useToast');
+    toast = useToast();
+    canCopy.value = typeof ClipboardItem === 'function' && typeof navigator.clipboard?.write === 'function';
+    try {
+        canShareFiles.value = typeof navigator.canShare === 'function'
+            && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] });
+    } catch (error) {
+        console.error(error);
+    }
+});
+
+const rendering = ref(false);
+
+async function image() {
+    rendering.value = true;
+    try {
+        const { renderWinnerImage } = await import('@/Support/winnerImage');
+
+        return await renderWinnerImage({ eventTitle: props.eventTitle, places: props.places, finishedAt: props.finishedAt });
+    } finally {
+        rendering.value = false;
+    }
+}
+
+function fileName() {
+    const slug = props.eventTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event';
+
+    return `${slug}-result.png`;
+}
+
+function failed(error) {
+    console.error(error);
+    toast?.add({ id: 'winner-share-error', title: trans('events.winner_share_failed'), color: 'error' });
+}
+
+async function download() {
+    try {
+        const url = URL.createObjectURL(await image());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName();
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (error) {
+        failed(error);
+    }
+}
+
+async function copy() {
+    try {
+        // A promise inside the item keeps Safari's user-gesture window open while the image draws.
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': image() })]);
+        toast?.add({ id: 'winner-share-copied', title: trans('events.winner_share_copied'), color: 'success' });
+    } catch (error) {
+        failed(error);
+    }
+}
+
+async function shareNative() {
+    try {
+        const file = new File([await image()], fileName(), { type: 'image/png' });
+        await navigator.share({ files: [file], title: props.eventTitle });
+    } catch (error) {
+        if (error?.name !== 'AbortError') failed(error);
+    }
+}
+
+const shareItems = computed(() => [[
+    ...(canShareFiles.value ? [{ label: trans('events.winner_share_native'), icon: 'i-lucide-share-2', onSelect: shareNative }] : []),
+    ...(canCopy.value ? [{ label: trans('events.winner_share_copy'), icon: 'i-lucide-copy', onSelect: copy }] : []),
+    { label: trans('events.winner_share_download'), icon: 'i-lucide-download', onSelect: download },
+]]);
 </script>

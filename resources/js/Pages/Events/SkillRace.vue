@@ -150,6 +150,7 @@
                     v-if="racePodium.length"
                     :places="racePodium"
                     :team="liveEvent.mode === 'TEAM'"
+                    :event-title="liveEvent.title"
                     :note="$t('events.winner_race_final')"
                     class="mb-6"
                 />
