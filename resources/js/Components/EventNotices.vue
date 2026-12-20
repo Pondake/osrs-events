@@ -88,7 +88,8 @@
             v-if="winnerPlaces"
             :places="winnerPlaces"
             :team="event.mode === 'TEAM'"
-            :subtitle="$t(event.closed_at ? 'events.winner_finished_first' : 'events.winner_board_open')"
+            :finished-at="winnerPlaces[0].finishedAt"
+            :note="event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length })"
         />
 
         <!-- The moment a host knows whether the format was worth keeping.
