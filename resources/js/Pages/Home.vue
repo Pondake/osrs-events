@@ -8,7 +8,7 @@
                  without one. The BUTTON below stays in code: which one you
                  get depends on whether you are signed in, and that is
                  behaviour rather than content. -->
-            <u-page-hero :title="heroTitle" :description="heroDescription">
+            <u-page-hero :title="heroTitle" :description="heroDescription" :ui="{ description: 'max-w-xl mx-auto' }">
                 <template #links>
                     <!-- Stacked rather than laid out in one row, because the
                          locked state puts a paragraph where the others put a
