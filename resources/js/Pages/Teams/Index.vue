@@ -82,8 +82,20 @@
                                      a member with no Discord picture rendered an empty
                                      circle. Same fallback chain as the name beside it,
                                      see TeamAvatar. -->
-                                <u-avatar :src="member.user?.avatar_url ?? undefined" :alt="memberName(member)" size="3xs" />
-                                <span class="truncate">{{ memberName(member) }}</span>
+                                <u-link
+                                    v-if="isAdmin && member.user?.id"
+                                    :to="`/admin/users/${member.user.id}`"
+                                    raw
+                                    class="group relative flex items-center gap-2 min-w-0 before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']"
+                                    :title="$t('teams.open_admin_user')"
+                                >
+                                    <u-avatar :src="member.user?.avatar_url ?? undefined" :alt="memberName(member)" size="3xs" />
+                                    <span class="truncate group-hover:underline">{{ memberName(member) }}</span>
+                                </u-link>
+                                <template v-else>
+                                    <u-avatar :src="member.user?.avatar_url ?? undefined" :alt="memberName(member)" size="3xs" />
+                                    <span class="truncate">{{ memberName(member) }}</span>
+                                </template>
                                 <u-icon
                                     v-if="member.role === 'OWNER'"
                                     name="i-lucide-crown"
@@ -147,6 +159,7 @@ import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import ConfirmPopover from '@/Components/ConfirmPopover.vue';
 import TeamAvatar from '@/Components/TeamAvatar.vue';
+import { useAuth } from '@/Composables/useAuth';
 
 const TeamSettingsModal = defineAsyncComponent(() => import('@/Components/TeamSettingsModal.vue'));
 const TeamMembersModal = defineAsyncComponent(() => import('@/Components/TeamMembersModal.vue'));
@@ -158,6 +171,8 @@ const props = defineProps({
     // you could do nothing with.
     teams: { type: Array, required: true },
 });
+
+const { isAdmin } = useAuth();
 
 // Name and initials come from one place: UAvatar derives the initials from
 // `alt`, so the avatar has to be handed the same string the label prints —
