@@ -21,11 +21,8 @@
                 :description="$t('lock.app_not_open')"
             />
             <template v-else>
-                <u-button v-if="isAuthenticated" href="/events" color="primary" icon="i-simple-icons-discord" :label="$t('landing.cta_create')" />
-                <!-- route() called directly in the template, not from script —
-                     it's only bound on Vue's globalProperties (template-only
-                     access) by the ZiggyVue plugin. -->
-                <u-button v-else to="/login" color="primary" icon="i-lucide-log-in" :label="$t('landing.cta_login')" />
+                <u-button v-if="isAuthenticated" href="/events" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
+                <u-button v-else href="/login" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
             </template>
         </template>
 

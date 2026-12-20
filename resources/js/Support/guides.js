@@ -30,16 +30,16 @@ export const GUIDE_PROSE = {
     p: 'text-muted leading-relaxed mb-4',
     list: 'mb-4 space-y-1',
     faqRow: 'py-5 border-b border-default first:pt-0 last:border-b-0',
-    faqQuestion: 'font-semibold text-highlighted',
+    faqQuestion: 'min-h-11 font-semibold text-highlighted',
     faqAnswer: 'mt-1.5 text-muted leading-relaxed',
 };
 
 export const GUIDE_LINKS = [
-    { to: '/osrs-snakes-and-ladders', labelKey: 'nav.snakes', icon: 'i-lucide-arrow-up-from-line' },
-    { to: '/osrs-bingo', labelKey: 'nav.bingo', icon: 'i-lucide-grid-3x3' },
-    { to: '/osrs-bingo-tile-ideas', labelKey: 'nav.tile_ideas', icon: 'i-lucide-list-checks' },
-    { to: '/osrs-skill-race', labelKey: 'nav.skill_race', icon: 'i-lucide-trophy' },
-    { to: '/osrs-drop-race', labelKey: 'nav.drop_race', icon: 'i-lucide-swords' },
-    { to: '/osrs-clan-events', labelKey: 'nav.clan_events', icon: 'i-lucide-users' },
-    { to: '/osrs-event-ideas', labelKey: 'nav.event_ideas', icon: 'i-lucide-lightbulb' },
+    { to: '/osrs-snakes-and-ladders', key: 'snakes', labelKey: 'nav.snakes', icon: 'i-lucide-dice-6' },
+    { to: '/osrs-bingo', key: 'bingo', labelKey: 'nav.bingo', icon: 'i-lucide-grid-3x3' },
+    { to: '/osrs-bingo-tile-ideas', key: 'tile_ideas', labelKey: 'nav.tile_ideas', icon: 'i-lucide-list-checks' },
+    { to: '/osrs-skill-race', key: 'skill_race', labelKey: 'nav.skill_race', icon: 'i-lucide-trophy' },
+    { to: '/osrs-drop-race', key: 'drop_race', labelKey: 'nav.drop_race', icon: 'i-lucide-swords' },
+    { to: '/osrs-clan-events', key: 'clan_events', labelKey: 'nav.clan_events', icon: 'i-lucide-users' },
+    { to: '/osrs-event-ideas', key: 'event_ideas', labelKey: 'nav.event_ideas', icon: 'i-lucide-lightbulb' },
 ];

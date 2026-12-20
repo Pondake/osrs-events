@@ -30,7 +30,7 @@
                         <div class="flex flex-wrap gap-3 max-sm:*:grow max-sm:*:justify-center sm:justify-center">
                             <template v-if="!locked">
                                 <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" />
-                                <u-button v-else to="/login" size="xl" icon="i-lucide-log-in" color="primary" :label="$t('home.cta_login')" />
+                                <u-button v-else href="/login" size="xl" icon="i-lucide-plus" color="primary" :label="$t('landing.cta_create')" />
                             </template>
 
                             <!-- Deliberately the one thing on this page that
@@ -117,6 +117,7 @@ import PluginDemoVideo from '@/Components/PluginDemoVideo.vue';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
 import { useCurrentPage } from '@/Support/pageState';
+import { GUIDE_LINKS } from '@/Support/guides';
 
 const { isAuthenticated, isAdmin } = useAuth();
 
@@ -170,12 +171,13 @@ const features = [
     { icon: 'i-lucide-user-round', title: trans('home.feature_profile_title'), description: trans('home.feature_profile_desc') },
 ];
 
-const guideLinks = [
-    { label: trans('nav.snakes'), to: '/osrs-snakes-and-ladders', icon: 'i-lucide-arrow-up-from-line', color: 'primary', variant: 'outline' },
-    { label: trans('nav.clan_events'), to: '/osrs-clan-events', icon: 'i-lucide-users', color: 'neutral', variant: 'outline' },
-    { label: trans('nav.event_ideas'), to: '/osrs-event-ideas', icon: 'i-lucide-lightbulb', color: 'neutral', variant: 'outline' },
-    { label: trans('nav.tile_ideas'), to: '/osrs-bingo-tile-ideas', icon: 'i-lucide-list-checks', color: 'neutral', variant: 'outline' },
-];
+const guideLinks = GUIDE_LINKS.map((link, i) => ({
+    label: trans(`home.guide_link_${link.key}`),
+    to: link.to,
+    icon: link.icon,
+    color: i === 0 ? 'primary' : 'neutral',
+    variant: 'outline',
+}));
 
 const adminLinks = [
     { label: trans('nav.admin_boards'), to: '/admin/events', icon: 'i-lucide-settings', color: 'primary', variant: 'outline' },
