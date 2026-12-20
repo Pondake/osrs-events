@@ -47,6 +47,15 @@
                              a square, so an empty card meant an empty event. -->
                         <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
 
+                        <u-button
+                            v-if="status === 'ended' && rows.length && !replay.active.value"
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            icon="i-lucide-history"
+                            :label="$t('events.replay_open')"
+                            @click="startReplay"
+                        />
                         <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                         <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
@@ -190,6 +199,21 @@
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                     <div class="lg:col-span-2">
+                        <client-only>
+                            <event-replay-bar
+                                v-if="replay.active.value"
+                                :index="replay.index.value"
+                                :total="replay.total.value"
+                                :playing="replay.playing.value"
+                                :speed="replay.speed.value"
+                                :at="replay.current.value?.at ?? null"
+                                class="mb-3"
+                                @toggle="replay.toggle"
+                                @seek="replay.seek"
+                                @speed="replay.setSpeed"
+                                @close="replay.close"
+                            />
+                        </client-only>
                         <!-- The "click a square" line moved into the
                              Information card on the right, next to the rules
                              it belongs with. It sat above the grid, which
@@ -315,9 +339,9 @@
                                      the pending clock, because a claim of
                                      yours waiting behind theirs is no longer
                                      the news on this square. -->
-                                <u-icon v-else-if="lockHolder(square)" name="i-lucide-lock" class="size-5 text-muted shrink-0" />
-                                <u-icon v-else-if="statusOf(square) === 'PENDING'" name="i-lucide-clock" class="size-5 text-warning shrink-0" />
-                                <u-icon v-else-if="statusOf(square) === 'REJECTED'" name="i-lucide-x" class="size-5 text-error shrink-0" />
+                                <u-icon v-else-if="!replay.active.value && lockHolder(square)" name="i-lucide-lock" class="size-5 text-muted shrink-0" />
+                                <u-icon v-else-if="!replay.active.value && statusOf(square) === 'PENDING'" name="i-lucide-clock" class="size-5 text-warning shrink-0" />
+                                <u-icon v-else-if="!replay.active.value && statusOf(square) === 'REJECTED'" name="i-lucide-x" class="size-5 text-error shrink-0" />
                                 <img
                                     v-else-if="square.iconUrl"
                                     :src="square.iconUrl"
@@ -404,6 +428,10 @@
                                 :title="$tChoice('board.review_square', pendingOn(square.position), { count: pendingOn(square.position) })"
                                 @click="reviewPosition(square.position)"
                             >{{ pendingOn(square.position) }}</button>
+                            <span
+                                v-if="orderByPosition.get(square.position)"
+                                class="absolute -top-1.5 -left-1.5 z-20 min-w-5 h-5 px-1 rounded-full bg-primary text-inverted text-[11px] font-bold tabular-nums flex items-center justify-center shadow-md ring-2 ring-default pointer-events-none"
+                            >{{ orderByPosition.get(square.position) }}</span>
                             </div>
                         </div>
                         </div>
@@ -416,8 +444,20 @@
                                 <span class="font-semibold">{{ $t('bingo.standings') }}</span>
                             </template>
 
-                            <ul v-if="rows.length" class="divide-y divide-default">
-                                <li v-for="(row, index) in rows" :key="row.id" class="flex items-center gap-3 px-4 py-3">
+                            <ul v-if="shownRows.length" class="divide-y divide-default">
+                                <li
+                                    v-for="(row, index) in shownRows"
+                                    :key="row.id ?? index"
+                                    class="flex items-center gap-3 px-4 py-3"
+                                    :class="[
+                                        row.id ? 'cursor-pointer hover:bg-elevated/60' : '',
+                                        row.id && (pinnedRowId === row.id || replay.only.value.includes(row.id)) ? 'outline-2 -outline-offset-2 outline-primary' : '',
+                                        replay.only.value.length && !replay.only.value.includes(row.id) ? 'opacity-50' : '',
+                                    ]"
+                                    @mouseenter="hoveredRowId = replay.active.value ? null : row.id"
+                                    @mouseleave="hoveredRowId = null"
+                                    @click="replay.active.value ? row.id && replay.toggleOnly(row.id) : togglePinned(row)"
+                                >
                                     <span class="w-6 text-sm font-semibold tabular-nums" :class="index < 3 ? 'text-primary' : 'text-muted'">
                                         {{ index + 1 }}
                                     </span>
@@ -452,6 +492,42 @@
                             </ul>
 
                             <p v-else class="px-4 py-10 text-center text-sm text-muted">{{ $t('bingo.no_standings') }}</p>
+                            <div v-if="replay.active.value && replayRows.length" class="px-4 pb-3 flex flex-col items-center gap-1 text-xs text-muted text-center">
+                                <p>{{ $t('events.replay_filter_hint') }}</p>
+                                <u-button v-if="replay.only.value.length" variant="ghost" size="xs" color="neutral" icon="i-lucide-users" :label="$t('events.replay_filter_clear')" @click="replay.setOnly([])" />
+                            </div>
+                            <p v-else-if="orderableRows.length && !pinnedRow && !replay.active.value" class="px-4 pb-3 text-xs text-muted text-center">{{ $t('bingo.claim_order_hint') }}</p>
+                        </u-card>
+
+                        <u-card v-if="pinnedRow && !replay.active.value" class="ring-2 ring-primary">
+                            <template #header>
+                                <div class="flex items-center gap-2">
+                                    <span class="flex-1 min-w-0 truncate font-semibold">{{ $t('bingo.claim_order_title', { name: pinnedRow.name }) }}</span>
+                                    <template v-if="orderableRows.length > 1">
+                                        <u-button icon="i-lucide-chevron-left" variant="ghost" color="neutral" size="xs" :aria-label="$t('bingo.claim_order_previous')" @click="cyclePinned(-1)" />
+                                        <u-button icon="i-lucide-chevron-right" variant="ghost" color="neutral" size="xs" :aria-label="$t('bingo.claim_order_next')" @click="cyclePinned(1)" />
+                                    </template>
+                                    <u-button icon="i-lucide-x" variant="ghost" color="neutral" size="xs" :aria-label="$t('bingo.claim_order_close')" @click="pinnedRowId = null" />
+                                </div>
+                            </template>
+                            <div v-if="!pinnedClaims.length" class="space-y-2">
+                                <u-skeleton v-for="i in 3" :key="i" class="h-6 w-full" />
+                            </div>
+                            <ol v-else class="flex flex-col gap-0.5 -mx-2 max-h-72 overflow-y-auto text-sm">
+                                <li
+                                    v-for="(claim, i) in pinnedClaims"
+                                    :key="i"
+                                    class="flex items-start gap-2 px-2 py-1 rounded-md hover:bg-elevated"
+                                    @mouseenter="highlightPosition = claim.position"
+                                    @mouseleave="highlightPosition = null"
+                                >
+                                    <span class="w-5 text-right text-xs font-bold text-muted tabular-nums shrink-0 pt-0.5">{{ i + 1 }}</span>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="truncate">{{ squareLabel(claim.position) }}</div>
+                                        <div class="text-xs text-muted" :title="formatEventMoment(claim.at)">{{ sinceStart(claim.at) }}</div>
+                                    </div>
+                                </li>
+                            </ol>
                         </u-card>
 
                         <u-card>
@@ -628,6 +704,8 @@ import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
 import RequirementRail from '@/Components/RequirementRail.vue';
+import EventReplayBar from '@/Components/EventReplayBar.vue';
+import { useBingoTimeline } from '@/Composables/useBingoTimeline';
 
 const BingoSquareModal = defineAsyncComponent(() => import('@/Components/BingoSquareModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
@@ -663,6 +741,8 @@ const props = defineProps({
     // BingoService::approvedBy(). Public data: an approved claim is already
     // in the standings.
     approvedBy: { type: Object, default: () => ({}) },
+    // Every approved claim in order, loaded on first use — see BingoService::timeline().
+    timeline: { type: Array, default: null },
     canEdit: { type: Boolean, default: false },
     shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
@@ -880,6 +960,51 @@ function withHostCopies(incoming) {
 const holders = ref({ ...props.approvedBy });
 const winLines = ref(props.card.winLines ?? ['ROW', 'COLUMN', 'DIAGONAL']);
 
+const {
+    hoveredRowId,
+    pinnedRowId,
+    highlightPosition,
+    pinnedClaims,
+    orderByPosition,
+    replay,
+    replayHolders,
+    replayRows,
+    freshPosition,
+    startReplay,
+} = useBingoTimeline({ props, card: liveCard, squares, winLines });
+
+const shownRows = computed(() => (replay.active.value && replay.steps.value.some((claim) => claim.competitor) ? replayRows.value : rows.value));
+const pinnedRow = computed(() => rows.value.find((row) => row.id === pinnedRowId.value) ?? null);
+const orderableRows = computed(() => rows.value.filter((row) => row.id));
+
+function togglePinned(row) {
+    if (!row.id || replay.active.value) return;
+    pinnedRowId.value = pinnedRowId.value === row.id ? null : row.id;
+}
+
+function cyclePinned(step) {
+    const list = orderableRows.value;
+    const at = list.findIndex((row) => row.id === pinnedRowId.value);
+    pinnedRowId.value = list[(at + step + list.length) % list.length].id;
+}
+
+function squareLabel(position) {
+    const square = squares.value.find((s) => s.position === position);
+
+    return square?.label || trans('bingo.empty_square');
+}
+
+// "2d 4h", "3h 12m" or "12m" after the event started.
+function sinceStart(at) {
+    const minutes = Math.max(0, Math.round((new Date(at) - new Date(liveEvent.value.start_date)) / 60000));
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    const rest = minutes % 60;
+    const time = days ? `${days}d ${hours}h` : hours ? `${hours}h ${rest}m` : `${rest}m`;
+
+    return trans('bingo.claim_order_after', { time });
+}
+
 /**
  * A copy of a prop only stays right if something copies it again.
  *
@@ -921,13 +1046,15 @@ function avatarSize(holders) {
     return holders === 1 ? 'md' : 'sm';
 }
 
+const shownHolders = computed(() => (replay.active.value ? replayHolders.value : holders.value));
+
 function holdersOf(square) {
-    return holders.value[square.position]?.holders ?? [];
+    return shownHolders.value[square.position]?.holders ?? [];
 }
 
 // The count beyond the three faces shown, or 0.
 function extraHolders(square) {
-    const entry = holders.value[square.position];
+    const entry = shownHolders.value[square.position];
 
     return entry ? Math.max(0, entry.total - entry.holders.length) : 0;
 }
@@ -1118,6 +1245,20 @@ const suggestedLine = computed(() => new Set(
 const lineStrokes = computed(() => strokesFor(suggestedPositions.value, liveCard.value.size, mine.value));
 
 function squareClass(square) {
+    if (replay.active.value && !square.isWildcard) {
+        if (square.position === freshPosition.value) return 'ring-2 ring-primary bg-primary/20 text-highlighted';
+
+        return shownHolders.value[square.position]
+            ? 'ring-1 ring-success/40 bg-success/10'
+            : 'board-tile bg-stone-200/80 dark:bg-stone-800/80 backdrop-blur-[2px]';
+    }
+
+    if (highlightPosition.value === square.position || orderByPosition.value.has(square.position)) {
+        return highlightPosition.value === square.position
+            ? 'ring-2 ring-primary bg-primary/20 text-highlighted'
+            : 'ring-1 ring-primary/60 bg-primary/10 text-highlighted';
+    }
+
     // Part of the line the hovered square would complete. Checked before
     // everything else so the hint is visible on a square whose own state
     // would otherwise paint over it.

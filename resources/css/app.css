@@ -679,6 +679,14 @@ html:not(.dark) .landing-panel {
     fill: var(--ui-text-highlighted);
     font-weight: 700;
 }
+.replay-trail {
+    stroke: var(--trail);
+    stroke-width: 3px;
+    filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6));
+}
+.replay-trail--jump {
+    stroke-dasharray: 2 6;
+}
 @keyframes board-route-draw {
     to {
         stroke-dashoffset: 0;
@@ -704,5 +712,49 @@ html:not(.dark) .landing-panel {
     .board-route__old {
         animation: none;
         opacity: 0.3;
+    }
+}
+
+/* A slow light sweep over the winner card; Tailwind has no keyframes for a
+   moving gradient band. */
+.winner-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, color-mix(in oklab, var(--ui-color-primary-300, #fcd34d) 22%, transparent) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: winner-shine 6s ease-in-out 0.6s infinite;
+}
+
+.winner-sparkle {
+    opacity: 0;
+    animation-name: winner-sparkle;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--ui-color-primary-300, #fcd34d) 70%, transparent));
+}
+
+@keyframes winner-shine {
+    0% { transform: translateX(-100%); }
+    35%, 100% { transform: translateX(100%); }
+}
+
+@keyframes winner-sparkle {
+    0% { opacity: 0; transform: translate(-18px, 8px) scale(0.3) rotate(0deg); }
+    45% { opacity: 1; transform: translate(0, 0) scale(1) rotate(45deg); }
+    100% { opacity: 0; transform: translate(18px, -8px) scale(0.3) rotate(90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winner-card::after,
+    .winner-sparkle {
+        animation: none;
+    }
+    .winner-sparkle {
+        opacity: 0.6;
+    }
+    .winner-card::after {
+        display: none;
     }
 }

@@ -144,17 +144,15 @@
                      first thing a reader without access needs. -->
                 <invite-code-card v-if="needsInvite && status !== 'ended'" :event-id="event.id" class="mb-6" />
 
-                <!-- Your place once the race is over and the numbers are the
-                     final ones; the confetti for it plays once, on the first
-                     visit that sees it. -->
-                <u-alert
-                    v-if="podiumPlace"
-                    icon="i-lucide-party-popper"
-                    color="success"
-                    variant="subtle"
+                <!-- Only once the numbers are final; the confetti plays once,
+                     on the first visit that sees your own podium place. -->
+                <event-winner-card
+                    v-if="racePodium.length"
+                    :places="racePodium"
+                    :team="liveEvent.mode === 'TEAM'"
+                    :event-title="liveEvent.title"
+                    :note="$t('events.winner_race_final')"
                     class="mb-6"
-                    :title="podiumTitle"
-                    :description="$t('events.race_final_desc')"
                 />
 
                 <!-- Without an RSN there is nothing to look up on the hiscores, so
@@ -427,12 +425,13 @@ import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';
+import EventWinnerCard from '@/Components/EventWinnerCard.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
 import { trans } from 'laravel-vue-i18n';
 import RichText from '@/Components/RichText.vue';
-import { eventStatus, ordinal } from '@/Support/board';
+import { eventStatus } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { formatMetricValue, metricLabel, rankedByLabel } from '@/Support/metrics';
 import { useMetricIcon } from '@/Composables/useMetricIcon';
@@ -556,26 +555,27 @@ const lastSynced = computed(() => {
 });
 
 /**
- * Your podium place in a finished race, or null.
- *
- * Only once the numbers are the final ones: standings keep syncing for a day
- * after the end, so a place read before a sync that postdates the end date
- * could still move.
+ * The top three once the race is over and the numbers are the final ones.
+ * Standings keep syncing for a day after the end, so a place read before a
+ * sync that postdates the end date could still move.
  */
-const podiumPlace = computed(() => {
-    if (status.value !== 'ended' || !lastSynced.value || !liveEvent.value.end_date) return null;
-    if (new Date(lastSynced.value) < new Date(liveEvent.value.end_date)) return null;
+const racePodium = computed(() => {
+    if (status.value !== 'ended' || !lastSynced.value || !liveEvent.value.end_date) return [];
+    if (new Date(lastSynced.value) < new Date(liveEvent.value.end_date)) return [];
 
-    const mine = rows.value.find(isMine);
-
-    return mine && mine.rank !== null && mine.rank <= 3 && mine.gained > 0 ? mine.rank : null;
+    return rows.value
+        .filter((entry) => entry.rank !== null && entry.rank <= 3 && entry.gained > 0)
+        .sort((x, y) => x.rank - y.rank)
+        .map((entry) => ({
+            rank: entry.rank,
+            label: entry.name ?? trans('events.anonymous_player'),
+            avatarUrl: entry.avatarUrl,
+            anonymous: entry.name === null,
+            mine: isMine(entry),
+        }));
 });
 
-const podiumTitle = computed(() => {
-    if (podiumPlace.value === 1) return trans(liveEvent.value.mode === 'TEAM' ? 'board.won_team' : 'board.won_solo');
-
-    return trans('board.finished_place', { place: ordinal(podiumPlace.value) });
-});
+const podiumPlace = computed(() => racePodium.value.find((place) => place.mine)?.rank ?? null);
 
 onMounted(() => {
     watch(podiumPlace, (place) => {

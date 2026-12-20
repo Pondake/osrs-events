@@ -7,7 +7,7 @@
     -->
     <div
         class="app-bg text-stone-900 dark:text-stone-300"
-        :class="{ 'app-bg--gutters': gutters }"
+        :class="{ 'app-bg--gutters': gutters, 'app-bg--anchored': anchored }"
         aria-hidden="true"
         :style="{
             '--bg-tile-w': `${shape.tileW}px`,
@@ -213,6 +213,8 @@ const props = defineProps({
     hero: { type: Boolean, default: true },
     // Only in the space left and right of the page container.
     gutters: { type: Boolean, default: false },
+    // Scrolls away with the page instead of staying behind every section.
+    anchored: { type: Boolean, default: false },
 });
 
 /** A sheet from tools/fields/build.py: 8 by 8 cells, odd rows half a cell along. */
@@ -329,6 +331,12 @@ const accents = computed(() => shape.value.accents.map(([i, j], index) => ({
        the way down the hero. */
     -webkit-mask-image: radial-gradient(ellipse 115% 80% at 50% 140px, #000 12%, transparent 78%);
     mask-image: radial-gradient(ellipse 115% 80% at 50% 140px, #000 12%, transparent 78%);
+}
+
+/* Inside a clipping wrapper at the top of the document (AppRoot), so it
+   scrolls off with the hero. */
+.app-bg--anchored {
+    position: absolute;
 }
 
 /* Fades out at the container's edge, so nothing runs behind the content. */

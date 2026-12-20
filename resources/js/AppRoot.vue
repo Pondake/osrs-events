@@ -11,7 +11,12 @@
              gate as the torch light, for the same reason — it is decoration,
              and decoration behind a bingo card somebody is playing is
              something to look past. -->
-        <app-background v-if="isLanding && backgroundOn && backgroundMotif" :motif="backgroundMotif" :hero="backgroundIsHero" />
+        <!-- Home keeps the field behind its hero only: it scrolls away with
+             the page, clipped so its oversize edges add no scrollbar. -->
+        <div v-if="isLanding && backgroundOn && backgroundMotif && inertiaPage.component === 'Home'" class="pointer-events-none absolute inset-x-0 top-0 -z-2 h-screen overflow-hidden" aria-hidden="true">
+            <app-background :motif="backgroundMotif" :hero="backgroundIsHero" anchored />
+        </div>
+        <app-background v-else-if="isLanding && backgroundOn && backgroundMotif" :motif="backgroundMotif" :hero="backgroundIsHero" />
         <app-background v-else-if="backgroundOn && gutterField" :motif="gutterField" gutters />
 
         <app-header v-if="showSiteChrome" />
