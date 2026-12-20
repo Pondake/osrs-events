@@ -8,27 +8,28 @@
             :key="index"
             viewBox="0 0 24 24"
             class="winner-sparkle pointer-events-none absolute text-(--ui-color-primary-700) dark:text-primary"
-            :class="sparkle.desktopOnly ? 'hidden sm:block' : ''"
+            :class="[sparkle.desktopOnly ? 'hidden sm:block' : '', parseFloat(sparkle.left) < 25 ? 'lg:hidden' : '']"
             :style="{ top: sparkle.top, left: sparkle.left, width: sparkle.size, height: sparkle.size, animationDelay: sparkle.delay, animationDuration: sparkle.duration }"
             aria-hidden="true"
         >
             <path fill="currentColor" :d="SPARKLE" />
         </svg>
 
-        <div class="relative text-center">
+        <div class="relative lg:flex lg:items-end lg:gap-10">
+        <div class="relative text-center lg:w-72 lg:shrink-0 lg:self-center lg:pb-6 lg:text-left">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{{ eyebrow }}</p>
-            <p v-if="finishedAt || note" class="mx-auto mt-1 max-w-xl text-sm text-toned">
+            <p v-if="finishedAt || note" class="mx-auto mt-1 max-w-xl text-balance text-sm text-toned lg:mx-0 lg:mt-2 lg:text-base">
                 <template v-if="finishedAt">{{ $t('events.winner_finished') }} <event-time :at="finishedAt" />. </template>{{ note }}
             </p>
         </div>
 
-        <ol class="relative mx-auto mt-4 flex max-w-2xl items-end justify-center gap-2 sm:gap-4">
+        <ol class="relative mx-auto mt-4 flex max-w-2xl items-end justify-center gap-2 sm:gap-4 lg:mt-0 lg:max-w-none lg:flex-1">
             <template v-for="(place, slot) in podium" :key="slot">
-                <li v-if="!place" class="max-w-44 flex-1" aria-hidden="true" />
+                <li v-if="!place" class="max-w-44 flex-1 lg:max-w-60" aria-hidden="true" />
                 <li
                     v-else
                     class="flex min-w-0 flex-1 flex-col items-center text-center"
-                    :class="place.rank === 1 ? 'max-w-56' : 'max-w-44'"
+                    :class="place.rank === 1 ? 'max-w-56 lg:max-w-72' : 'max-w-44 lg:max-w-60'"
                 >
                     <span class="sr-only">{{ ordinal(place.rank) }}</span>
 
@@ -77,11 +78,12 @@
                         :class="[STYLE[place.rank].block, STYLE[place.rank].height]"
                         aria-hidden="true"
                     >
-                        <span class="osrs-font text-xl font-black sm:text-2xl" :class="STYLE[place.rank].digit">{{ place.rank }}</span>
+                        <span class="osrs-font text-xl leading-none font-black sm:text-2xl lg:text-xl" :class="STYLE[place.rank].digit">{{ place.rank }}</span>
                     </div>
                 </li>
             </template>
         </ol>
+        </div>
     </section>
 </template>
 
@@ -116,19 +118,19 @@ const STYLE = {
     1: {
         ring: 'ring-4 ring-primary shadow-lg shadow-primary/40',
         block: 'bg-linear-to-b from-(--ui-color-primary-300) to-(--ui-color-primary-600)',
-        height: 'h-20 sm:h-24',
+        height: 'h-20 sm:h-24 lg:h-16',
         digit: 'text-(--ui-color-primary-950)/70',
     },
     2: {
         ring: 'ring-3 ring-zinc-300',
         block: 'bg-linear-to-b from-zinc-200 to-zinc-400 dark:from-zinc-300 dark:to-zinc-500',
-        height: 'h-14 sm:h-16',
+        height: 'h-14 sm:h-16 lg:h-12',
         digit: 'text-zinc-700/70',
     },
     3: {
         ring: 'ring-3 ring-amber-700',
         block: 'bg-linear-to-b from-amber-600 to-amber-800',
-        height: 'h-10 sm:h-12',
+        height: 'h-10 sm:h-12 lg:h-9',
         digit: 'text-amber-950/60',
     },
 };

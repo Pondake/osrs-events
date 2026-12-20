@@ -1441,7 +1441,7 @@
     "events.winner_eyebrow_team": "Winning team",
     "events.winner_you": "You",
     "events.winner_finished": "Finished",
-    "events.winner_board_open": ":count finished so far, and the board stays open for everyone else.",
+    "events.winner_board_open": ":count finished, board still open.",
     "events.winner_race_final": "Top of the final standings.",
     "events.auto_updating": "Updating live",
     "events.choose_team": "Choose a team",
