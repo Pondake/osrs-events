@@ -9,8 +9,11 @@ export const REPLAY_SPEEDS = [1, 2, 4];
  * when the position jumps (start, restart, the slider) and has to rebuild
  * the state from the first `count` steps without animating them.
  */
-export function useReplay({ stepMs, onStep, onSeek }) {
+export function useReplay({ stepMs, keyOf, onStep, onSeek }) {
+    const all = ref([]);
     const steps = ref([]);
+    // Who to follow; empty follows everyone.
+    const only = ref([]);
     const index = ref(0);
     const playing = ref(false);
     const active = ref(false);
@@ -48,7 +51,9 @@ export function useReplay({ stepMs, onStep, onSeek }) {
     }
 
     function start(list) {
-        steps.value = list;
+        all.value = list.map((step, order) => ({ ...step, order }));
+        steps.value = all.value;
+        only.value = [];
         active.value = true;
         playing.value = true;
         seek(0);
@@ -70,6 +75,19 @@ export function useReplay({ stepMs, onStep, onSeek }) {
         }
     }
 
+    // Keeps the moment the replay is at, so following someone else does not restart it.
+    function setOnly(ids) {
+        const reached = current.value?.order ?? -1;
+
+        only.value = ids;
+        steps.value = ids.length ? all.value.filter((step) => ids.includes(keyOf(step))) : all.value;
+        seek(steps.value.filter((step) => step.order <= reached).length);
+    }
+
+    function toggleOnly(id) {
+        setOnly(only.value.includes(id) ? only.value.filter((other) => other !== id) : [...only.value, id]);
+    }
+
     function setSpeed(value) {
         speed.value = value;
         schedule();
@@ -79,11 +97,13 @@ export function useReplay({ stepMs, onStep, onSeek }) {
         clearTimeout(timer);
         playing.value = false;
         active.value = false;
+        all.value = [];
         steps.value = [];
+        only.value = [];
         index.value = 0;
     }
 
     onBeforeUnmount(() => clearTimeout(timer));
 
-    return { steps, index, total, current, playing, active, speed, start, toggle, seek, setSpeed, close };
+    return { all, steps, only, index, total, current, playing, active, speed, start, toggle, seek, setOnly, toggleOnly, setSpeed, close };
 }

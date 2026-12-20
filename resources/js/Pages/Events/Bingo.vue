@@ -450,12 +450,13 @@
                                     :key="row.id ?? index"
                                     class="flex items-center gap-3 px-4 py-3"
                                     :class="[
-                                        row.id && !replay.active.value ? 'cursor-pointer hover:bg-elevated/60' : '',
-                                        pinnedRowId === row.id && row.id ? 'outline-2 -outline-offset-2 outline-primary' : '',
+                                        row.id ? 'cursor-pointer hover:bg-elevated/60' : '',
+                                        row.id && (pinnedRowId === row.id || replay.only.value.includes(row.id)) ? 'outline-2 -outline-offset-2 outline-primary' : '',
+                                        replay.only.value.length && !replay.only.value.includes(row.id) ? 'opacity-50' : '',
                                     ]"
                                     @mouseenter="hoveredRowId = replay.active.value ? null : row.id"
                                     @mouseleave="hoveredRowId = null"
-                                    @click="togglePinned(row)"
+                                    @click="replay.active.value ? row.id && replay.toggleOnly(row.id) : togglePinned(row)"
                                 >
                                     <span class="w-6 text-sm font-semibold tabular-nums" :class="index < 3 ? 'text-primary' : 'text-muted'">
                                         {{ index + 1 }}
@@ -491,7 +492,11 @@
                             </ul>
 
                             <p v-else class="px-4 py-10 text-center text-sm text-muted">{{ $t('bingo.no_standings') }}</p>
-                            <p v-if="orderableRows.length && !pinnedRow && !replay.active.value" class="px-4 pb-3 text-xs text-muted text-center">{{ $t('bingo.claim_order_hint') }}</p>
+                            <div v-if="replay.active.value && replayRows.length" class="px-4 pb-3 flex flex-col items-center gap-1 text-xs text-muted text-center">
+                                <p>{{ $t('events.replay_filter_hint') }}</p>
+                                <u-button v-if="replay.only.value.length" variant="ghost" size="xs" color="neutral" icon="i-lucide-users" :label="$t('events.replay_filter_clear')" @click="replay.setOnly([])" />
+                            </div>
+                            <p v-else-if="orderableRows.length && !pinnedRow && !replay.active.value" class="px-4 pb-3 text-xs text-muted text-center">{{ $t('bingo.claim_order_hint') }}</p>
                         </u-card>
 
                         <u-card v-if="pinnedRow && !replay.active.value" class="ring-2 ring-primary">

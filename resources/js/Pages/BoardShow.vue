@@ -794,11 +794,12 @@
                                     :class="[
                                         isMyPlayerRow(p) ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-elevated',
                                         hasRoute(p) ? 'cursor-pointer' : '',
-                                        pinnedRowId === p.id ? 'outline-2 outline-primary' : '',
+                                        pinnedRowId === p.id || replay.only.value.includes(p.id) ? 'outline-2 outline-primary' : '',
+                                        replay.only.value.length && !replay.only.value.includes(p.id) ? 'opacity-50' : '',
                                     ]"
                                     @mouseenter="spotlightId = pieceId(p); hoveredRowId = p.id"
                                     @mouseleave="spotlightId = null; hoveredRowId = null"
-                                    @click="togglePinned(p)"
+                                    @click="replay.active.value ? replay.toggleOnly(p.id) : togglePinned(p)"
                                 >
                                     <span class="w-4 text-center text-xs font-bold shrink-0" :class="i < 3 ? 'text-primary' : 'text-muted'">{{ i + 1 }}</span>
                                     <span v-if="replay.active.value && replayColor(p.id)" class="size-2.5 rounded-full shrink-0" :style="{ background: replayColor(p.id) }" />
@@ -880,7 +881,11 @@
                                     @click="showAllPlayers = !showAllPlayers"
                                 />
                             </div>
-                            <p v-if="routedPlayers.length && !pinnedRow" class="mt-2 text-xs text-muted text-center">{{ $t('board.route_hint') }}</p>
+                            <div v-if="replay.active.value" class="mt-2 flex flex-col items-center gap-1 text-xs text-muted text-center">
+                                <p>{{ $t('events.replay_filter_hint') }}</p>
+                                <u-button v-if="replay.only.value.length" variant="ghost" size="xs" color="neutral" icon="i-lucide-users" :label="$t('events.replay_filter_clear')" @click="replay.setOnly([])" />
+                            </div>
+                            <p v-else-if="routedPlayers.length && !pinnedRow" class="mt-2 text-xs text-muted text-center">{{ $t('board.route_hint') }}</p>
                         </u-card>
 
                         <u-card v-if="pinnedRow" class="ring-2 ring-primary">
@@ -2241,6 +2246,7 @@ function playersOnTile(position) {
     }
 
     return livePlayers.value
+        .filter((p) => !replay.active.value || !replay.only.value.length || replay.only.value.includes(p.id))
         .filter((p) => replay.active.value || isMyPlayerRow(p) || showingOthers.value || pieceId(p) === spotlight.value?.id)
         .filter((p) => (replay.active.value ? replayPositions.value[p.id] ?? p.current_position : p.current_position) === position)
         // A piece that is walking is drawn by the walker instead, so it is
@@ -2309,6 +2315,7 @@ const canReplay = computed(() => isEnded.value && routedPlayers.value.length > 0
 
 const replay = useReplay({
     stepMs: 1400,
+    keyOf: (step) => step.playerId,
     onStep: (step) => {
         replayPositions.value = { ...replayPositions.value, [step.playerId]: step.to };
         playMove(step.playerId, step);
@@ -2384,6 +2391,8 @@ function startReplay() {
 // A selected tile holds the same effect until another is picked or its card
 // is closed; pointing at a row takes over while the pointer is there.
 const spotlight = computed(() => {
+    if (replay.active.value) return null;
+
     const p = livePlayers.value.find((row) => pieceId(row) === spotlightId.value) ?? (spotlightId.value === null ? pinnedRow.value : null);
 
     if (p) return { id: pieceId(p), position: p.current_position };

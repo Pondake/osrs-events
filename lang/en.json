@@ -3180,5 +3180,7 @@
     "bingo.claim_order_after": ":time after the start",
     "bingo.claim_order_previous": "Previous",
     "bingo.claim_order_next": "Next",
-    "bingo.claim_order_close": "Hide claim order"
+    "bingo.claim_order_close": "Hide claim order",
+    "events.replay_filter_hint": "Click a row to follow only them. Click more rows to compare.",
+    "events.replay_filter_clear": "Show everyone"
 }

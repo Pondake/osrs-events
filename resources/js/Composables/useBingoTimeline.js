@@ -62,6 +62,7 @@ export function useBingoTimeline({ props, card, squares, winLines }) {
 
     const replay = useReplay({
         stepMs: 900,
+        keyOf: (claim) => claim.competitor,
         onStep: (step, count) => {
             applyReplay(count);
             freshPosition.value = step.position;
@@ -90,7 +91,10 @@ export function useBingoTimeline({ props, card, squares, winLines }) {
         }
 
         replayHolders.value = holders;
-        replayRows.value = standingsAfter(claims);
+
+        // Everyone stays in the standings while only some are followed on the card.
+        const reached = claims.at(-1)?.order ?? -1;
+        replayRows.value = standingsAfter(replay.all.value.filter((claim) => claim.order <= reached));
     }
 
     // The same scoring as BingoService::score(), over the claims replayed so far.
