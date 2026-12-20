@@ -65,3 +65,27 @@ describe('stop timing', () => {
         expect(stops[1].reachedAt).toBeCloseTo(1);
     });
 });
+
+describe('laps and shared stops', () => {
+    it('marks everything before the last snake as an earlier lap', () => {
+        const { legs, lastLap } = routeGeometry([
+            { seq: 1, from: 10, landed: 12, to: 2, jump: 'snake' },
+            { seq: 2, from: 2, landed: 6, to: 6, jump: null },
+        ], 7);
+
+        expect(lastLap).toBe(1);
+        expect(legs.find((leg) => leg.key === '1-walk').lap).toBe(0);
+        expect(legs.find((leg) => leg.key === '2-walk').lap).toBe(1);
+    });
+
+    it('gives two rolls that end on the same tile in the same lap one stop', () => {
+        const { stops } = routeGeometry([
+            { seq: 1, from: 0, landed: 4, to: 4, jump: null },
+            { seq: 2, from: 4, landed: 9, to: 1, jump: 'snake' },
+            { seq: 3, from: 1, landed: 4, to: 4, jump: null },
+            { seq: 4, from: 4, landed: 4, to: 4, jump: null },
+        ], 7);
+
+        expect(stops.map((stop) => stop.seqs)).toEqual([[1], [2], [3, 4]]);
+    });
+});

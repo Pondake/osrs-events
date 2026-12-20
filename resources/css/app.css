@@ -637,6 +637,10 @@ html:not(.dark) .landing-panel {
     stroke-dashoffset: 1;
     animation: board-route-draw var(--route-ms) cubic-bezier(0.5, 1, 0.89, 1) forwards;
 }
+/* Laps before the last snake step back once the line is drawn. */
+.board-route__old {
+    animation: board-route-dim 0.4s ease var(--route-ms) forwards;
+}
 .board-route__reveal {
     opacity: 0;
     animation: board-route-in 0.15s ease forwards;
@@ -680,6 +684,11 @@ html:not(.dark) .landing-panel {
         stroke-dashoffset: 0;
     }
 }
+@keyframes board-route-dim {
+    to {
+        opacity: 0.3;
+    }
+}
 @keyframes board-route-in {
     to {
         opacity: 1;
@@ -691,5 +700,9 @@ html:not(.dark) .landing-panel {
         animation: none;
         stroke-dashoffset: 0;
         opacity: 1;
+    }
+    .board-route__old {
+        animation: none;
+        opacity: 0.3;
     }
 }
