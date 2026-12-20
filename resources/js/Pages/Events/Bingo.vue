@@ -211,7 +211,11 @@
                                 @toggle="replay.toggle"
                                 @seek="replay.seek"
                                 @speed="replay.setSpeed"
+                                :people="orderableRows"
+                                :only="replay.only.value"
                                 @close="replay.close"
+                                @follow="replay.toggleOnly"
+                                @follow-all="replay.setOnly([])"
                             />
                         </client-only>
                         <!-- The "click a square" line moved into the
@@ -492,11 +496,7 @@
                             </ul>
 
                             <p v-else class="px-4 py-10 text-center text-sm text-muted">{{ $t('bingo.no_standings') }}</p>
-                            <div v-if="replay.active.value && replayRows.length" class="px-4 pb-3 flex flex-col items-center gap-1 text-xs text-muted text-center">
-                                <p>{{ $t('events.replay_filter_hint') }}</p>
-                                <u-button v-if="replay.only.value.length" variant="ghost" size="xs" color="neutral" icon="i-lucide-users" :label="$t('events.replay_filter_clear')" @click="replay.setOnly([])" />
-                            </div>
-                            <p v-else-if="orderableRows.length && !pinnedRow && !replay.active.value" class="px-4 pb-3 text-xs text-muted text-center">{{ $t('bingo.claim_order_hint') }}</p>
+                            <p v-if="orderableRows.length && !pinnedRow && !replay.active.value" class="px-4 pb-3 text-xs text-muted text-center">{{ $t('bingo.claim_order_hint') }}</p>
                         </u-card>
 
                         <u-card v-if="pinnedRow && !replay.active.value" class="ring-2 ring-primary">

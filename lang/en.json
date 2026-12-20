@@ -3181,6 +3181,6 @@
     "bingo.claim_order_previous": "Previous",
     "bingo.claim_order_next": "Next",
     "bingo.claim_order_close": "Hide claim order",
-    "events.replay_filter_hint": "Click a row to follow only them. Click more rows to compare.",
-    "events.replay_filter_clear": "Show everyone"
+    "events.replay_follow": "Follow",
+    "events.replay_follow_all": "Everyone"
 }
