@@ -38,7 +38,7 @@
 
         <circle v-if="geometry.start" :cx="geometry.start.x" :cy="geometry.start.y" :r="dot * 0.7" class="board-route__start" />
 
-        <g v-for="stop in geometry.stops" :key="stop.seq" class="board-route__reveal" :style="{ animationDelay: `${Math.round(stop.reachedAt * duration)}ms` }">
+        <g v-for="stop in geometry.stops" :key="stop.seq" class="board-route__reveal" :style="{ animationDelay: `${revealAt(stop.reachedAt)}ms` }">
             <circle
                 :cx="stop.at.x"
                 :cy="stop.at.y"
@@ -75,8 +75,12 @@ const props = defineProps({
 
 const geometry = computed(() => routeGeometry(props.moves, props.cols));
 
-// Quick enough to read as one gesture, slow enough to follow the order.
-const duration = computed(() => Math.min(1600, Math.max(500, props.moves.length * 45)));
+// Longer routes take longer to follow, up to five seconds for 40 or so rolls.
+const duration = computed(() => Math.min(5000, Math.max(700, props.moves.length * 120)));
+
+// The trace eases out (easeOutQuad, the same curve as the CSS), so a stop is
+// reached at the time that curve reaches its share of the length.
+const revealAt = (share) => Math.round((1 - Math.sqrt(1 - Math.min(share, 1))) * duration.value);
 
 const maskId = `route-${useId()}`;
 

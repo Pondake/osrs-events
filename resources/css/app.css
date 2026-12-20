@@ -635,7 +635,7 @@ html:not(.dark) .landing-panel {
     stroke-width: 1.8;
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
-    animation: board-route-draw var(--route-ms) linear forwards;
+    animation: board-route-draw var(--route-ms) cubic-bezier(0.5, 1, 0.89, 1) forwards;
 }
 .board-route__reveal {
     opacity: 0;
