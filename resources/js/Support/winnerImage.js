@@ -70,16 +70,55 @@ function avatar(ctx, img, label, x, y, size, ring) {
     ctx.stroke();
 }
 
-// The game's interface frame: dark outer line, light bevel, dark inner line.
+// Same layers as the card: dark outer line, stone bevel, dark inner line, striped panel.
 function frame(ctx, x, y, w, h) {
-    ctx.fillStyle = '#100d0b';
+    ctx.fillStyle = '#0c0a09';
+    ctx.fillRect(x - 9, y - 9, w + 18, h + 18);
+    ctx.fillStyle = '#57534e';
     ctx.fillRect(x - 6, y - 6, w + 12, h + 12);
-    ctx.fillStyle = '#5b5142';
+    ctx.fillStyle = '#292524';
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-    ctx.fillStyle = '#231e19';
+    ctx.fillStyle = '#0c0a09';
     ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#2c261f';
+    ctx.fillStyle = '#1f1b18';
     ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 3, y + 3, w - 6, h - 6);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 6;
+    for (let i = -h; i < w; i += 17) {
+        ctx.beginPath();
+        ctx.moveTo(x + i, y + h);
+        ctx.lineTo(x + i + h, y);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function slot(ctx, x, y, size) {
+    ctx.fillStyle = '#0c0a09';
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = '#78716c99';
+    ctx.fillRect(x + 3, y + 3, size - 6, size - 6);
+    ctx.fillStyle = '#0f0d0c';
+    ctx.fillRect(x + 6, y + 6, size - 12, size - 12);
+}
+
+function sparkle(ctx, cx, cy, r) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.quadraticCurveTo(cx, cy, cx + r, cy);
+    ctx.quadraticCurveTo(cx, cy, cx, cy + r);
+    ctx.quadraticCurveTo(cx, cy, cx - r, cy);
+    ctx.quadraticCurveTo(cx, cy, cx, cy - r);
+    ctx.fillStyle = '#fbbf24';
+    ctx.shadowColor = '#fcd34d';
+    ctx.shadowBlur = 10;
+    ctx.fill();
+    ctx.shadowBlur = 0;
 }
 
 function shadowText(ctx, text, x, y, colour, offset = 3) {
@@ -89,7 +128,7 @@ function shadowText(ctx, text, x, y, colour, offset = 3) {
     ctx.fillText(text, x, y);
 }
 
-async function draw(canvas, { eventTitle, places, finishedAt }, withPictures) {
+async function draw(canvas, { eventTitle, places, finishedAt, team }, withPictures) {
     const ctx = canvas.getContext('2d');
     const pictures = withPictures ? await Promise.all(places.slice(0, 3).map((place) => loadImage(place.avatarUrl))) : [];
 
@@ -116,43 +155,53 @@ async function draw(canvas, { eventTitle, places, finishedAt }, withPictures) {
     ctx.fillText(fit(ctx, eventTitle, 560), W - 56, 84);
 
     // The panel.
-    const px = 56;
+    const px = 64;
     const py = 150;
-    const pw = W - 112;
-    const ph = 370;
+    const pw = W - 128;
+    const ph = 360;
     frame(ctx, px, py, pw, ph);
+    [[px + 520, py + 50, 9], [px + 820, py + 70, 12], [px + 980, py + 250, 8], [px + 690, py + 300, 7]].forEach(([x, y, r]) => sparkle(ctx, x, y, r));
 
     const winner = places[0];
-    avatar(ctx, pictures[0], winner.label, px + 50, py + 85, 200, RING[1]);
+    slot(ctx, px + 40, py + 70, 220);
+    avatar(ctx, pictures[0], winner.label, px + 66, py + 96, 168, RING[1]);
 
-    const tx = px + 290;
-    const tw = pw - 290 - 40;
+    const tx = px + 300;
+    const tw = pw - 300 - 40;
     ctx.textAlign = 'left';
     ctx.font = `48px ${GAME}`;
-    shadowText(ctx, trans('events.winner_congrats'), tx, py + 105, '#fbbf24');
+    shadowText(ctx, trans('events.winner_congrats'), tx, py + 100, '#fbbf24');
 
     ctx.font = `900 64px ${SERIF}`;
-    shadowText(ctx, fit(ctx, winner.label, tw), tx, py + 190, '#ffffff', 2);
+    shadowText(ctx, fit(ctx, winner.label, tw), tx, py + 178, '#ffffff', 3);
 
-    ctx.font = `500 28px ${SANS}`;
+    ctx.font = `500 26px ${SANS}`;
     ctx.fillStyle = '#d6d3d1';
     const when = toMoment(finishedAt);
-    const line = when
-        ? trans('events.winner_image_won_on', { event: eventTitle, when: formatShort(when) })
-        : trans('events.winner_image_won', { event: eventTitle });
-    ctx.fillText(fit(ctx, line, tw), tx, py + 242);
+    const parts = [trans(team ? 'events.winner_eyebrow_team' : 'events.winner_eyebrow')];
+    if (when) parts.push(formatShort(when));
+    ctx.fillText(fit(ctx, parts.join('  ·  '), tw), tx, py + 224);
 
+    const runners = places.slice(1, 3);
+    if (runners.length) {
+        ctx.fillStyle = '#57534e99';
+        ctx.fillRect(tx, py + 254, tw, 2);
+    }
     let rx = tx;
-    places.slice(1, 3).forEach((place, index) => {
-        avatar(ctx, pictures[index + 1], place.label, rx, py + 280, 48, RING[place.rank]);
-        ctx.font = `28px ${GAME}`;
-        shadowText(ctx, ordinal(place.rank), rx + 64, py + 314, '#fbbf24', 2);
-        const labelX = rx + 64 + ctx.measureText(ordinal(place.rank)).width + 12;
+    runners.forEach((place, index) => {
+        if (index > 0) {
+            ctx.fillStyle = '#57534e99';
+            ctx.fillRect(rx - 26, py + 278, 2, 52);
+        }
+        ctx.font = `36px ${GAME}`;
+        shadowText(ctx, ordinal(place.rank), rx, py + 318, '#fbbf24', 2);
+        const avatarX = rx + 66;
+        avatar(ctx, pictures[index + 1], place.label, avatarX, py + 280, 48, RING[place.rank]);
         ctx.font = `600 26px ${SANS}`;
         ctx.fillStyle = '#ffffff';
-        const name = fit(ctx, place.label, 260);
-        ctx.fillText(name, labelX, py + 313);
-        rx = labelX + ctx.measureText(name).width + 48;
+        const name = fit(ctx, place.label, 250);
+        ctx.fillText(name, avatarX + 62, py + 313);
+        rx = avatarX + 62 + ctx.measureText(name).width + 52;
     });
 
     // Footer.

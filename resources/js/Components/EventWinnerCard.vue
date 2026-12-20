@@ -1,6 +1,6 @@
 <template>
     <section
-        class="winner-card relative overflow-hidden border-[3px] border-stone-950 bg-stone-800 p-1.5 shadow-lg shadow-black/30 ring-2 ring-inset ring-stone-600 dark:bg-stone-900"
+        class="winner-card relative overflow-hidden select-none border-[3px] border-stone-950 bg-stone-800 p-1.5 shadow-lg shadow-black/30 ring-2 ring-inset ring-stone-600 dark:bg-stone-900"
         :aria-label="eyebrow"
     >
         <div class="relative border-2 border-stone-950 bg-[repeating-linear-gradient(45deg,rgb(255_255_255/0.025)_0_6px,transparent_6px_12px)] px-4 py-4 shadow-[inset_0_0_0_1px_rgb(120_113_108/0.5)] sm:px-5">
@@ -48,12 +48,12 @@
                         <u-badge v-if="winner.mine" color="primary" variant="solid" size="sm" :label="$t('events.winner_you')" class="ml-1 align-middle [text-shadow:none]" />
                     </h2>
                     <p class="mt-1 text-balance text-sm text-stone-300">
-                        {{ eyebrow }}<template v-if="finishedAt"> · {{ $t('events.winner_finished') }} <event-time :at="finishedAt" /></template><template v-if="note"> · {{ note }}</template>
+                        {{ eyebrow }}<template v-if="finishedAt"> · <span class="whitespace-nowrap">{{ $t('events.winner_finished') }} <event-time :at="finishedAt" /></span></template><template v-if="note"> · {{ note }}</template>
                     </p>
 
-                    <ol v-if="runnersUp.length" class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 sm:justify-start">
-                        <li v-for="place in runnersUp" :key="place.rank" class="flex min-w-0 items-center gap-2">
-                            <span class="osrs-game-font text-primary [text-shadow:2px_2px_0_#000]">{{ ordinal(place.rank) }}</span>
+                    <ol v-if="runnersUp.length" class="mt-3 flex flex-col items-center gap-2 border-t border-stone-600/60 pt-3 sm:flex-row sm:flex-wrap sm:gap-y-2 [&>li]:w-56 sm:[&>li]:w-auto">
+                        <li v-for="place in runnersUp" :key="place.rank" class="flex min-w-0 items-center gap-2 sm:px-4 sm:first:pl-0 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-stone-600/60">
+                            <span class="osrs-game-font w-11 translate-y-0.5 text-primary [text-shadow:2px_2px_0_#000]">{{ ordinal(place.rank) }}</span>
                             <u-avatar
                                 :src="place.avatarUrl ?? undefined"
                                 :alt="place.label"
@@ -125,7 +125,7 @@ async function image() {
     try {
         const { renderWinnerImage } = await import('@/Support/winnerImage');
 
-        return await renderWinnerImage({ eventTitle: props.eventTitle, places: props.places, finishedAt: props.finishedAt });
+        return await renderWinnerImage({ eventTitle: props.eventTitle, places: props.places, finishedAt: props.finishedAt, team: props.team });
     } finally {
         rendering.value = false;
     }

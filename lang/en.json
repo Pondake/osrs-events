@@ -1447,8 +1447,6 @@
     "events.winner_share_download": "Download image",
     "events.winner_share_copied": "Image copied",
     "events.winner_share_failed": "Could not make the image",
-    "events.winner_image_won": "Won :event",
-    "events.winner_image_won_on": "Won :event on :when",
     "events.winner_finished": "Finished",
     "events.winner_board_open": ":count finished, board still open.",
     "events.winner_race_final": "Top of the final standings.",
