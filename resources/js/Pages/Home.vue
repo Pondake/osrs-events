@@ -43,7 +43,6 @@
                 </div>
 
                 <div class="relative max-sm:-mx-4 lg:col-span-7">
-                    <div class="absolute inset-0 -z-10 scale-90 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
                     <plugin-demo-video
                         :sources="['/videos/intro-92dcfd64.webm', '/videos/intro-cd51c2f0.mp4']"
                         poster="/videos/intro-poster-b7b5804c.webp"
@@ -98,7 +97,7 @@
 
         </section>
 
-        <section v-if="pluginAvailable" class="bg-[radial-gradient(ellipse_55%_45%_at_35%_50%,rgb(139_92_246/0.07),transparent)] dark:bg-[radial-gradient(ellipse_55%_45%_at_35%_50%,rgb(139_92_246/0.13),transparent)]">
+        <section v-if="pluginAvailable" class="dither-violet">
             <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="lg:order-last lg:col-span-5">
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>
