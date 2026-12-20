@@ -235,6 +235,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/Components/AdminLayout.vue';
 import UserHoverCard from '@/Components/UserHoverCard.vue';
+import { useAdminLive } from '@/Composables/useAdminLive';
 import { formatTimestamp } from '@/Support/audit';
 
 const props = defineProps({
@@ -246,6 +247,8 @@ const props = defineProps({
     table: { type: Object, required: true },
     accounts: { type: Object, required: true },
 });
+
+useAdminLive('plugin', ['mode', 'report', 'accounts']);
 
 const KNOWN_STATUSES = [-1, 401, 403, 404, 422, 429, 500, 502, 503, 504];
 

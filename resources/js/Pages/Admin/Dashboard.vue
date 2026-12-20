@@ -100,6 +100,7 @@ import AuditLink from '@/Components/AuditLink.vue';
 import { auditLabel, auditStyleFor, formatTimestamp } from '@/Support/audit';
 import { formatDate } from '@/Support/invite';
 import { relativeTime } from '@/Support/board';
+import { useAdminLive } from '@/Composables/useAdminLive';
 
 const props = defineProps({
     stats: { type: Object, required: true },
@@ -108,6 +109,8 @@ const props = defineProps({
     recentlyActiveUsers: { type: Array, required: true },
     newestUsers: { type: Array, required: true },
 });
+
+useAdminLive('dashboard', ['stats', 'recentActivity', 'onlineCount', 'recentlyActiveUsers', 'newestUsers']);
 
 const userLists = computed(() => [
     { key: 'active', title: trans('admin.dashboard_recently_active'), users: props.recentlyActiveUsers },
