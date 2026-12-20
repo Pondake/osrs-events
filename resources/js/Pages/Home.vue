@@ -125,7 +125,7 @@
                 <div class="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
                     <u-link
                         :to="featuredGuide.to"
-                        class="landing-panel group flex flex-col rounded-xl bg-elevated/50 p-6 ring ring-default transition hover:ring-primary/50 lg:col-span-5"
+                        class="group flex flex-col rounded-xl bg-elevated/50 p-6 ring ring-default transition hover:ring-primary/50 lg:col-span-5"
                     >
                         <div class="grid max-w-sm grid-cols-8 gap-1.5 sm:gap-2" aria-hidden="true">
                             <span v-for="icon in FORMAT_ICONS" :key="icon" class="grid aspect-square place-items-center rounded-md bg-default ring ring-default">
@@ -157,7 +157,7 @@
 
         <section v-if="!locked">
             <u-container class="pb-20 sm:pb-28">
-                <div class="landing-panel flex flex-col gap-6 rounded-xl bg-elevated/50 p-6 ring ring-default sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                <div class="flex flex-col gap-6 rounded-xl bg-elevated/50 p-6 ring ring-default sm:flex-row sm:items-center sm:justify-between sm:p-8">
                     <p class="text-2xl text-highlighted osrs-font sm:text-3xl">{{ $t('home.closing_title') }}</p>
                     <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" class="max-sm:justify-center" />
                     <u-button v-else href="/login" size="xl" icon="i-lucide-plus" color="primary" :label="$t('landing.cta_create')" class="max-sm:justify-center" />
