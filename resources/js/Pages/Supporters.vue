@@ -4,7 +4,19 @@
     <u-main>
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-4">
             <header class="landing-panel rounded-lg ring ring-default bg-elevated/50 px-5 py-5 sm:px-6 sm:py-6">
-                <h1 class="font-bold text-highlighted">{{ $t('supporters.title') }}</h1>
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <h1 class="font-bold text-highlighted">{{ $t('supporters.title') }}</h1>
+                    <u-button
+                        v-if="isAdmin"
+                        href="/admin/supporters"
+                        icon="i-lucide-pencil"
+                        color="neutral"
+                        variant="outline"
+                        size="sm"
+                        class="max-sm:min-h-11"
+                        :label="$t('supporters.manage')"
+                    />
+                </div>
                 <p class="mt-1.5 text-muted leading-relaxed max-w-2xl">{{ $t('supporters.subtitle') }}</p>
             </header>
 
@@ -59,6 +71,7 @@ import { trans } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import SupportPanel from '@/Components/SupportPanel.vue';
 import { useCurrentPage } from '@/Support/pageState';
+import { useAuth } from '@/Composables/useAuth';
 
 defineProps({
     // { role, supporters: { id, name, link }[] }[] — empty groups left out server-side.
@@ -71,6 +84,7 @@ const ROLE_ICONS = {
     donor: 'i-lucide-coffee',
 };
 
+const { isAdmin } = useAuth();
 const page = useCurrentPage();
 const discordInviteUrl = computed(() => page.value.props?.site?.discordInviteUrl ?? null);
 
