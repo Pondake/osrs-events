@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\PluginCompletion;
+use App\Models\OsrsAccount;
 use App\Models\PluginRequestStat;
 use App\Models\PluginToken;
 use App\Models\Role;
@@ -154,10 +155,47 @@ class PluginActivityTest extends TestCase
                 ->where('report.failures.0.status', 504)
                 ->where('report.failures.0.source', 'client')
                 ->where('report.failures.1.lastError', 'QueryException: boom')
-                ->where('report.accounts.0.id', $this->player->id)
-                ->where('report.accounts.0.failed', 4)
+                ->where('accounts.data.0.id', $this->player->id)
+                ->where('accounts.data.0.failed', 4)
+                ->where('accounts.data.0.characters.0', ['username' => 'Iron Sample', 'isMain' => true, 'proven' => false])
                 ->has('report.timeline.slots', 24)
             );
+    }
+
+    #[Test]
+    public function the_accounts_table_is_paged_sorted_and_searched_on_the_server(): void
+    {
+        foreach (range(1, 25) as $i) {
+            $user = User::factory()->create(['nickname' => sprintf('Player %02d', $i)]);
+            PluginRequestStat::record($user->id, 'events', 200, 'server', '0.0.5', requests: $i);
+        }
+        $alt = User::factory()->create(['nickname' => 'Quiet one']);
+        OsrsAccount::create(['user_id' => $alt->id, 'username' => 'Hidden Alt', 'position' => 1]);
+        PluginRequestStat::record($alt->id, 'events', 200, 'server', '0.0.5', requests: 1);
+
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/plugin')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('accounts.total', 26)
+                ->where('accounts.last_page', 2)
+                ->has('accounts.data', 20)
+                ->where('accounts.data.0.name', 'Player 25'));
+
+        $this->actingAs($admin)->get('/admin/plugin?sort=name&dir=asc&page=2')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('table.sort', 'name')
+                ->has('accounts.data', 6)
+                ->where('accounts.data.5.name', 'Quiet one'));
+
+        $this->actingAs($admin)->get('/admin/plugin?search=hidden')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('accounts.total', 1)
+                ->where('accounts.data.0.id', $alt->id)
+                ->where('accounts.data.0.characters.1.username', 'Hidden Alt'));
+
+        $this->actingAs($admin)->get('/admin/plugin?sort=nonsense')
+            ->assertInertia(fn (Assert $page) => $page->where('table.sort', 'requests'));
     }
 
     #[Test]

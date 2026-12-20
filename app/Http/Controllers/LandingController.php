@@ -130,7 +130,7 @@ class LandingController extends Controller
                     'role' => $role,
                     'supporters' => $supporters
                         ->filter(fn (Supporter $s) => in_array($role, $s->roles ?? [], true))
-                        ->map(fn (Supporter $s) => ['id' => $s->id, 'name' => $s->name, 'link' => $s->link])
+                        ->map(fn (Supporter $s) => ['id' => $s->id, 'name' => $s->name, 'kind' => $s->kind, 'link' => $s->link])
                         ->values()
                         ->all(),
                 ])

@@ -104,29 +104,51 @@
 
         <u-card>
             <template #header>
-                <span class="font-semibold">{{ $t('plugin_activity.accounts_title') }}</span>
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <span class="font-semibold">{{ $t('plugin_activity.accounts_title') }}</span>
+                    <u-input
+                        v-model="search"
+                        :placeholder="$t('plugin_activity.search_accounts')"
+                        :aria-label="$t('plugin_activity.search_accounts')"
+                        icon="i-lucide-search"
+                        class="w-full sm:w-64"
+                        @update:model-value="onSearch"
+                    />
+                </div>
             </template>
 
-            <div v-if="report.accounts.length" class="overflow-x-auto -mx-4 sm:mx-0">
+            <div v-if="accounts.data.length" class="overflow-x-auto -mx-4 sm:mx-0">
                 <table class="w-full text-sm">
                     <thead class="text-left text-xs text-muted">
                         <tr>
-                            <th class="px-3 py-2 font-medium">{{ $t('plugin_activity.col_account') }}</th>
-                            <th class="px-3 py-2 font-medium">{{ $t('plugin_activity.col_version') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_requests') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_failed') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_reports') }}</th>
-                            <th class="px-3 py-2 font-medium text-right">{{ $t('plugin_activity.col_claims') }}</th>
-                            <th class="px-3 py-2 font-medium whitespace-nowrap">{{ $t('plugin_activity.col_last_seen') }}</th>
+                            <th
+                                v-for="column in accountColumns"
+                                :key="column.key"
+                                class="px-1 py-1 font-medium"
+                                :class="{ 'text-right': column.numeric }"
+                                :aria-sort="table.sort === column.key ? (table.dir === 'desc' ? 'descending' : 'ascending') : 'none'"
+                            >
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1 min-h-11 px-2 rounded whitespace-nowrap hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary sm:min-h-8"
+                                    :class="{ 'text-highlighted': table.sort === column.key, 'flex-row-reverse': column.numeric }"
+                                    @click="sortBy(column)"
+                                >
+                                    {{ $t(column.label) }}
+                                    <u-icon :name="sortIcon(column.key)" class="size-3.5 shrink-0" :class="{ 'opacity-40': table.sort !== column.key }" />
+                                </button>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="account in report.accounts" :key="account.id" class="border-t border-default">
+                        <tr v-for="account in accounts.data" :key="account.id" class="border-t border-default">
                             <td class="px-3 py-1">
-                                <u-link :to="`/admin/users/${account.id}`" raw class="flex items-center gap-2 min-h-11 min-w-0 hover:underline">
-                                    <u-avatar :src="account.avatarUrl ?? undefined" :alt="account.name" size="xs" />
-                                    <span class="truncate">{{ account.name }}</span>
-                                </u-link>
+                                <user-hover-card :user="account">
+                                    <u-link :to="`/admin/users/${account.id}`" raw class="flex items-center gap-2 min-h-11 min-w-0 hover:underline">
+                                        <u-avatar :src="account.avatarUrl ?? undefined" :alt="account.name" size="xs" />
+                                        <span class="truncate">{{ account.name }}</span>
+                                    </u-link>
+                                </user-hover-card>
                             </td>
                             <td class="px-3 py-2 font-mono text-xs whitespace-nowrap">{{ account.version ?? '—' }}</td>
                             <td class="px-3 py-2 text-right tabular-nums">{{ number(account.ok + account.failed) }}</td>
@@ -138,7 +160,15 @@
                     </tbody>
                 </table>
             </div>
-            <p v-else class="text-sm text-muted">{{ $t('plugin_activity.no_accounts') }}</p>
+            <p v-else class="text-sm text-muted">{{ table.search ? $t('plugin_activity.no_accounts_search') : $t('plugin_activity.no_accounts') }}</p>
+
+            <div v-if="accounts.last_page > 1" class="flex items-center justify-between gap-3 mt-3">
+                <p class="text-sm text-muted">{{ $t('admin.audit_page_of', { current: accounts.current_page, last: accounts.last_page, total: accounts.total }) }}</p>
+                <div class="flex gap-2">
+                    <u-button :disabled="accounts.current_page <= 1" color="neutral" variant="subtle" icon="i-lucide-chevron-left" :label="$t('common.previous')" @click="loadAccounts({ page: accounts.current_page - 1 })" />
+                    <u-button :disabled="accounts.current_page >= accounts.last_page" color="neutral" variant="subtle" trailing-icon="i-lucide-chevron-right" :label="$t('common.next')" @click="loadAccounts({ page: accounts.current_page + 1 })" />
+                </div>
+            </div>
         </u-card>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -200,10 +230,11 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/Components/AdminLayout.vue';
+import UserHoverCard from '@/Components/UserHoverCard.vue';
 import { formatTimestamp } from '@/Support/audit';
 
 const props = defineProps({
@@ -212,6 +243,8 @@ const props = defineProps({
     periods: { type: Array, required: true },
     retentionDays: { type: Number, required: true },
     report: { type: Object, required: true },
+    table: { type: Object, required: true },
+    accounts: { type: Object, required: true },
 });
 
 const KNOWN_STATUSES = [-1, 401, 403, 404, 422, 429, 500, 502, 503, 504];
@@ -263,8 +296,57 @@ function statusLabel(status) {
         : trans('plugin_activity.status_other');
 }
 
+const accountColumns = [
+    { key: 'name', label: 'plugin_activity.col_account' },
+    { key: 'version', label: 'plugin_activity.col_version' },
+    { key: 'requests', label: 'plugin_activity.col_requests', numeric: true },
+    { key: 'failed', label: 'plugin_activity.col_failed', numeric: true },
+    { key: 'reports', label: 'plugin_activity.col_reports', numeric: true },
+    { key: 'claims', label: 'plugin_activity.col_claims', numeric: true },
+    { key: 'lastSeen', label: 'plugin_activity.col_last_seen' },
+];
+
+const search = ref(props.table.search);
+
+function tableQuery(overrides = {}) {
+    const query = { period: props.period, sort: props.table.sort, dir: props.table.dir, search: props.table.search, page: props.accounts.current_page, ...overrides };
+    if (query.sort === 'requests' && query.dir === 'desc') { delete query.sort; delete query.dir; }
+    if (!query.search) delete query.search;
+    if (query.page === 1) delete query.page;
+    return query;
+}
+
+function loadAccounts(overrides) {
+    router.get('/admin/plugin', tableQuery(overrides), {
+        only: ['accounts', 'table'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onError: (errors) => console.error(errors),
+    });
+}
+
+// Text starts A to Z, numbers and dates start with the highest.
+function sortBy(column) {
+    const dir = props.table.sort === column.key
+        ? (props.table.dir === 'desc' ? 'asc' : 'desc')
+        : (column.numeric || column.key === 'lastSeen' ? 'desc' : 'asc');
+    loadAccounts({ sort: column.key, dir, page: 1 });
+}
+
+function sortIcon(key) {
+    if (props.table.sort !== key) return 'i-lucide-arrow-up-down';
+    return props.table.dir === 'desc' ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up';
+}
+
+let searchTimer = null;
+function onSearch(value) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadAccounts({ search: value.trim(), page: 1 }), 250);
+}
+
 function selectPeriod(key) {
-    router.get('/admin/plugin', { period: key }, {
+    router.get('/admin/plugin', tableQuery({ period: key, page: 1 }), {
         preserveScroll: true,
         replace: true,
         onError: (errors) => console.error(errors),

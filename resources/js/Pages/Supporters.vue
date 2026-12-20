@@ -30,7 +30,10 @@
                 <div class="p-5">
                     <ul class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                         <li v-for="supporter in group.supporters" :key="supporter.id" class="min-w-0">
-                            <span class="block font-medium text-highlighted break-words">{{ supporter.name }}</span>
+                            <span class="flex items-center gap-2 font-medium text-highlighted break-words">
+                                {{ supporter.name }}
+                                <u-badge v-if="supporter.kind === 'clan'" color="neutral" variant="outline" size="sm" icon="i-lucide-shield" :label="$t('supporters.kind_clan')" />
+                            </span>
                             <a
                                 v-if="isUrl(supporter.link)"
                                 :href="supporter.link"
@@ -74,7 +77,7 @@ import { useCurrentPage } from '@/Support/pageState';
 import { useAuth } from '@/Composables/useAuth';
 
 defineProps({
-    // { role, supporters: { id, name, link }[] }[] — empty groups left out server-side.
+    // { role, supporters: { id, name, kind, link }[] }[] — empty groups left out server-side.
     groups: { type: Array, required: true },
 });
 

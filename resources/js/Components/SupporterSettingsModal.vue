@@ -6,6 +6,15 @@
                     <u-input v-model="form.name" class="w-full" maxlength="80" />
                 </u-form-field>
 
+                <u-form-field :label="$t('admin.supporter_kind_label')" :error="form.errors.kind">
+                    <u-radio-group
+                        v-model="form.kind"
+                        orientation="horizontal"
+                        :items="kinds.map((kind) => ({ value: kind, label: $t(`supporters.kind_${kind}`) }))"
+                        :ui="{ item: 'max-sm:min-h-11 items-center' }"
+                    />
+                </u-form-field>
+
                 <u-form-field :label="$t('admin.supporter_roles_label')" :error="form.errors.roles" required>
                     <div class="flex flex-col gap-1">
                         <u-checkbox
@@ -54,6 +63,7 @@ const props = defineProps({
     open: { type: Boolean, default: false },
     supporter: { type: Object, default: null },
     roles: { type: Array, required: true },
+    kinds: { type: Array, required: true },
 });
 
 const emit = defineEmits(['update:open']);
@@ -62,7 +72,7 @@ const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open',
 const isEdit = computed(() => props.supporter !== null);
 
 // Consent starts off: a new row is never published until someone ticks it.
-const blank = () => ({ name: '', roles: [], link: '', sort_order: 0, consented: false, is_visible: true });
+const blank = () => ({ name: '', kind: 'person', roles: [], link: '', sort_order: 0, consented: false, is_visible: true });
 
 const form = useForm(blank());
 
@@ -75,6 +85,7 @@ watch(
             supporter
                 ? {
                       name: supporter.name,
+                      kind: supporter.kind ?? 'person',
                       roles: [...supporter.roles],
                       link: supporter.link ?? '',
                       sort_order: supporter.sort_order,

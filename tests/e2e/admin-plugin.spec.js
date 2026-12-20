@@ -49,6 +49,15 @@ test('requests, failures and the accounts behind them reach the admin page', asy
 
     const accounts = admin.locator('table').filter({ hasText: 'Claims' });
     await expect(accounts.getByRole('row').filter({ hasText: 'Member' })).toContainText('9.9.9');
+    await accounts.getByRole('link', { name: /Member/ }).hover();
+    await expect(admin.getByText('@e2e_member')).toBeVisible();
+    await accounts.getByRole('button', { name: 'Claims' }).click();
+    await expect(accounts.getByRole('columnheader', { name: 'Claims' })).toHaveAttribute('aria-sort', 'descending');
+    await expect(admin).toHaveURL(/sort=claims/);
+    await admin.getByRole('textbox', { name: 'Search name or RSN' }).fill('nobody like this');
+    await expect(admin.getByText('No account matches this search.')).toBeVisible();
+    await admin.getByRole('textbox', { name: 'Search name or RSN' }).fill('e2e_mem');
+    await expect(accounts.getByRole('row').filter({ hasText: 'Member' })).toBeVisible();
 
     await expect(admin.locator('a[href="/admin/users?role=plugin"]')).toHaveCount(1);
     await admin.goto('/admin/users?role=plugin');
