@@ -1213,6 +1213,8 @@
     "cms.search_icons": "Search icons…",
     "cms.static_pages": "Not editable yet",
     "cms.static_pages_desc": "Still hardcoded Vue components. They move into the editor one at a time.",
+    "cms.synced_on_deploy_desc": "Every deploy rewrites this page from the copy in the repository. Changes made here are lost at the next deploy. Change the text in LegalPages instead.",
+    "cms.synced_on_deploy_title": "This page is overwritten on deploy",
     "cms.too_deep": "Blocks are nested too deeply to render.",
     "cms.untitled": "Untitled page",
     "cms.view_live": "View live",

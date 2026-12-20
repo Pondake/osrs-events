@@ -16,11 +16,10 @@ use Illuminate\Console\Command;
  * far more often than a policy gets reread, and "the seeder has the correct
  * text" is worth nothing on an environment where the row already exists.
  *
- * So this exists as the deliberate second route, and it is deliberately not
- * automatic. It **overwrites** the page body, which would discard edits made
- * through admin → Content, so it is a thing somebody runs on purpose rather
- * than something a deploy does behind their back. `--diff` shows what would
- * change without touching anything.
+ * It **overwrites** the page body and discards edits made through admin →
+ * Content. The deploy script runs it for `/privacy` only
+ * (LegalPages::SYNCED_ON_DEPLOY), and the CMS editor warns on that page;
+ * `/terms` stays editable and is synced by hand. `--diff` writes nothing.
  */
 class SyncLegalPages extends Command
 {

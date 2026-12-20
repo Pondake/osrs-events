@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -17,6 +18,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PushSubscription extends Model
 {
     use HasUuids;
+    use MassPrunable;
+
+    /** Days a device the push service reported dead stays visible in diagnostics. */
+    public const EXPIRED_RETENTION_DAYS = 30;
 
     protected $fillable = [
         'user_id', 'endpoint', 'public_key', 'auth_token',
@@ -38,6 +43,17 @@ class PushSubscription extends Model
         'expired_at' => 'datetime',
         'last_used_at' => 'datetime',
     ];
+
+    /**
+     * Only devices the push service declared dead. An unused one is left alone:
+     * last_used_at only moves when something is sent, so a device with every
+     * category switched off looks idle while it works, and iOS cannot quietly
+     * subscribe again.
+     */
+    public function prunable(): Builder
+    {
+        return static::where('expired_at', '<', now()->subDays(self::EXPIRED_RETENTION_DAYS));
+    }
 
     public function user(): BelongsTo
     {
