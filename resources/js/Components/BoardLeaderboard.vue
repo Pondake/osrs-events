@@ -37,7 +37,7 @@
                     {{ $t('leaderboard.finished_at', { when: whenText(entry.finishedAt) }) }}
                 </div>
                 <div v-else class="text-xs text-muted">
-                    {{ $t('board.tile', { n: entry.currentPosition + 1 }) }} / {{ totalTiles }} — {{ entry.tilesRemaining }} {{ $t('leaderboard.tiles_left') }}
+                    {{ $t('board.tile', { n: entry.currentPosition + 1 }) }} / {{ totalTiles }} · {{ entry.tilesRemaining }} {{ $t('leaderboard.tiles_left') }}
                 </div>
             </div>
 

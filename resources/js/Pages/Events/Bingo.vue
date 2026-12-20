@@ -1184,7 +1184,7 @@ function squareTitle(square) {
     ].filter(Boolean);
 
     if (notices.length) {
-        return [square.label, ...notices].filter(Boolean).join(' — ');
+        return [square.label, ...notices].filter(Boolean).join('. ');
     }
 
     return square.label ?? '';

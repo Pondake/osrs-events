@@ -63,13 +63,13 @@ final class LegalPages
                 'blocks' => [
                     ['type' => 'prose', 'props' => ['text' => 'Only what the site needs to work. Which of these exist depends on how you signed up:']],
                     ['type' => 'list', 'props' => ['items' => [
-                        ['text' => '**Discord ID, username and avatar** — if you log in with Discord, so we can recognise you and show you to your clan.'],
-                        ['text' => '**Email address and a hashed password** — if you sign up directly instead. The password is hashed, never stored as you typed it.'],
-                        ['text' => '**Your OSRS account names** — at least one is required, because events are scored from the public hiscores and those are looked up by name. You can add alts too. If you prove that a name is yours, we store when and how you did.'],
+                        ['text' => '**Discord ID, username and avatar**, if you log in with Discord, so we can recognise you and show you to your clan.'],
+                        ['text' => '**Email address and a hashed password**, if you sign up directly instead. The password is hashed, never stored as you typed it.'],
+                        ['text' => '**Your OSRS account names**. At least one is required, because events are scored from the public hiscores and those are looked up by name. You can add alts too. If you prove that a name is yours, we store when and how you did.'],
                         ['text' => '**A display name**, if you set one instead of using your Discord name.'],
                         ['text' => '**Your Discord servers**, cached from Discord when you log in, so events restricted to a server know whether you are in it.'],
-                        ['text' => '**Event progress** — which events you joined, your position on a board, tiles you completed, the proof links and notes you add to a claim, and XP figures read from the hiscores.'],
-                        ['text' => '**Events you are still setting up** — a half-filled create-event form is saved so you can finish it later. At most five are kept, and you can discard them yourself.'],
+                        ['text' => '**Event progress**: which events you joined, your position on a board, tiles you completed, the proof links and notes you add to a claim, and XP figures read from the hiscores.'],
+                        ['text' => '**Events you are still setting up**. A half-filled create-event form is saved so you can finish it later. At most five are kept, and you can discard them yourself.'],
                         ['text' => '**When you were last active**, so admins can see whether the site is being used. Nobody else sees it.'],
                     ]]],
                 ],
@@ -79,7 +79,7 @@ final class LegalPages
                 'type' => 'section',
                 'props' => ['title' => 'Staying signed in'],
                 'blocks' => [
-                    ['type' => 'prose', 'props' => ['text' => 'Being logged in means a session record, and a session record includes **your IP address and your browser\'s user-agent string** alongside your account. It is deleted when you log out, and a session you leave alone is discarded after **'.self::sessionLifetime().' of inactivity** — that is the whole of how long it is kept. Admin actions are recorded with an IP address too — see below.']],
+                    ['type' => 'prose', 'props' => ['text' => 'Being logged in means a session record, and a session record includes **your IP address and your browser\'s user-agent string** alongside your account. It is deleted when you log out, and a session you leave alone is discarded after **'.self::sessionLifetime().' of inactivity**, and that is the whole of how long it is kept. Admin actions are recorded with an IP address too; see below.']],
                 ],
             ],
             ['type' => 'separator', 'props' => []],
@@ -88,7 +88,7 @@ final class LegalPages
                 'props' => ['title' => 'Notifications'],
                 'blocks' => [
                     ['type' => 'prose', 'props' => ['text' => 'Turning on notifications registers **the device you turned them on from**. That means storing an address your browser hands out for this purpose, the keys needed to encrypt a message so only that device can read it, and the browser\'s user-agent string so you can tell your own devices apart in settings. Each device you enable is its own record, and you can remove any of them under Settings → Notifications.']],
-                    ['type' => 'prose', 'props' => ['text' => 'A notification is delivered by the push service your browser belongs to — Google for Chrome, Apple for Safari, Mozilla for Firefox. **They carry the message, and they cannot read it**: it is encrypted with your device\'s keys before it leaves this server. They do learn that this site sent your device something, and when.']],
+                    ['type' => 'prose', 'props' => ['text' => 'A notification is delivered by the push service your browser belongs to: Google for Chrome, Apple for Safari, Mozilla for Firefox. **They carry the message, and they cannot read it**: it is encrypted with your device\'s keys before it leaves this server. They do learn that this site sent your device something, and when.']],
                     ['type' => 'prose', 'props' => ['text' => 'Every notification also lands in the bell at the top of the site, whether or not you turned on notifications for a device. Those lines are deleted after **'.UserNotification::RETENTION_DAYS.' days**.']],
                     ['type' => 'prose', 'props' => ['text' => 'If your account has an email address, hosts of events you joined can also have the site email you when their event is paused, cancelled or started again. There is no marketing mail of any kind, and nothing else is ever sent to that address.']],
                 ],
@@ -101,7 +101,7 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'The OSRS Events plugin for RuneLite is optional. If you connect it, it sends this site what it needs to complete tiles for you:']],
                     ['type' => 'list', 'props' => ['items' => [
                         ['text' => '**A connection code**, created under Settings. We store only a scrambled (hashed) version of it, plus when it was last used and which plugin version used it.'],
-                        ['text' => '**What happened in-game** — a kill, a drop, a kill count or a pet — with the OSRS name it happened on, the time, the monster and items involved, and the game region it happened in.'],
+                        ['text' => '**What happened in-game** (a kill, a drop, a kill count or a pet), with the OSRS name it happened on, the time, the monster and items involved, and the game region it happened in.'],
                         ['text' => '**How its requests went**: per hour, how many it made, whether they worked, any error and how long the answer took, so we can see when the plugin is failing. No IP address is kept, and these counts are deleted after **'.PluginRequestStat::RETENTION_DAYS.' days**.'],
                     ]]],
                     ['type' => 'prose', 'props' => ['text' => 'It never sends chat, other players\' names or your exact position. Disconnecting the plugin under Settings stops it immediately. What it already reported stays with your account, because the tiles it completed are built on it, and goes when your account does.']],
@@ -135,7 +135,7 @@ final class LegalPages
                 'type' => 'section',
                 'props' => ['title' => 'Admin actions are logged'],
                 'blocks' => [
-                    ['type' => 'prose', 'props' => ['text' => 'Actions taken by site admins — granting a role, deleting an account — are recorded in an audit log so there is a record of who did what. An entry keeps the display name of the account it was about **even after that account is deleted**, because an entry that reads "deleted user" is not a record of anything. It also stores the IP address the action came from.']],
+                    ['type' => 'prose', 'props' => ['text' => 'Actions taken by site admins, such as granting a role or deleting an account, are recorded in an audit log so there is a record of who did what. An entry keeps the display name of the account it was about **even after that account is deleted**, because an entry that reads "deleted user" is not a record of anything. It also stores the IP address the action came from.']],
                     ['type' => 'prose', 'props' => ['text' => '**Entries are deleted after 90 days.** That is the whole retention period, and it is the reason the paragraph above is a limit rather than an open ending.']],
                 ],
             ],
@@ -146,9 +146,9 @@ final class LegalPages
                 'blocks' => [
                     ['type' => 'prose', 'props' => ['text' => 'A few outside services are involved, and each has its own policy:']],
                     ['type' => 'list', 'props' => ['items' => [
-                        ['text' => '**Discord**, for logging in — see [their privacy policy](https://discord.com/privacy). Profile pictures are shown straight from Discord\'s image server, so Discord can see the IP address of anyone viewing a page with a Discord avatar on it.'],
+                        ['text' => '**Discord**, for logging in. See [their privacy policy](https://discord.com/privacy). Profile pictures are shown straight from Discord\'s image server, so Discord can see the IP address of anyone viewing a page with a Discord avatar on it.'],
                         ['text' => '**[Wise Old Man](https://wiseoldman.net)**, for reading OSRS hiscores. We send them the OSRS account name you gave us so they can return your XP. Nothing else about you is sent.'],
-                        ['text' => '**Your browser\'s push service** — Google, Apple or Mozilla — but only if you turn notifications on, and only ever carrying a message they cannot read.'],
+                        ['text' => '**Your browser\'s push service** (Google, Apple or Mozilla), but only if you turn notifications on, and only ever carrying a message they cannot read.'],
                         ['text' => '**[RuneLite](https://runelite.net)**, only if you use the plugin. The plugin runs inside RuneLite and sends its reports straight to this site, not through RuneLite.'],
                         ['text' => '**Our hosting provider and email provider**, who run the server this site lives on and deliver the email it sends. They process data only to keep the site running, on our behalf, and do nothing else with it.'],
                     ]]],
@@ -161,7 +161,7 @@ final class LegalPages
                 'props' => ['title' => 'How long things are kept'],
                 'blocks' => [
                     ['type' => 'list', 'props' => ['items' => [
-                        ['text' => '**Your account and everything tied to it** — names, progress, plugin reports, devices, drafts — for as long as the account exists. Deleting it removes all of that straight away.'],
+                        ['text' => '**Your account and everything tied to it** (names, progress, plugin reports, devices, drafts) for as long as the account exists. Deleting it removes all of that straight away.'],
                         ['text' => '**Sessions**: '.self::sessionLifetime().' of inactivity, or until you log out.'],
                         ['text' => '**Notifications in the bell**: '.UserNotification::RETENTION_DAYS.' days.'],
                         ['text' => '**Audit log entries**: '.AuditLog::retentionDays().' days.'],
@@ -177,8 +177,8 @@ final class LegalPages
                 'type' => 'section',
                 'props' => ['title' => 'Your data is yours'],
                 'blocks' => [
-                    ['type' => 'prose', 'props' => ['text' => 'You can change your display name and OSRS username yourself under Settings, choose which notifications you get, and remove any device you registered. You can also **delete your account yourself**, under Settings → Account — nobody has to approve it and you do not have to ask anyone. It takes your progress with it, and the page tells you what happens to any event you host before you confirm.']],
-                    ['type' => 'prose', 'props' => ['text' => 'If you cannot reach that page — you have lost access to the account, or something is broken — mail us and we will do it for you.']],
+                    ['type' => 'prose', 'props' => ['text' => 'You can change your display name and OSRS username yourself under Settings, choose which notifications you get, and remove any device you registered. You can also **delete your account yourself**, under Settings → Account. Nobody has to approve it and you do not have to ask anyone. It takes your progress with it, and the page tells you what happens to any event you host before you confirm.']],
+                    ['type' => 'prose', 'props' => ['text' => 'If you cannot reach that page, because you have lost access to the account or something is broken, mail us and we will do it for you.']],
                     ['type' => 'links', 'props' => ['links' => [
                         ['label' => 'Delete your account', 'to' => '/settings/account', 'icon' => 'i-lucide-trash-2', 'variant' => 'outline'],
                         ['label' => 'Ask us to do it', 'to' => 'mailto:dev@absolit.nl', 'icon' => 'i-lucide-mail', 'variant' => 'ghost'],
@@ -209,7 +209,7 @@ final class LegalPages
                 'props' => ['title' => 'Your account'],
                 'blocks' => [
                     ['type' => 'list', 'props' => ['items' => [
-                        ['text' => 'Sign in with Discord or with an email address — either is fine.'],
+                        ['text' => 'Sign in with Discord or with an email address. Either is fine.'],
                         ['text' => 'One account per person. Extra accounts made to enter an event twice will be removed.'],
                         ['text' => 'Give your real OSRS account name. Events are scored from the hiscores, so a wrong name only means you score nothing.'],
                         ['text' => 'You are responsible for what happens under your account.'],
@@ -225,7 +225,7 @@ final class LegalPages
                     ['type' => 'list', 'props' => ['items' => [
                         ['text' => 'See your display name and your OSRS account name, and your progress in their event.'],
                         ['text' => 'Approve or reject the squares you claim, and remove you from the event.'],
-                        ['text' => 'Pause, cancel or delete the event — which deletes everybody\'s progress in it, including yours.'],
+                        ['text' => 'Pause, cancel or delete the event, which deletes everybody\'s progress in it, including yours.'],
                         ['text' => 'Point the event at a Discord server, where its title and status are then posted.'],
                     ]]],
                     ['type' => 'prose', 'props' => ['text' => 'None of that reaches beyond their event. A host is not an administrator: they cannot see your email address, your other events, or anything about your account you did not bring into theirs.']],
@@ -236,7 +236,7 @@ final class LegalPages
                 'type' => 'section',
                 'props' => ['title' => 'Running one'],
                 'blocks' => [
-                    ['type' => 'prose', 'props' => ['text' => 'The other side of the same paragraph. If you host an event, the people in it have trusted you with the list above — so run it the way you would want somebody else to run one you had joined, and do not use what you can see there for anything other than running it.']],
+                    ['type' => 'prose', 'props' => ['text' => 'The other side of the same paragraph. If you host an event, the people in it have trusted you with the list above, so run it the way you would want somebody else to run one you had joined, and do not use what you can see there for anything other than running it.']],
                 ],
             ],
             ['type' => 'separator', 'props' => []],
@@ -258,7 +258,7 @@ final class LegalPages
                 'type' => 'section',
                 'props' => ['title' => 'No guarantees'],
                 'blocks' => [
-                    ['type' => 'prose', 'props' => ['text' => 'This is provided as-is. It may go down, lose data, or change without warning, and it depends on outside services — Discord for login, the OSRS hiscores through Wise Old Man for scoring — that can be unavailable on their own schedule. Accounts that break these terms can be removed.']],
+                    ['type' => 'prose', 'props' => ['text' => 'This is provided as-is. It may go down, lose data, or change without warning, and it depends on outside services (Discord for login, the OSRS hiscores through Wise Old Man for scoring) that can be unavailable on their own schedule. Accounts that break these terms can be removed.']],
                 ],
             ],
             ['type' => 'separator', 'props' => []],

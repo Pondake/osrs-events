@@ -52,7 +52,7 @@ class AdminUserSeeder extends Seeder
 
         $adminRole = Role::firstOrCreate(
             ['name' => 'ADMIN'],
-            ['description' => 'Full access — manage boards, tiles, tasks and users'],
+            ['description' => 'Full access: manage boards, tiles, tasks and users'],
         );
 
         // Fixed, distinct sentinel discord_id — never collides with a real

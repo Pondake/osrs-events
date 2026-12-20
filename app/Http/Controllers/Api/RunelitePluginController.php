@@ -42,6 +42,11 @@ class RunelitePluginController extends Controller
                 'url' => url("/events/{$row['event']->id}"),
                 // This account's (or team's) place, once it has finished.
                 'finish' => $plugin->finish($row['event'], $request->user()),
+                // Set once the account (or its team) is done on its tile.
+                'roll' => $plugin->roll($row['event'], $request->user()),
+                // For the panel: rank and progress, and the tile stood on.
+                'standing' => $plugin->standing($row['event'], $request->user()),
+                'tile' => $plugin->tile($row['event'], $request->user()),
                 'targets' => $row['targets']->map(fn (array $target) => RunelitePluginService::describe($target))->all(),
             ])->all(),
             'reviews' => $plugin->recentVerdicts($request->user()),

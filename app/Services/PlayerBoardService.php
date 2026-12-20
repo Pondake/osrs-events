@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\PlayerBoard;
 use App\Models\User;
@@ -73,6 +74,35 @@ class PlayerBoardService
     {
 
         return $event->mode !== 'TEAM' || $this->teamIdFor($event, $user) !== null;
+    }
+
+    /**
+     * Why this piece may not roll yet, as a translation key and its
+     * parameters, or null when it may. The dice button and the RuneLite plugin
+     * both ask this, so the plugin never announces a roll the site refuses.
+     * Whether the event itself is running is the caller's question.
+     *
+     * @param  ?PlayerBoard  $playerBoard  null for a player who has not moved yet
+     * @return array{0: string, 1: array<string, int>}|null
+     */
+    public function rollRefusal(Event $event, ?PlayerBoard $playerBoard): ?array
+    {
+        $standingOn = $event->board?->tiles()->where('position', $playerBoard?->current_position ?? 0)->first();
+
+        if ($standingOn && ($standingOn->task_id || $standingOn->title_override)) {
+            $claim = $playerBoard === null ? null : CompletedTile::where('player_board_id', $playerBoard->id)
+                ->where('tile_id', $standingOn->id)
+                ->first();
+
+            if (! $claim?->isApproved()) {
+                return [$claim?->status === 'PENDING' ? 'board.roll_awaiting_review' : 'board.roll_needs_current_tile', []];
+            }
+        }
+
+        $limit = $event->board?->dice_roll_limit;
+        $rollsToday = $playerBoard?->last_roll_date?->isToday() ? $playerBoard->dice_rolls_today : 0;
+
+        return $limit !== null && $rollsToday >= $limit ? ['board.roll_limit_reached', ['limit' => $limit]] : null;
     }
 
     /** Which of the board's assigned teams (if any) the user belongs to. */

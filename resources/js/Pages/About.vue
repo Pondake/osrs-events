@@ -139,8 +139,8 @@
             <p class="flex items-start gap-2.5 rounded-lg ring ring-default bg-elevated/50 px-5 py-4 text-xs text-dimmed leading-relaxed">
                 <u-icon name="i-lucide-alert-triangle" class="size-4 text-warning shrink-0 mt-px" />
                 <span>
-                    <span class="font-semibold text-muted">{{ $t('about.disclaimer_title') }}</span>
-                    — {{ $t('common.not_affiliated') }}
+                    <span class="font-semibold text-muted">{{ $t('about.disclaimer_title') }}.</span>
+                    {{ $t('common.not_affiliated') }}
                 </span>
             </p>
             <p class="px-5 text-xs text-dimmed leading-relaxed">{{ $t('about.sound_credit') }}</p>

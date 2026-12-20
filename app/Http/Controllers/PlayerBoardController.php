@@ -72,30 +72,8 @@ class PlayerBoardController extends Controller
             return back()->with('board-save-error', trans('events.no_team_yet'));
         }
 
-        $standingOn = $tiles->firstWhere('position', $playerBoard->current_position);
-
-        if ($standingOn && ($standingOn->task_id || $standingOn->title_override)) {
-            $claim = CompletedTile::where('player_board_id', $playerBoard->id)
-                ->where('tile_id', $standingOn->id)
-                ->first();
-
-            if (! $claim?->isApproved()) {
-                return back()->with('board-save-error', $claim?->status === 'PENDING'
-                    ? trans('board.roll_awaiting_review')
-                    : trans('board.roll_needs_current_tile'));
-            }
-        }
-
-        // Roll limit is board mechanics, so it moved with the board.
-        $rollLimit = $event->board?->dice_roll_limit;
-
-        if ($rollLimit !== null) {
-            $isToday = $playerBoard->last_roll_date?->isToday() ?? false;
-            $rollsToday = $isToday ? $playerBoard->dice_rolls_today : 0;
-
-            if ($rollsToday >= $rollLimit) {
-                return back()->with('board-save-error', trans('board.roll_limit_reached', ['limit' => $rollLimit]));
-            }
+        if ($refusal = $playerBoards->rollRefusal($event, $playerBoard)) {
+            return back()->with('board-save-error', trans(...$refusal));
         }
 
         $rolled = random_int(1, 6);

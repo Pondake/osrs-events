@@ -80,7 +80,7 @@
             <ol class="list-decimal list-inside" :class="prose.list">
                 <li v-for="step in accessSteps" :key="step.title">
                     <span class="font-medium text-highlighted">{{ step.title }}</span>
-                    <span class="text-muted"> — {{ step.description }}</span>
+                    <span class="text-muted">: {{ step.description }}</span>
                 </li>
             </ol>
         </section>
@@ -100,7 +100,7 @@
                     <ol class="list-decimal list-inside" :class="prose.list">
                         <li v-for="step in hostSteps" :key="step.title">
                             <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted"> — {{ step.description }}</span>
+                            <span class="text-muted">: {{ step.description }}</span>
                         </li>
                     </ol>
                 </div>
@@ -112,7 +112,7 @@
                     <ol class="list-decimal list-inside" :class="prose.list">
                         <li v-for="step in playerSteps" :key="step.title">
                             <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted"> — {{ step.description }}</span>
+                            <span class="text-muted">: {{ step.description }}</span>
                         </li>
                     </ol>
                 </div>

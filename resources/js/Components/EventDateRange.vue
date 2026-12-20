@@ -136,7 +136,7 @@ const label = computed(() => {
 
     const from = dayFormatter.format(startMoment.value);
 
-    return endMoment.value ? `${from} — ${dayFormatter.format(endMoment.value)}` : from;
+    return endMoment.value ? `${from} – ${dayFormatter.format(endMoment.value)}` : from;
 });
 
 const duration = computed(() => {

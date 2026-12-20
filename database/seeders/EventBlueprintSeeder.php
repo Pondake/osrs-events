@@ -66,7 +66,7 @@ class EventBlueprintSeeder extends Seeder
                 'title' => 'Total XP Race',
                 'type' => 'SKILL_RACE',
                 'metric' => 'overall',
-                'description' => 'No skill restriction — every point of XP counts. The most forgiving format for a clan with mixed accounts.',
+                'description' => 'No skill restriction, so every point of XP counts. The most forgiving format for a clan with mixed accounts.',
             ],
             [
                 'title' => 'Slayer Grind',
@@ -84,7 +84,7 @@ class EventBlueprintSeeder extends Seeder
                 'title' => 'Gathering Week',
                 'type' => 'SKILL_RACE',
                 'metric' => 'woodcutting',
-                'description' => 'A gathering skill for the week — woodcutting, mining or fishing. Set the one you want before publishing.',
+                'description' => 'A gathering skill for the week: woodcutting, mining or fishing. Set the one you want before publishing.',
             ],
             [
                 'title' => 'Combat Push',
@@ -104,7 +104,7 @@ class EventBlueprintSeeder extends Seeder
                 'title' => 'Boss of the Week',
                 'type' => 'DROP_RACE',
                 'metric' => 'vorkath',
-                'description' => 'Most kills of one boss inside a week. Pick the boss to suit the clan — an accessible one keeps the field wide.',
+                'description' => 'Most kills of one boss inside a week. Pick the boss to suit the clan. An accessible one keeps the field wide.',
             ],
             [
                 'title' => 'Boss of the Month',
@@ -142,7 +142,7 @@ class EventBlueprintSeeder extends Seeder
                 'title' => 'Clan Bingo Night',
                 'type' => 'BINGO',
                 'metric' => null,
-                'description' => 'A single evening on one card. Keep the squares achievable — a card nobody finishes is a card nobody remembers.',
+                'description' => 'A single evening on one card. Keep the squares achievable: a card nobody finishes is a card nobody remembers.',
                 'settings' => [
                     'mode' => 'SOLO',
                     'bingo_size' => 3,
@@ -214,7 +214,7 @@ class EventBlueprintSeeder extends Seeder
                 'title' => 'Clan Race to the Finish',
                 'type' => 'SNAKES_LADDERS',
                 'metric' => null,
-                'description' => 'First to the last tile, with unlimited rolls — a sprint rather than a season.',
+                'description' => 'First to the last tile, with unlimited rolls. A sprint rather than a season.',
                 'settings' => [
                     'mode' => 'SOLO',
                     'size' => 'SIZE_5X5',
