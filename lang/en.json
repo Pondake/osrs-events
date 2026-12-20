@@ -1449,7 +1449,6 @@
     "events.winner_share_failed": "Could not make the image",
     "events.winner_image_won": "Won :event",
     "events.winner_image_won_on": "Won :event on :when",
-    "events.winner_image_tagline": "Clan events that keep score themselves",
     "events.winner_finished": "Finished",
     "events.winner_board_open": ":count finished, board still open.",
     "events.winner_race_final": "Top of the final standings.",

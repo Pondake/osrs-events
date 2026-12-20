@@ -162,7 +162,7 @@ async function draw(canvas, { eventTitle, places, finishedAt }, withPictures) {
     ctx.textAlign = 'right';
     ctx.font = `500 24px ${SANS}`;
     ctx.fillStyle = '#a8a29e';
-    ctx.fillText(trans('events.winner_image_tagline'), W - 56, H - 54);
+    ctx.fillText(trans('home.title'), W - 56, H - 54);
 }
 
 function toBlob(canvas) {
