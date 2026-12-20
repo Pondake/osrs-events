@@ -3,7 +3,7 @@
          privacy page promises not to. Click to play, nothing downloads until
          then. Sound plays with it unless `audio` is off (a silent file). -->
     <figure class="space-y-2">
-        <div class="relative overflow-hidden rounded-xl border border-default shadow-2xl shadow-primary/10 ring-1 ring-default">
+        <div class="relative overflow-hidden rounded-xl border border-default shadow-2xl ring-1 ring-default">
             <video
                 ref="video"
                 :width="width"

@@ -424,22 +424,39 @@ html:not(.dark) .text-info {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-
-    /* The light a torch throws on a stone wall, not a flat gradient. Two
-       pools, off-centre and different sizes, so the eye reads it as lighting
-       rather than as a shape. */
-    background-image:
-        radial-gradient(60rem 40rem at 15% -10%, rgba(224, 118, 47, .13), transparent 60%),
-        radial-gradient(50rem 38rem at 88% 8%, rgba(212, 163, 62, .11), transparent 62%);
 }
 
-/* Light mode gets the same lighting at a fraction of the strength. The pools
-   are what makes the page feel lit; at dark-mode opacity on a pale background
-   they read as a stain instead. */
-html:not(.dark) .landing-chrome {
-    background-image:
-        radial-gradient(60rem 40rem at 15% -10%, rgba(224, 118, 47, .07), transparent 60%),
-        radial-gradient(50rem 38rem at 88% 8%, rgba(212, 163, 62, .06), transparent 62%);
+/* Torch light as dithered 4px blocks rather than a soft glow; built by
+   tools/dither/build.py, one image pixel per block. */
+.landing-chrome,
+.dither-torch {
+    background-image: url('/images/dither/torch-left-dark.png'), url('/images/dither/torch-right-dark.png');
+    background-position: left top, right top;
+    background-size: 1200px 760px, 1040px 680px;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+
+html:not(.dark) .landing-chrome,
+html:not(.dark) .dither-torch {
+    background-image: url('/images/dither/torch-left-light.png'), url('/images/dither/torch-right-light.png');
+}
+
+/* Home draws the light in its hero only (AppRoot), so the fixed layer keeps
+   just the grid there. */
+.landing-chrome--grid-only,
+html:not(.dark) .landing-chrome--grid-only {
+    background-image: none;
+}
+
+/* The same blocks in violet, for one band on the home page. */
+.dither-violet {
+    background: url('/images/dither/violet-dark.png') 30% 50% / 1200px 480px no-repeat;
+    image-rendering: pixelated;
+}
+
+html:not(.dark) .dither-violet {
+    background-image: url('/images/dither/violet-light.png');
 }
 
 .landing-chrome::after {

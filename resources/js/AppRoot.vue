@@ -4,16 +4,18 @@
              the ones they work in. One fixed layer behind everything (see
              .landing-chrome in app.css) — no wrapper, no effect on layout,
              and it cannot take a click. -->
-        <div v-if="isLanding" class="landing-chrome" aria-hidden="true" />
+        <div v-if="isLanding" class="landing-chrome" :class="{ 'landing-chrome--grid-only': isHome }" aria-hidden="true" />
 
         <!-- And the board it lights: a drifting field of tiles, diamonds or
              S&L squares depending on the page (see Support/landing.js). Same
              gate as the torch light, for the same reason — it is decoration,
              and decoration behind a bingo card somebody is playing is
              something to look past. -->
-        <!-- Home keeps the field behind its hero only: it scrolls away with
-             the page, clipped so its oversize edges add no scrollbar. -->
-        <div v-if="isLanding && backgroundOn && backgroundMotif && inertiaPage.component === 'Home'" class="pointer-events-none absolute inset-x-0 top-0 -z-2 h-screen overflow-hidden" aria-hidden="true">
+        <!-- Home keeps the light and the field behind its hero only: they
+             scroll away with the page, clipped so the field's oversize edges
+             add no scrollbar. -->
+        <div v-if="isHome" class="dither-torch pointer-events-none absolute inset-x-0 top-0 -z-1 h-screen" aria-hidden="true" />
+        <div v-if="isHome && backgroundOn && backgroundMotif" class="pointer-events-none absolute inset-x-0 top-0 -z-2 h-screen overflow-hidden" aria-hidden="true">
             <app-background :motif="backgroundMotif" :hero="backgroundIsHero" anchored />
         </div>
         <app-background v-else-if="isLanding && backgroundOn && backgroundMotif" :motif="backgroundMotif" :hero="backgroundIsHero" />
@@ -394,6 +396,7 @@ const AUTH_PAGES = ['Auth/Login', 'Auth/Register', 'Auth/ForgotPassword', 'Auth/
 
 const isLanding = computed(() => isLandingPage(inertiaPage.value.component));
 
+const isHome = computed(() => inertiaPage.value.component === 'Home');
 const backgroundMotif = computed(() => motifFor(inertiaPage.value.component, inertiaPage.value.url));
 const backgroundIsHero = computed(() => isHeroFor(inertiaPage.value.component));
 const gutterField = computed(() => gutterMotif(inertiaPage.value.component));
