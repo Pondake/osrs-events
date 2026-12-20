@@ -2,109 +2,153 @@
     <seo-head :options="seo" />
 
     <u-main>
-        <u-page>
-            <!-- Copy from the CMS when a `home` page row exists, falling
-                 back to the translations so the page still reads correctly
-                 without one. The BUTTON below stays in code: which one you
-                 get depends on whether you are signed in, and that is
-                 behaviour rather than content. -->
-            <u-page-hero :title="heroTitle" :description="heroDescription" :ui="{ description: 'max-w-xl mx-auto' }">
-                <template #links>
-                    <!-- Stacked rather than laid out in one row, because the
-                         locked state puts a paragraph where the others put a
-                         button, and the Discord link sits under either. -->
-                    <div class="flex flex-col sm:items-center gap-4">
-                        <!-- The public pages stay readable while the site is locked, but
-                             everything they invite you to do is behind the door. A
-                             button that lands on a password box reads as broken; a
-                             sentence saying "not yet" reads as not yet. -->
-                        <u-alert
-                            v-if="locked"
+        <section>
+            <u-container class="grid gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-24">
+                <div class="lg:col-span-5">
+                    <h1 class="text-4xl font-bold text-highlighted sm:text-5xl lg:text-6xl text-balance">{{ heroTitle }}</h1>
+                    <p class="mt-5 max-w-md text-lg text-muted text-pretty">{{ heroDescription }}</p>
+
+                    <!-- While the site is locked, a button that lands on a
+                         password box reads as broken; a sentence reads as not yet. -->
+                    <u-alert
+                        v-if="locked"
+                        color="neutral"
+                        variant="subtle"
+                        icon="i-lucide-lock"
+                        class="mt-8 max-w-md"
+                        :description="$t('lock.app_not_open')"
+                    />
+
+                    <div class="mt-8 flex flex-wrap gap-3 max-sm:*:grow max-sm:*:justify-center">
+                        <template v-if="!locked">
+                            <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" />
+                            <u-button v-else href="/login" size="xl" icon="i-lucide-plus" color="primary" :label="$t('landing.cta_create')" />
+                        </template>
+
+                        <!-- `external` is load-bearing: without it the link
+                             becomes an Inertia XHR, and /discord answers 302
+                             to another origin, which the browser refuses. -->
+                        <u-button
+                            v-if="discordInviteUrl"
+                            href="/discord"
+                            external
+                            size="xl"
+                            icon="i-simple-icons-discord"
                             color="neutral"
-                            variant="subtle"
-                            icon="i-lucide-lock"
-                            class="max-w-lg"
-                            :description="$t('lock.app_not_open')"
-                        />
-
-                        <div class="flex flex-wrap gap-3 max-sm:*:grow max-sm:*:justify-center sm:justify-center">
-                            <template v-if="!locked">
-                                <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" />
-                                <u-button v-else href="/login" size="xl" icon="i-lucide-plus" color="primary" :label="$t('landing.cta_create')" />
-                            </template>
-
-                            <!-- Deliberately the one thing on this page that
-                                 still works while the door is shut: somebody
-                                 who cannot get in is exactly who needs
-                                 somewhere to ask. Points at /discord rather
-                                 than the invite itself, so a replaced invite
-                                 does not need this template touched — and it
-                                 renders nothing at all when no invite is set,
-                                 which reads as not-yet instead of broken.
-
-                                 `external` is load-bearing: without it Nuxt
-                                 UI reads a protocol-less href as internal and
-                                 renders an Inertia <Link>, which makes the
-                                 click an XHR — and /discord answers 302 to
-                                 another origin, so the browser refuses the
-                                 redirect and the button does nothing. Found
-                                 2026-09-07 by clicking it. -->
-                            <u-button
-                                v-if="discordInviteUrl"
-                                href="/discord"
-                                external
-                                size="xl"
-                                icon="i-simple-icons-discord"
-                                color="neutral"
-                                variant="outline"
-                                :label="$t('home.cta_discord')"
-                            />
-                        </div>
-                    </div>
-                </template>
-            </u-page-hero>
-
-            <u-page-section :title="$t('home.preview_title')" :description="$t('home.preview_subtitle')">
-                <u-container class="max-w-6xl max-sm:px-0">
-                    <div class="relative">
-                        <div class="absolute inset-0 -z-10 bg-primary/20 blur-3xl rounded-full scale-90" aria-hidden="true" />
-                        <plugin-demo-video
-                            :sources="['/videos/intro-92dcfd64.webm', '/videos/intro-cd51c2f0.mp4']"
-                            poster="/videos/intro-poster-b7b5804c.webp"
-                            poster-small="/videos/intro-poster-960-6fd9a557.webp"
-                            label="home.intro_label"
-                            caption=""
+                            variant="outline"
+                            :label="$t('home.cta_discord')"
                         />
                     </div>
-                </u-container>
-            </u-page-section>
+                    <p v-if="!locked && !isAuthenticated" class="mt-3 text-sm text-dimmed">{{ $t('home.signin_hint') }}</p>
+                </div>
 
-            <u-page-section v-if="pluginAvailable" :title="$t('home.plugin_demo_title')" :description="$t('home.plugin_demo_subtitle')">
-                <u-container class="max-w-6xl max-sm:px-0">
-                    <plugin-demo-video caption-class="text-center sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
-                </u-container>
-            </u-page-section>
+                <div class="relative max-sm:-mx-4 lg:col-span-7">
+                    <div class="absolute inset-0 -z-10 scale-90 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
+                    <plugin-demo-video
+                        :sources="['/videos/intro-92dcfd64.webm', '/videos/intro-cd51c2f0.mp4']"
+                        poster="/videos/intro-poster-b7b5804c.webp"
+                        poster-small="/videos/intro-poster-960-6fd9a557.webp"
+                        label="home.intro_label"
+                        caption=""
+                    />
+                </div>
+            </u-container>
+        </section>
 
-            <!-- The editable region. Anything an admin adds in
-                 /admin/content/home lands here, between the preview and the
-                 fixed "what's available" grid. -->
-            <u-page-section v-if="blocks.length">
-                <u-container class="max-w-4xl max-sm:px-0">
-                    <page-renderer :blocks="blocks" />
-                </u-container>
-            </u-page-section>
+        <section class="border-t border-default">
+            <u-container class="grid gap-10 py-16 sm:py-20 lg:grid-cols-12 lg:gap-12">
+                <div class="lg:col-span-4 lg:self-center">
+                    <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.formats_title') }}</h2>
+                    <u-link to="/osrs-event-ideas" class="mt-6 inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline">
+                        {{ $t('home.formats_compare') }}
+                        <u-icon name="i-lucide-arrow-right" class="size-4" />
+                    </u-link>
+                </div>
 
-            <u-page-section :title="$t('home.how_it_works')" :description="$t('home.how_subtitle')" :features="features" />
+                <ul class="grid gap-4 sm:grid-cols-2 lg:col-span-8">
+                    <li v-for="format in formats" :key="format.key">
+                        <u-link
+                            :to="format.to"
+                            class="group flex h-full flex-col rounded-xl bg-elevated/40 p-5 ring ring-default transition hover:bg-elevated/70 hover:ring-primary/50"
+                        >
+                            <div class="mb-5 flex min-h-28 items-center sm:h-36 justify-center" aria-hidden="true">
+                                <bingo-preview v-if="format.key === 'bingo'" :size="5" :completed="[0, 6, 12, 18, 24, 2, 9, 15]" class="w-28 sm:w-36" />
+                                <board-preview v-else-if="format.key === 'snakes'" size="SIZE_7X7" :current-position="17" :completed-positions="[...Array(17).keys()]" class="w-36" />
+                                <div v-else class="w-full max-w-60 space-y-2">
+                                    <div v-for="(bar, i) in format.bars" :key="i" class="flex items-center gap-2 text-xs tabular-nums text-dimmed">
+                                        <span class="w-3 text-right">{{ i + 1 }}</span>
+                                        <span class="h-3 rounded-full" :class="i === 0 ? 'bg-primary' : 'bg-accented'" :style="{ width: `${bar.width}%` }" />
+                                        <span class="whitespace-nowrap" :class="i === 0 && 'font-semibold text-highlighted'">{{ bar.label }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <h3 class="flex items-center gap-2 text-lg text-highlighted">
+                                <u-icon :name="format.icon" class="size-5 shrink-0 text-primary" />
+                                {{ format.title }}
+                            </h3>
+                            <p class="mt-2 grow text-sm text-muted">{{ format.description }}</p>
+                            <span class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                                {{ $t('home.format_guide') }}
+                                <u-icon name="i-lucide-arrow-right" class="size-4 transition group-hover:translate-x-0.5" />
+                            </span>
+                        </u-link>
+                    </li>
+                </ul>
+            </u-container>
 
-            <u-page-section :title="$t('home.guides_title')" :description="$t('home.guides_subtitle')" :links="guideLinks" />
+        </section>
 
-            <u-page-section
-                v-if="isAdmin"
-                :title="$t('home.admin_title')"
-                :description="$t('home.admin_subtitle')"
-                :links="adminLinks"
-            />
-        </u-page>
+        <section v-if="pluginAvailable" class="border-y border-default bg-elevated/30">
+            <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
+                <div class="lg:order-last lg:col-span-5">
+                    <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>
+                    <p class="mt-4 max-w-md text-muted text-pretty">{{ $t('home.plugin_demo_subtitle') }}</p>
+                </div>
+                <div class="lg:col-span-7">
+                    <plugin-demo-video caption-class="sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
+                </div>
+            </u-container>
+        </section>
+
+        <!-- Whatever an admin adds in /admin/content/home. -->
+        <section v-if="blocks.length">
+            <u-container class="max-w-4xl py-16">
+                <page-renderer :blocks="blocks" />
+            </u-container>
+        </section>
+
+        <section>
+            <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:gap-12">
+                <h2 class="text-3xl text-highlighted sm:text-4xl lg:col-span-4">{{ $t('home.guides_title') }}</h2>
+                <ul class="grid gap-x-8 sm:grid-cols-2 lg:col-span-8">
+                    <li v-for="guide in guides" :key="guide.to" class="border-b border-default">
+                        <u-link :to="guide.to" class="group flex min-h-11 items-start gap-3 py-4">
+                            <u-icon :name="guide.icon" class="mt-0.5 size-5 shrink-0 text-dimmed group-hover:text-primary" />
+                            <span class="grow">
+                                <span class="block font-semibold text-highlighted group-hover:text-primary">{{ guide.label }}</span>
+                                <span class="mt-0.5 block text-sm text-muted">{{ guide.description }}</span>
+                            </span>
+                            <u-icon name="i-lucide-arrow-right" class="mt-0.5 size-4 shrink-0 text-dimmed transition group-hover:translate-x-0.5 group-hover:text-primary" />
+                        </u-link>
+                    </li>
+                </ul>
+            </u-container>
+        </section>
+
+        <section v-if="isAdmin" class="border-t border-default">
+            <u-container class="flex flex-wrap items-center gap-3 py-8">
+                <span class="mr-2 text-sm font-semibold text-muted">{{ $t('home.admin_title') }}</span>
+                <u-button
+                    v-for="link in adminLinks"
+                    :key="link.to"
+                    :to="link.to"
+                    :icon="link.icon"
+                    :label="link.label"
+                    color="neutral"
+                    variant="outline"
+                />
+            </u-container>
+        </section>
     </u-main>
 </template>
 
@@ -114,41 +158,27 @@ import { trans } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import PageRenderer from '@/Components/Cms/PageRenderer.vue';
 import PluginDemoVideo from '@/Components/PluginDemoVideo.vue';
+import BingoPreview from '@/Components/BingoPreview.vue';
+import BoardPreview from '@/Components/BoardPreview.vue';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
 import { useCurrentPage } from '@/Support/pageState';
 import { GUIDE_LINKS } from '@/Support/guides';
 
-const { isAuthenticated, isAdmin } = useAuth();
-
-// Everything this page invites you to do is behind the pre-launch door.
-const { locked } = useSiteLock();
-
-const page = useCurrentPage();
-
-// Null until an admin sets one, and the button is withheld rather than
-// pointed at a dead link — same reasoning as the beta page's copy of this.
-const discordInviteUrl = computed(() => page.value.props?.site?.discordInviteUrl ?? null);
-const pluginAvailable = computed(() => (page.value.props?.site?.runelitePluginMode ?? 'off') !== 'off');
-
-/**
- * Unlike /about, /privacy and /terms, this page is only PARTLY editable.
- * The hero copy and the block region come from a `pages` row; the rest of
- * the page is behaviour — an auth-dependent call to action, an admin-only
- * section, and structured feature and guide lists the block vocabulary has
- * no equivalent for.
- */
 const props = defineProps({
     page: { type: Object, default: null },
 });
 
+const { isAuthenticated, isAdmin } = useAuth();
+const { locked } = useSiteLock();
+const page = useCurrentPage();
+
+const discordInviteUrl = computed(() => page.value.props?.site?.discordInviteUrl ?? null);
+const pluginAvailable = computed(() => (page.value.props?.site?.runelitePluginMode ?? 'off') !== 'off');
+
+// The hero copy and the block region come from the CMS `home` row when set;
+// the rest of the page is behaviour the block vocabulary cannot express.
 const heroTitle = computed(() => props.page?.title || trans('home.title'));
-/**
- * The lead paragraph ended in "log in with Discord to get started" while the
- * alert directly under it said the app was not open yet — two instructions in
- * one block, one of which cannot be followed. The CMS subtitle still wins if
- * an editor has set one; only the default sentence knows about the door.
- */
 const heroDescription = computed(() => props.page?.subtitle
     || trans(locked.value ? 'home.description_locked' : 'home.description'));
 const blocks = computed(() => props.page?.blocks ?? []);
@@ -158,25 +188,23 @@ const seo = {
     description: trans('seo.home_desc'),
 };
 
-const features = [
-    { icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
-    { icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
-    { icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc') },
-    { icon: 'i-lucide-list-checks', title: trans('home.feature_tasks_title'), description: trans('home.feature_tasks_desc') },
-    { icon: 'i-simple-icons-discord', title: trans('home.feature_discord_title'), description: trans('home.feature_discord_desc') },
-    { icon: 'i-lucide-user-round', title: trans('home.feature_profile_title'), description: trans('home.feature_profile_desc') },
+const formats = [
+    { key: 'bingo', to: '/osrs-bingo', icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
+    { key: 'snakes', to: '/osrs-snakes-and-ladders', icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
+    { key: 'skill_race', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc'), bars: [{ width: 60, label: '+1.4M xp' }, { width: 48, label: '+1.1M xp' }, { width: 33, label: '+760K xp' }, { width: 19, label: '+430K xp' }] },
+    { key: 'drop_race', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc'), bars: [{ width: 60, label: '312 kc' }, { width: 50, label: '258 kc' }, { width: 46, label: '241 kc' }, { width: 17, label: '87 kc' }] },
 ];
 
-const guideLinks = GUIDE_LINKS.map((link, i) => ({
-    label: trans(`home.guide_link_${link.key}`),
+
+const guides = GUIDE_LINKS.map((link) => ({
     to: link.to,
     icon: link.icon,
-    color: i === 0 ? 'primary' : 'neutral',
-    variant: 'outline',
+    label: trans(`home.guide_link_${link.key}`),
+    description: trans(`home.guide_${link.key}_desc`),
 }));
 
 const adminLinks = [
-    { label: trans('nav.admin_boards'), to: '/admin/events', icon: 'i-lucide-settings', color: 'primary', variant: 'outline' },
-    { label: trans('home.admin_manage_tasks'), to: '/admin/tasks', icon: 'i-lucide-list-checks', color: 'neutral', variant: 'outline' },
+    { label: trans('nav.admin_boards'), to: '/admin/events', icon: 'i-lucide-settings' },
+    { label: trans('home.admin_manage_tasks'), to: '/admin/tasks', icon: 'i-lucide-list-checks' },
 ];
 </script>
