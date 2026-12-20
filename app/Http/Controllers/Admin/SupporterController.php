@@ -25,6 +25,7 @@ class SupporterController extends Controller
             'supporters' => Supporter::query()->ordered()->get()->map(fn (Supporter $s) => [
                 'id' => $s->id,
                 'name' => $s->name,
+                'kind' => $s->kind,
                 'roles' => $s->roles,
                 'link' => $s->link,
                 'sort_order' => $s->sort_order,
@@ -32,6 +33,7 @@ class SupporterController extends Controller
                 'is_visible' => $s->is_visible,
             ]),
             'roles' => Supporter::ROLES,
+            'kinds' => Supporter::KINDS,
         ]);
     }
 
@@ -73,6 +75,7 @@ class SupporterController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
+            'kind' => ['nullable', 'string', Rule::in(Supporter::KINDS)],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['string', Rule::in(Supporter::ROLES)],
             'link' => ['nullable', 'string', 'max:255'],
@@ -83,6 +86,7 @@ class SupporterController extends Controller
 
         return [
             'name' => $data['name'],
+            'kind' => $data['kind'] ?? $supporter?->kind ?? 'person',
             'roles' => array_values(array_intersect(Supporter::ROLES, $data['roles'])),
             'link' => $data['link'] ?? null,
             'sort_order' => $data['sort_order'] ?? 0,

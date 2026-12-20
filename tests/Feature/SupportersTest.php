@@ -121,7 +121,7 @@ class SupportersTest extends TestCase
 
         $row = $this->publicGroups()[0]['supporters'][0];
 
-        $this->assertSame(['id', 'link', 'name'], collect($row)->keys()->sort()->values()->all());
+        $this->assertSame(['id', 'kind', 'link', 'name'], collect($row)->keys()->sort()->values()->all());
     }
 
     // ------------------------------------------------------------ admin
@@ -213,5 +213,19 @@ class SupportersTest extends TestCase
 
         $this->actingAs($admin)->delete("/admin/supporters/{$row->id}")->assertRedirect();
         $this->assertSame(0, Supporter::count());
+    }
+
+    #[Test]
+    public function a_clan_is_marked_as_one_and_a_person_by_default(): void
+    {
+        $admin = $this->admin();
+        $payload = ['roles' => ['donor'], 'consented' => true, 'is_visible' => true];
+
+        $this->actingAs($admin)->post('/admin/supporters', [...$payload, 'name' => 'Misfit Toys', 'kind' => 'clan'])->assertRedirect();
+        $this->actingAs($admin)->post('/admin/supporters', [...$payload, 'name' => 'Zezima'])->assertRedirect();
+        $this->actingAs($admin)->post('/admin/supporters', [...$payload, 'name' => 'Odd', 'kind' => 'guild'])->assertSessionHasErrors('kind');
+
+        $kinds = collect($this->publicGroups()[0]['supporters'])->pluck('kind', 'name')->all();
+        $this->assertSame(['Misfit Toys' => 'clan', 'Zezima' => 'person'], $kinds);
     }
 }

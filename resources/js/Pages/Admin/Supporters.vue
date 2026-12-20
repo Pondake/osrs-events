@@ -13,6 +13,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-xs text-muted tabular-nums">{{ supporter.sort_order }}</span>
                         <span class="font-medium truncate" :class="{ 'text-muted': !isPublic(supporter) }">{{ supporter.name }}</span>
+                        <u-badge v-if="supporter.kind === 'clan'" color="neutral" variant="outline" size="sm" icon="i-lucide-shield" :label="$t('supporters.kind_clan')" />
                         <u-badge v-for="role in supporter.roles" :key="role" color="primary" variant="subtle" size="sm" :label="$t(`supporters.role_${role}`)" />
                         <u-badge v-if="!supporter.consented" color="warning" variant="subtle" size="sm" icon="i-lucide-shield-alert" :label="$t('admin.supporter_no_consent')" />
                         <u-badge v-if="!supporter.is_visible" color="neutral" variant="subtle" size="sm" icon="i-lucide-eye-off" :label="$t('admin.supporter_hidden')" />
@@ -30,7 +31,7 @@
         </div>
 
         <client-only>
-            <supporter-settings-modal v-model:open="showModal" :supporter="editingSupporter" :roles="roles" />
+            <supporter-settings-modal v-model:open="showModal" :supporter="editingSupporter" :roles="roles" :kinds="kinds" />
         </client-only>
     </admin-layout>
 </template>
@@ -47,6 +48,7 @@ const SupporterSettingsModal = defineAsyncComponent(() => import('@/Components/S
 defineProps({
     supporters: { type: Array, required: true },
     roles: { type: Array, required: true },
+    kinds: { type: Array, required: true },
 });
 
 const showModal = ref(false);
