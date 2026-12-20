@@ -109,7 +109,7 @@ const EMPTY = {
 
 async function isolate(context, origin, { live = false } = {}) {
     if (!live) {
-        await context.route(/\/(events\/[^/]+\/stream|settings\/runelite\/stream)(\?|$)/, (route) =>
+        await context.route(/\/(events\/[^/]+\/stream|settings\/runelite\/stream|admin\/stream\/[^/]+)(\?|$)/, (route) =>
             route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'retry: 3600000\n\n' }),
         );
     }

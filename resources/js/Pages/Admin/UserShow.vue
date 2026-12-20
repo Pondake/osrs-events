@@ -222,10 +222,10 @@
                             <u-icon :name="auditStyleFor(entry.action).icon" class="size-4 shrink-0 mt-0.5 text-muted" />
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-baseline gap-1.5 flex-wrap text-sm">
-                                    <span class="font-medium">{{ auditLabel(entry.action) }}</span>
-                                    <span class="text-muted">{{ $t('admin.audit_by', { actor: entry.actor_label }) }}</span>
+                                    <audit-link :href="entry.target_label ? null : entry.target_url" class="font-medium">{{ auditLabel(entry.action) }}</audit-link>
+                                    <span class="text-muted">{{ $t('admin.audit_by_prefix') }} <audit-link :href="entry.actor_url">{{ entry.actor_label }}</audit-link></span>
                                 </div>
-                                <p v-if="entry.target_label" class="text-xs text-muted truncate">{{ entry.target_label }}</p>
+                                <p v-if="entry.target_label" class="text-xs text-muted truncate"><audit-link :href="entry.target_url">{{ entry.target_label }}</audit-link></p>
                             </div>
                             <span class="text-xs text-dimmed tabular-nums shrink-0">{{ formatTimestamp(entry.created_at) }}</span>
                         </div>
@@ -241,6 +241,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/Components/AdminLayout.vue';
+import AuditLink from '@/Components/AuditLink.vue';
 import { auditLabel, auditStyleFor, formatTimestamp, permissionLabel } from '@/Support/audit';
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { formatDate } from '@/Support/invite';

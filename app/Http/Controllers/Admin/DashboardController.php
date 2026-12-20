@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\AuditLinkResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +25,7 @@ use Inertia\Response;
  */
 class DashboardController extends Controller
 {
-    public function index(): Response
+    public function index(AuditLinkResolver $links): Response
     {
         abort_unless(Auth::user()->isAdmin(), 403);
 
@@ -45,10 +46,10 @@ class DashboardController extends Controller
             // The dashboard's real job: what changed recently, and who did
             // it. Deliberately the audit log rather than a separate feed —
             // one source of truth for "what happened".
-            'recentActivity' => AuditLog::query()
+            'recentActivity' => $links->attach(AuditLog::query()
                 ->orderByDesc('created_at')
                 ->limit(8)
-                ->get(['id', 'action', 'actor_label', 'target_label', 'team_label', 'created_at']),
+                ->get(['id', 'action', 'actor_id', 'actor_label', 'target_type', 'target_id', 'target_label', 'team_label', 'created_at'])),
             'onlineCount' => User::where('last_seen_at', '>', now()->subMinutes(User::ONLINE_MINUTES))->count(),
             'recentlyActiveUsers' => $this->userRows(
                 User::query()->whereNotNull('last_seen_at')->orderByDesc('last_seen_at')->limit(8),

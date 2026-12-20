@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiagnosticsController;
 use App\Http\Controllers\Admin\EventBlueprintController as AdminEventBlueprintController;
 use App\Http\Controllers\Admin\InviteController;
+use App\Http\Controllers\Admin\LiveStreamController;
 use App\Http\Controllers\Admin\PluginActivityController;
 use App\Http\Controllers\Admin\PluginTestController;
 use App\Http\Controllers\Admin\SiteSettingsController;
@@ -556,6 +557,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
 
         Route::get('/plugin-tests', [PluginTestController::class, 'index'])->name('plugin-tests');
         Route::get('/plugin', [PluginActivityController::class, 'index'])->name('plugin');
+        Route::get('/stream/{page}', LiveStreamController::class)->name('stream');
 
         // The "why is nothing happening" page. The checks are reads; the four
         // original actions each address the admin pressing them (their own

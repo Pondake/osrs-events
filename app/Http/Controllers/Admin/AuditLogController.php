@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Services\AuditLinkResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -21,7 +22,7 @@ class AuditLogController extends Controller
 {
     private const PER_PAGE = 50;
 
-    public function index(Request $request): Response
+    public function index(Request $request, AuditLinkResolver $links): Response
     {
         abort_unless(Auth::user()->isAdmin(), 403);
 
@@ -73,6 +74,8 @@ class AuditLogController extends Controller
             ->orderByDesc('created_at')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
+
+        $logs->setCollection($links->attach($logs->getCollection()));
 
         return Inertia::render('Admin/Audit', [
             'logs' => $logs,

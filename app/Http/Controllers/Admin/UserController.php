@@ -17,6 +17,7 @@ use App\Models\Role;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\AccountDeletionService;
+use App\Services\AuditLinkResolver;
 use App\Services\PluginActivityReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -78,7 +79,7 @@ class UserController extends Controller
      * One account, everything attached to it. Admin-only and read-only: the
      * role and permission controls stay on the list.
      */
-    public function show(User $user): Response
+    public function show(User $user, AuditLinkResolver $links): Response
     {
         abort_unless(Auth::user()->isAdmin(), 403);
 
@@ -122,12 +123,12 @@ class UserController extends Controller
             'claims' => $this->claimsBy($user),
             'pluginActivity' => app(PluginActivityReport::class)->forUser($user),
             'auditRetentionDays' => AuditLog::retentionDays(),
-            'activity' => AuditLog::query()
+            'activity' => $links->attach(AuditLog::query()
                 ->where('actor_id', $user->id)
                 ->orWhere(fn ($q) => $q->where('target_type', 'User')->where('target_id', $user->id))
                 ->orderByDesc('created_at')
                 ->limit(30)
-                ->get(['id', 'actor_id', 'action', 'actor_label', 'target_label', 'created_at']),
+                ->get(['id', 'actor_id', 'action', 'actor_label', 'target_type', 'target_id', 'target_label', 'created_at'])),
         ]);
     }
 
