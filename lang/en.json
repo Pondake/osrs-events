@@ -2762,6 +2762,7 @@
     "teams.discord_server_desc": "Decides who can see this team. Pick a server and everyone in it can find the team; leave it on \"No server\" and only its members can.",
     "teams.edit_team": "Edit Team",
     "teams.group_admin": "Other teams",
+    "teams.open_admin_user": "Open in admin",
     "teams.group_admin_desc": "Not yours and not from your servers. You see these teams because you're an admin.",
     "teams.group_guild": "From your Discord servers",
     "teams.group_guild_desc": "Teams belonging to a server you are in. You can add them to your events.",
