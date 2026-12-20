@@ -3167,5 +3167,21 @@
     "board.route_next": "Next player",
     "board.route_close": "Hide route",
     "board.leaderboard_more": "Show all :count players",
-    "board.leaderboard_fewer": "Show fewer"
+    "board.leaderboard_fewer": "Show fewer",
+    "events.replay_open": "Replay",
+    "events.replay_title": "Replay of the event",
+    "events.replay_play": "Play",
+    "events.replay_pause": "Pause",
+    "events.replay_restart": "Back to the start",
+    "events.replay_close": "Close replay",
+    "events.replay_speed": "Playback speed :speed×, change",
+    "events.replay_position_label": "Replay position",
+    "events.replay_position": "Step :index of :total",
+    "events.replay_start": "Start of the event",
+    "bingo.claim_order_hint": "Click a row to see the order its squares were claimed in.",
+    "bingo.claim_order_title": "Claims of :name",
+    "bingo.claim_order_after": ":time after the start",
+    "bingo.claim_order_previous": "Previous",
+    "bingo.claim_order_next": "Next",
+    "bingo.claim_order_close": "Hide claim order"
 }

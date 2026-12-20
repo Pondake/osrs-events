@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\BingoCard;
+use App\Models\BingoCompletion;
 use App\Models\Board;
 use App\Models\BoardAuthor;
 use App\Models\BoardMove;
@@ -17,6 +19,7 @@ use App\Models\TeamMember;
 use App\Models\Tile;
 use App\Models\User;
 use App\Models\UserGuild;
+use App\Services\BingoService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -54,6 +57,8 @@ class ClanRouteHistorySeeder extends Seeder
 
     private const TEAM_NAMES = ['Vanguard Blue', 'Vanguard Red', 'Vanguard Green'];
 
+    private const BINGO_TITLE = 'Vanguard Bingo Bash';
+
     public function run(): void
     {
         mt_srand(20261220);
@@ -62,7 +67,7 @@ class ClanRouteHistorySeeder extends Seeder
         $teams = $this->seedTeams($members);
         $tasks = (new TaskSeeder)->sync()->shuffle()->values();
 
-        Event::whereIn('title', [self::SOLO['title'], self::TEAMS['title']])->get()->each->delete();
+        Event::whereIn('title', [self::SOLO['title'], self::TEAMS['title'], self::BINGO_TITLE])->get()->each->delete();
 
         $solo = $this->seedEvent(self::SOLO, 'SOLO', now()->subDays(30), now()->subDays(16), $members->first(), $tasks);
         foreach ($members->take(8) as $member) {
@@ -77,7 +82,9 @@ class ClanRouteHistorySeeder extends Seeder
         }
         $this->recordFinishes($clash);
 
-        $this->command?->info('Seeded "'.self::SOLO['title'].'" and "'.self::TEAMS['title'].'" for the '.self::GUILD_NAME.' clan.');
+        $this->seedBingo($teams, $members->first(), $tasks);
+
+        $this->command?->info('Seeded "'.self::SOLO['title'].'", "'.self::TEAMS['title'].'" and "'.self::BINGO_TITLE.'" for the '.self::GUILD_NAME.' clan.');
     }
 
     /** @return Collection<int, User> */
@@ -242,6 +249,66 @@ class ClanRouteHistorySeeder extends Seeder
             'status' => 'APPROVED',
             'marked_by' => $by->id,
         ]);
+    }
+
+    /** A finished 5x5 team card, each team claiming squares at its own pace. */
+    private function seedBingo(Collection $teams, User $owner, Collection $tasks): void
+    {
+        $event = Event::create([
+            'title' => self::BINGO_TITLE,
+            'type' => 'BINGO',
+            'description' => 'A finished team bingo of the '.self::GUILD_NAME.' clan.',
+            'mode' => 'TEAM',
+            'access_mode' => 'OPEN',
+            'is_listed' => true,
+            'start_date' => now()->subDays(9),
+            'end_date' => now()->subDays(1),
+            'finish_rule' => 'CONTINUE',
+        ]);
+
+        BoardAuthor::create(['event_id' => $event->id, 'user_id' => $owner->id, 'is_owner' => true]);
+
+        $card = BingoCard::create([
+            'event_id' => $event->id,
+            'size' => 5,
+            'win_condition' => 'LINE',
+            'win_lines' => BingoCard::LINE_KINDS,
+            'line_bonus' => 2,
+            'requires_approval' => false,
+        ]);
+        app(BingoService::class)->ensureSquares($card);
+
+        $squares = $card->squares()->orderBy('position')->get();
+        foreach ($squares as $i => $square) {
+            $square->update(['task_id' => $tasks[($i + 7) % $tasks->count()]->id, 'points' => mt_rand(1, 3)]);
+        }
+
+        foreach ($teams as $team) {
+            BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+            $members = $team->members->pluck('user');
+            foreach ($members as $member) {
+                EventParticipant::firstOrCreate(['event_id' => $event->id, 'user_id' => $member->id]);
+            }
+
+            $at = $event->start_date->copy();
+            foreach ($squares->shuffle()->take(mt_rand(9, 16)) as $square) {
+                $at = $at->copy()->addMinutes(mt_rand(90, 900));
+                if ($at->gte($event->end_date)) {
+                    break;
+                }
+
+                $by = $members->random();
+                BingoCompletion::create([
+                    'bingo_square_id' => $square->id,
+                    'team_id' => $team->id,
+                    'marked_by' => $by->id,
+                    'completed_via' => mt_rand(0, 2) === 0 ? 'RUNELITE' : 'MANUAL',
+                    'status' => 'APPROVED',
+                    'claimed_at' => $at,
+                    'rsn' => $by->osrs_username,
+                ]);
+            }
+        }
     }
 
     /** Straight into the table: these places were settled long ago, nobody needs telling now. */

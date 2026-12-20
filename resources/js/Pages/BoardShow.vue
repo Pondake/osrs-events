@@ -57,6 +57,15 @@
                                     size="sm"
                                 />
                             </div>
+                            <u-button
+                                v-if="canReplay && !replay.active.value"
+                                color="neutral"
+                                variant="outline"
+                                size="sm"
+                                icon="i-lucide-history"
+                                :label="$t('events.replay_open')"
+                                @click="startReplay"
+                            />
                             <share-event-button :event="liveBoard" :visits="shareVisits" class="hidden lg:inline-flex" />
                             <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                             <event-more-menu v-if="moreItems.length" :items="moreItems" @select="onMore" />
@@ -115,6 +124,21 @@
                          it that z-10 sits in the root stacking context and climbs
                          over a teleported modal. -->
                     <div class="flex-1 w-full min-w-0 isolate">
+                        <client-only>
+                            <event-replay-bar
+                                v-if="replay.active.value"
+                                :index="replay.index.value"
+                                :total="replay.total.value"
+                                :playing="replay.playing.value"
+                                :speed="replay.speed.value"
+                                :at="replay.current.value?.at ?? null"
+                                class="mb-3"
+                                @toggle="replay.toggle"
+                                @seek="replay.seek"
+                                @speed="replay.setSpeed"
+                                @close="closeReplay"
+                            />
+                        </client-only>
                         <tile-surface
                             :editing="editMode"
                             :label="$t('board.editing_tiles_notice')"
@@ -202,7 +226,7 @@
                                          --past styling on tiles behind it. -->
                                     <transition name="here-label">
                                         <div
-                                            v-if="isCurrentTile(tile) && !walker && !editMode"
+                                            v-if="isCurrentTile(tile) && !walker && !editMode && !replay.active.value"
                                             class="board-tile--here-label absolute top-0 inset-x-0 z-10 text-[8px] sm:text-[10px] font-bold uppercase tracking-wide text-center leading-tight py-0.5 truncate px-0.5"
                                         >
                                             {{ $t('board.you_are_here') }}
@@ -328,7 +352,9 @@
 
                             <board-connectors v-if="!narrow" :connections="snakeLadderConnections" :active-key="activeConnector" :passed-position="playerBoard?.current_position ?? null" clip-ends />
 
-                            <board-route v-if="routeMoves.length && !editMode" :key="routeRow?.id" :moves="routeMoves" :cols="cols" :compact="narrow" :highlight-seq="routeStepSeq" />
+                            <replay-trails v-if="replay.active.value" :trails="replayTrails" :cols="cols" :active-id="replay.current.value?.playerId ?? null" />
+
+                            <board-route v-if="routeMoves.length && !editMode && !replay.active.value" :key="routeRow?.id" :moves="routeMoves" :cols="cols" :compact="narrow" :highlight-seq="routeStepSeq" />
 
                             <!-- The piece that moves. Bigger than the avatars
                                  stacked on a tile, and drawn after the top
@@ -775,6 +801,7 @@
                                     @click="togglePinned(p)"
                                 >
                                     <span class="w-4 text-center text-xs font-bold shrink-0" :class="i < 3 ? 'text-primary' : 'text-muted'">{{ i + 1 }}</span>
+                                    <span v-if="replay.active.value && replayColor(p.id)" class="size-2.5 rounded-full shrink-0" :style="{ background: replayColor(p.id) }" />
                                     <img
                                         v-if="p.team?.icon_url || p.team?.guild_icon_url"
                                         :src="p.team.icon_url || p.team.guild_icon_url"
@@ -1023,6 +1050,8 @@ import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import BoardRoute from '@/Components/BoardRoute.vue';
+import EventReplayBar from '@/Components/EventReplayBar.vue';
+import ReplayTrails from '@/Components/ReplayTrails.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import BoardConnectors from '@/Components/BoardConnectors.vue';
@@ -1048,6 +1077,7 @@ import { moveFromStream } from '@/Support/boardRoute';
 import { bridgeParts, connection, endTiles, isSameRow, ladderParts, snakeParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
+import { useReplay } from '@/Composables/useReplay';
 
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
@@ -2202,8 +2232,8 @@ function playersOnTile(position) {
     }
 
     return livePlayers.value
-        .filter((p) => isMyPlayerRow(p) || showingOthers.value || pieceId(p) === spotlight.value?.id)
-        .filter((p) => p.current_position === position)
+        .filter((p) => replay.active.value || isMyPlayerRow(p) || showingOthers.value || pieceId(p) === spotlight.value?.id)
+        .filter((p) => (replay.active.value ? replayPositions.value[p.id] ?? p.current_position : p.current_position) === position)
         // A piece that is walking is drawn by the walker instead, so it is
         // not also sitting on the tile it is leaving.
         .filter((p) => !walkers.value.has(p.id))
@@ -2260,6 +2290,86 @@ function cyclePinned(step) {
     const list = routedPlayers.value;
     const at = list.findIndex((row) => row.id === pinnedRowId.value);
     pinnedRowId.value = list[(at + step + list.length) % list.length].id;
+}
+
+const TRAIL_COLORS = ['--color-sky-400', '--color-amber-400', '--color-fuchsia-400', '--color-lime-400', '--color-orange-400', '--color-violet-400', '--color-teal-300', '--color-rose-400'].map((name) => `var(${name})`);
+
+// Piece positions while a finished event is replayed, keyed by player board id.
+const replayPositions = ref({});
+const canReplay = computed(() => isEnded.value && routedPlayers.value.length > 0);
+
+const replay = useReplay({
+    stepMs: 1400,
+    onStep: (step) => {
+        replayPositions.value = { ...replayPositions.value, [step.playerId]: step.to };
+        playMove(step.playerId, step);
+    },
+    onSeek: (count) => {
+        for (const id of walkers.value.keys()) moveTokens.set(id, (moveTokens.get(id) ?? 0) + 1);
+        walkers.value = new Map();
+
+        const positions = {};
+        for (const step of replay.steps.value) positions[step.playerId] ??= step.from;
+        for (const step of replay.steps.value.slice(0, count)) positions[step.playerId] = step.to;
+        replayPositions.value = positions;
+    },
+});
+
+const replayColor = (id) => {
+    const at = routedPlayers.value.findIndex((row) => row.id === id);
+
+    return at < 0 ? null : TRAIL_COLORS[at % TRAIL_COLORS.length];
+};
+
+const replayTrails = computed(() => {
+    if (!replay.active.value) return [];
+
+    const byPlayer = new Map();
+    for (const step of replay.steps.value.slice(0, replay.index.value)) {
+        if (!byPlayer.has(step.playerId)) byPlayer.set(step.playerId, []);
+        byPlayer.get(step.playerId).push(step);
+    }
+
+    return [...byPlayer].map(([id, moves]) => ({ id, color: replayColor(id), moves }));
+});
+
+function closeReplay() {
+    replay.close();
+    for (const id of walkers.value.keys()) moveTokens.set(id, (moveTokens.get(id) ?? 0) + 1);
+    walkers.value = new Map();
+    replayPositions.value = {};
+}
+
+function startReplay() {
+    pinnedRowId.value = null;
+
+    const begin = () => {
+        const steps = Object.entries(liveRoutes.value ?? {})
+            .flatMap(([playerId, moves]) => moves.map((move) => ({ ...move, playerId })))
+            .sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '') || a.seq - b.seq);
+
+        replay.start(steps);
+    };
+
+    if (liveRoutes.value) {
+        begin();
+
+        return;
+    }
+
+    routesRequested = true;
+    router.reload({
+        only: ['routes'],
+        preserveUrl: true,
+        onSuccess: () => {
+            liveRoutes.value = { ...props.routes };
+            begin();
+        },
+        onError: (errors) => {
+            routesRequested = false;
+            console.error(errors);
+        },
+    });
 }
 
 // A selected tile holds the same effect until another is picked or its card

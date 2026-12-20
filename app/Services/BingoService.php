@@ -843,6 +843,33 @@ class BingoService
     }
 
     /**
+     * Every approved claim on the card in the order it was made, for the
+     * claim order per competitor and the replay of a finished event.
+     *
+     * @return list<array{position: int, competitor: ?string, name: ?string, avatarUrl: ?string, at: ?string}>
+     */
+    public function timeline(BingoCard $card, bool $namesArePublic): array
+    {
+        return BingoCompletion::query()
+            ->join('bingo_squares', 'bingo_squares.id', '=', 'bingo_completions.bingo_square_id')
+            ->where('bingo_squares.bingo_card_id', $card->id)
+            ->where('bingo_completions.status', 'APPROVED')
+            ->when($namesArePublic, fn ($q) => $q->with(['team:id,name,icon_url,guild_id,guild_icon', 'user:id,discord_username,nickname,avatar_url']))
+            ->orderBy('bingo_completions.claimed_at')
+            ->orderBy('bingo_completions.created_at')
+            ->get(['bingo_completions.*', 'bingo_squares.position as square_position'])
+            ->map(fn (BingoCompletion $c) => [
+                'position' => (int) $c->square_position,
+                'competitor' => $namesArePublic ? ($c->team_id ?? $c->user_id) : null,
+                'name' => $namesArePublic ? $this->competitorName($c) : null,
+                'avatarUrl' => $namesArePublic ? ($c->team?->icon_url ?? $c->team?->guild_icon_url ?? $c->user?->avatar_url) : null,
+                'at' => $c->claimed_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * Apply a card's settings, growing or shrinking the grid to match.
      *
      * Lives here rather than in BingoController because two places set these

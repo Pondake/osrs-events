@@ -797,6 +797,9 @@ class BoardController extends Controller
             // Who holds each square, for the faces on the grid. Same source
             // the live channel pushes, so a card that updates mid-event does
             // not disagree with the one that was rendered.
+            // Every approved claim in order. Optional: only the claim order
+            // and the replay need it.
+            'timeline' => Inertia::optional(fn () => $bingo->timeline($card, $bingoNamesArePublic)),
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
             'canStream' => app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'approvedBy' => $bingoNamesArePublic
