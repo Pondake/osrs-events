@@ -98,7 +98,7 @@
 
         </section>
 
-        <section v-if="pluginAvailable" class="bg-[radial-gradient(ellipse_60%_55%_at_35%_50%,rgb(139_92_246/0.07),transparent)] dark:bg-[radial-gradient(ellipse_60%_55%_at_35%_50%,rgb(139_92_246/0.13),transparent)]">
+        <section v-if="pluginAvailable" class="bg-[radial-gradient(ellipse_55%_45%_at_35%_50%,rgb(139_92_246/0.07),transparent)] dark:bg-[radial-gradient(ellipse_55%_45%_at_35%_50%,rgb(139_92_246/0.13),transparent)]">
             <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="lg:order-last lg:col-span-5">
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>
