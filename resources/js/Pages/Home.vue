@@ -55,7 +55,7 @@
             </u-container>
         </section>
 
-        <section class="border-t border-default">
+        <section>
             <u-container class="grid gap-10 py-16 sm:py-20 lg:grid-cols-12 lg:gap-12">
                 <div class="lg:col-span-4 lg:self-center">
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.formats_title') }}</h2>
@@ -69,7 +69,7 @@
                     <li v-for="format in formats" :key="format.key">
                         <u-link
                             :to="format.to"
-                            class="group flex h-full flex-col rounded-xl bg-elevated/40 p-5 ring ring-default transition hover:bg-elevated/70 hover:ring-primary/50"
+                            class="group flex h-full flex-col rounded-xl bg-default/70 p-5 ring ring-default backdrop-blur-md transition hover:bg-elevated/80 hover:ring-primary/50"
                         >
                             <div class="mb-5 flex min-h-28 items-center sm:h-36 justify-center" aria-hidden="true">
                                 <bingo-preview v-if="format.key === 'bingo'" :size="5" :completed="[0, 6, 12, 18, 24, 2, 9, 15]" class="w-28 sm:w-36" />
@@ -98,7 +98,7 @@
 
         </section>
 
-        <section v-if="pluginAvailable" class="border-y border-default bg-elevated/30">
+        <section v-if="pluginAvailable" class="bg-[radial-gradient(ellipse_60%_55%_at_35%_50%,rgb(139_92_246/0.07),transparent)] dark:bg-[radial-gradient(ellipse_60%_55%_at_35%_50%,rgb(139_92_246/0.13),transparent)]">
             <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="lg:order-last lg:col-span-5">
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>
@@ -135,7 +135,7 @@
             </u-container>
         </section>
 
-        <section v-if="isAdmin" class="border-t border-default">
+        <section v-if="isAdmin">
             <u-container class="flex flex-wrap items-center gap-3 py-8">
                 <span class="mr-2 text-sm font-semibold text-muted">{{ $t('home.admin_title') }}</span>
                 <u-button
