@@ -37,7 +37,7 @@
     "admin.access_mode_open_desc": "Anyone with an account can join.",
     "admin.assign_role": "Add role: :role",
     "admin.audit_all_actions": "All actions",
-    "admin.audit_by": "by :actor",
+    "admin.audit_by_prefix": "by",
     "admin.audit_clear": "Clear",
     "admin.audit_empty": "Nothing has been recorded yet.",
     "admin.audit_empty_filtered": "No entries match these filters.",

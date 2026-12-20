@@ -78,10 +78,10 @@
                              whitespace condensing drops a leading space in a
                              text node, so the two ran together. -->
                         <div class="flex items-baseline gap-1.5 flex-wrap text-sm">
-                            <span class="font-medium">{{ auditLabel(entry.action) }}</span>
-                            <span class="text-muted">{{ $t('admin.audit_by', { actor: entry.actor_label }) }}</span>
+                            <audit-link :href="entry.target_label ? null : entry.target_url" class="font-medium">{{ auditLabel(entry.action) }}</audit-link>
+                            <span class="text-muted">{{ $t('admin.audit_by_prefix') }} <audit-link :href="entry.actor_url">{{ entry.actor_label }}</audit-link></span>
                         </div>
-                        <p v-if="entry.target_label" class="text-xs text-muted truncate">{{ entry.target_label }}</p>
+                        <p v-if="entry.target_label" class="text-xs text-muted truncate"><audit-link :href="entry.target_url">{{ entry.target_label }}</audit-link></p>
                     </div>
                     <span class="text-xs text-dimmed tabular-nums shrink-0">{{ formatTimestamp(entry.created_at) }}</span>
                 </div>
@@ -96,6 +96,7 @@ import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/Components/AdminLayout.vue';
+import AuditLink from '@/Components/AuditLink.vue';
 import { auditLabel, auditStyleFor, formatTimestamp } from '@/Support/audit';
 import { formatDate } from '@/Support/invite';
 import { relativeTime } from '@/Support/board';

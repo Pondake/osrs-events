@@ -87,14 +87,14 @@
 
                 <div class="min-w-0 flex-1">
                     <div class="flex items-baseline gap-2 flex-wrap">
-                        <span class="font-medium">{{ label(log.action) }}</span>
+                        <audit-link :href="log.target_label ? null : log.target_url" class="font-medium">{{ label(log.action) }}</audit-link>
                         <!-- actor_label, not a relation: the actor may since
                              have been deleted, which is exactly when this row
                              matters most. -->
-                        <span class="text-sm text-muted">{{ $t('admin.audit_by', { actor: log.actor_label }) }}</span>
+                        <span class="text-sm text-muted">{{ $t('admin.audit_by_prefix') }} <audit-link :href="log.actor_url">{{ log.actor_label }}</audit-link></span>
                     </div>
 
-                    <p v-if="log.target_label" class="text-sm text-highlighted truncate">{{ log.target_label }}</p>
+                    <p v-if="log.target_label" class="text-sm text-highlighted truncate"><audit-link :href="log.target_url">{{ log.target_label }}</audit-link></p>
 
                     <!-- Clickable: seeing "in Iron Fist" and wanting the rest
                          of that team's history is the obvious next step. -->
@@ -164,6 +164,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Components/AdminLayout.vue';
+import AuditLink from '@/Components/AuditLink.vue';
 import AuditMetadata from '@/Components/AuditMetadata.vue';
 import FilterClear from '@/Components/FilterClear.vue';
 import { auditActionOptions, auditLabel, auditStyleFor, formatTimestamp } from '@/Support/audit';
