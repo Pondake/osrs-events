@@ -20,6 +20,15 @@ export const uiConfig = {
             // narrow; on a button with a label it is inert.
             base: ['cursor-pointer', 'max-sm:min-h-11', 'max-sm:min-w-11'],
         },
+        // Nuxt UI does not centre the content, so an icon-only button grown
+        // to 44px above kept its icon in the left corner.
+        variants: {
+            // A string, not `{ base }`: Nuxt UI declares this variant as a
+            // string and an object here ends up as "[object Object]".
+            square: {
+                true: 'justify-center',
+            },
+        },
         // Nuxt UI's solid variant is `text-inverted bg-{color}`, and
         // `--ui-text-inverted` is white in light mode. On amber that's white
         // on #fe9a00 = 2.15:1 — below even the 3:1 large-text floor. Dark mode
@@ -71,7 +80,8 @@ export const uiConfig = {
     // which is absolutely positioned in the header's corner.
     // On a phone the dialog takes almost the full width and gets a roomier
     // header. Header and footer must not shrink: a tall body squeezed them
-    // and cut the title off at the top.
+    // and cut the title off at the top. With the close button grown to 44px
+    // there (see `button`), the default top-4 lines it up with the title.
     modal: {
         slots: {
             overlay: 'z-[60]',
@@ -79,7 +89,7 @@ export const uiConfig = {
             header: 'shrink-0 max-sm:py-5',
             footer: 'shrink-0',
             wrapper: 'pe-10 max-sm:pe-12',
-            close: 'max-sm:top-5',
+            close: 'max-sm:end-1.5',
         },
         variants: {
             fullscreen: {

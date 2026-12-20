@@ -94,13 +94,15 @@ const errors = ref({});
 
 const title = ref('');
 const description = ref('');
-const guildId = ref('');
+// Reka's SelectItem refuses an empty string as a value.
+const JUST_ME = 'me';
+const guildId = ref(JUST_ME);
 const guilds = ref([]);
 const loadingGuilds = ref(false);
 
 /** "Just me" first — a format is personal until somebody says otherwise. */
 const guildOptions = computed(() => [
-    { value: '', label: trans('blueprints.who_for_me') },
+    { value: JUST_ME, label: trans('blueprints.who_for_me') },
     // Always an avatar, initials when there is no icon — see TeamSettingsModal.
     ...guilds.value.map((guild) => ({
         value: guild.id,
@@ -114,7 +116,7 @@ function open() {
     // worth typing over rather than typing out.
     title.value = props.eventTitle;
     description.value = '';
-    guildId.value = '';
+    guildId.value = JUST_ME;
     errors.value = {};
     isOpen.value = true;
 
@@ -159,7 +161,7 @@ async function save() {
             body: JSON.stringify({
                 title: title.value,
                 description: description.value || null,
-                guild_id: guildId.value || null,
+                guild_id: guildId.value === JUST_ME ? null : guildId.value,
             }),
         });
 

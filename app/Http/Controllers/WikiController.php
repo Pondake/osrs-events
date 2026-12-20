@@ -91,10 +91,11 @@ class WikiController extends Controller
                 'title' => $page['title'],
                 'icon_url' => $page['icon_url'],
                 'wiki_url' => $page['url'],
+                'wiki_kind' => $page['kind'],
                 'wiki_synced_at' => now(),
             ],
         );
 
-        return response()->json(['task' => $task->only(['id', 'title', 'icon_url', 'description', 'wiki_url'])]);
+        return response()->json(['task' => $task->only(['id', 'title', 'icon_url', 'description', 'wiki_url', 'wiki_kind'])]);
     }
 }

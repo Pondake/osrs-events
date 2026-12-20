@@ -76,9 +76,9 @@
                                     />
                                 </button>
 
-                                <div v-if="expanded === team.id" class="px-4 pb-3 space-y-2">
+                                <div v-if="expanded === team.id" class="pl-14 pr-4 pt-3 pb-5 space-y-3">
                                     <div v-for="member in team.members" :key="member.id" class="flex items-center gap-2 text-sm">
-                                        <u-avatar :src="member.avatarUrl ?? undefined" :alt="member.name" size="2xs" />
+                                        <u-avatar :src="member.avatarUrl ?? undefined" :alt="member.name" size="xs" />
                                         <span class="truncate">{{ member.name }}</span>
                                         <u-badge
                                             v-if="member.role !== 'MEMBER'"
@@ -105,6 +105,7 @@
                                         variant="outline"
                                         icon="i-lucide-users-round"
                                         :label="$t('participants.manage_team')"
+                                        class="mt-2"
                                     />
                                 </div>
                             </li>

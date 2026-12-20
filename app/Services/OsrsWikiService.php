@@ -38,6 +38,12 @@ class OsrsWikiService
      */
     private const CACHE_TTL = 86400;
 
+    /** The infobox a page carries is what says whether it is a monster or an item. */
+    private const KIND_TEMPLATES = [
+        'Template:Infobox Monster' => 'monster',
+        'Template:Infobox Item' => 'item',
+    ];
+
     /**
      * Pages matching a search term, newest-first by relevance.
      *
@@ -45,7 +51,7 @@ class OsrsWikiService
      * beside a field somebody can still type into by hand, so an outage
      * should cost suggestions, not the ability to fill the form in.
      *
-     * @return array<int, array{title: string, icon_url: ?string, url: string, page_id: int}>
+     * @return array<int, array{title: string, icon_url: ?string, url: string, page_id: int, kind: ?string}>
      */
     public function search(string $term, int $limit = 10): array
     {
@@ -55,17 +61,11 @@ class OsrsWikiService
             return [];
         }
 
-        $cacheKey = 'osrs-wiki:search:'.md5(mb_strtolower($term).":{$limit}");
+        $cacheKey = 'osrs-wiki:search:v2:'.md5(mb_strtolower($term).":{$limit}");
 
         return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($term, $limit) {
             try {
-                $response = Http::withHeaders([
-                    // The wiki asks for a descriptive agent with a contact
-                    // route, and answers a generic one with 403s under load.
-                    'User-Agent' => 'osrs-events (https://github.com/marthijnb/osrs-events)',
-                ])
-                    ->timeout(8)
-                    ->get(self::ENDPOINT, [
+                $response = $this->request([
                         'action' => 'query',
                         // generator=search feeds the search hits into
                         // prop=pageimages, so the thumbnails come back in the
@@ -73,7 +73,7 @@ class OsrsWikiService
                         'generator' => 'search',
                         'gsrsearch' => $term,
                         'gsrlimit' => $limit,
-                        'prop' => 'pageimages|info',
+                        'prop' => 'pageimages|info|templates',
                         'piprop' => 'thumbnail',
                         'pithumbsize' => 64,
                         'inprop' => 'url',
@@ -82,8 +82,8 @@ class OsrsWikiService
                         // and `index` ordering has to be reconstructed by
                         // hand. formatversion=2 returns a plain ordered list.
                         'formatversion' => 2,
-                    ])
-                    ->throw();
+                        ...$this->templateParams(),
+                    ]);
             } catch (\Throwable $e) {
                 Log::warning("OSRS wiki search failed for \"{$term}\": {$e->getMessage()}");
 
@@ -102,9 +102,78 @@ class OsrsWikiService
                     'title' => $page['title'],
                     'icon_url' => $page['thumbnail']['source'] ?? null,
                     'url' => $page['canonicalurl'] ?? 'https://oldschool.runescape.wiki/w/'.rawurlencode(str_replace(' ', '_', $page['title'])),
+                    'kind' => $this->kindOf($page),
                 ])
                 ->values()
                 ->all();
         });
+    }
+
+    /**
+     * Monster or item per page id, for tasks imported before the kind was
+     * stored. Pages the wiki did not answer for are left out.
+     *
+     * @param  array<int, int>  $pageIds
+     * @return array<int, ?string>
+     */
+    public function kinds(array $pageIds): array
+    {
+        $kinds = [];
+
+        foreach (array_chunk(array_values(array_unique($pageIds)), 50) as $chunk) {
+            try {
+                $response = $this->request([
+                    'action' => 'query',
+                    'pageids' => implode('|', $chunk),
+                    'prop' => 'templates',
+                    'format' => 'json',
+                    'formatversion' => 2,
+                    ...$this->templateParams(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning("OSRS wiki kind lookup failed: {$e->getMessage()}");
+
+                continue;
+            }
+
+            foreach ($response->json('query.pages') ?? [] as $page) {
+                if (isset($page['pageid']) && ! ($page['missing'] ?? false)) {
+                    $kinds[(int) $page['pageid']] = $this->kindOf($page);
+                }
+            }
+        }
+
+        return $kinds;
+    }
+
+    private function request(array $query): \Illuminate\Http\Client\Response
+    {
+        return Http::withHeaders([
+            // The wiki asks for a descriptive agent with a contact
+            // route, and answers a generic one with 403s under load.
+            'User-Agent' => 'osrs-events (https://github.com/marthijnb/osrs-events)',
+        ])
+            ->timeout(8)
+            ->get(self::ENDPOINT, $query)
+            ->throw();
+    }
+
+    private function templateParams(): array
+    {
+        return [
+            'tltemplates' => implode('|', array_keys(self::KIND_TEMPLATES)),
+            'tllimit' => 'max',
+        ];
+    }
+
+    /** A page with both infoboxes (or neither) gets no kind, so the editor asks everything. */
+    private function kindOf(array $page): ?string
+    {
+        $kinds = collect($page['templates'] ?? [])
+            ->map(fn (array $t) => self::KIND_TEMPLATES[$t['title']] ?? null)
+            ->filter()
+            ->unique();
+
+        return $kinds->count() === 1 ? $kinds->first() : null;
     }
 }

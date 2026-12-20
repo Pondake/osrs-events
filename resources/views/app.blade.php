@@ -41,6 +41,21 @@
              at all. --}}
         <link rel="manifest" href="{{ $isProdIcons ? '/manifest.webmanifest' : '/manifest.dev.webmanifest' }}" crossorigin="use-credentials">
 
+        {{-- Sets the theme class before first paint. Otherwise the page renders
+             light until app.js has loaded and VueUse's useColorMode (same
+             storage key and default) adds .dark. --}}
+        <script>
+            (function () {
+                try {
+                    var mode = localStorage.getItem('vueuse-color-scheme') || 'auto';
+                    if (mode === 'auto') mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    document.documentElement.classList.add(mode);
+                } catch (error) {
+                    console.error(error);
+                }
+            })();
+        </script>
+
         <meta name="theme-color" content="#1c1919">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

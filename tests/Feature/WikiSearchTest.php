@@ -43,9 +43,10 @@ class WikiSearchTest extends TestCase
         Http::fake([self::WIKI => Http::response(['query' => ['pages' => $pages]])]);
     }
 
-    private function page(int $id, string $title, ?string $thumb = null): array
+    private function page(int $id, string $title, ?string $thumb = null, array $infoboxes = []): array
     {
         return [
+            'templates' => array_map(fn ($t) => ['ns' => 10, 'title' => "Template:Infobox {$t}"], $infoboxes),
             'pageid' => $id,
             'title' => $title,
             'index' => 1,
@@ -224,5 +225,54 @@ class WikiSearchTest extends TestCase
         Http::fake();
 
         $this->getJson('/wiki/search?search=zulrah')->assertUnauthorized();
+    }
+
+    #[Test]
+    public function picking_a_result_stores_whether_it_is_a_monster_or_an_item(): void
+    {
+        $this->fakeWiki([
+            $this->page(1, 'Chicken', null, ['Monster']),
+            $this->page(2, 'Raw chicken', null, ['Item']),
+            $this->page(3, 'Barrows'),
+        ]);
+
+        [$user, $event] = $this->host();
+
+        $kinds = collect([[1, 'Chicken'], [2, 'Raw chicken'], [3, 'Barrows']])
+            ->map(fn ($p) => $this->actingAs($user)
+                ->postJson("/events/{$event->id}/wiki/tasks", ['page_id' => $p[0], 'title' => $p[1]])
+                ->assertOk()
+                ->json('task.wiki_kind'));
+
+        $this->assertSame(['monster', 'item', null], $kinds->all());
+    }
+
+    #[Test]
+    public function a_page_with_both_infoboxes_gets_no_kind(): void
+    {
+        $this->fakeWiki([$this->page(1, 'Odd page', null, ['Monster', 'Item'])]);
+
+        [$user, $event] = $this->host();
+
+        $this->actingAs($user)
+            ->postJson("/events/{$event->id}/wiki/tasks", ['page_id' => 1, 'title' => 'Odd page'])
+            ->assertOk()
+            ->assertJsonPath('task.wiki_kind', null);
+    }
+
+    #[Test]
+    public function the_fill_command_looks_up_tasks_imported_without_a_kind(): void
+    {
+        $this->fakeWiki([$this->page(1, 'Zulrah', null, ['Monster']), $this->page(2, 'Bones', null, ['Item'])]);
+
+        Task::create(['title' => 'Zulrah', 'wiki_page_id' => 1]);
+        Task::create(['title' => 'Bones', 'wiki_page_id' => 2]);
+        Task::create(['title' => 'Kill 50 cows']);
+
+        $this->artisan('tasks:fill-kinds')->assertSuccessful();
+
+        $this->assertSame('monster', Task::where('wiki_page_id', 1)->value('wiki_kind'));
+        $this->assertSame('item', Task::where('wiki_page_id', 2)->value('wiki_kind'));
+        $this->assertNull(Task::where('title', 'Kill 50 cows')->value('wiki_kind'));
     }
 }

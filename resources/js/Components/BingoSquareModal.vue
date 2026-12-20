@@ -48,8 +48,8 @@
                          separate kills, not one drop of three. First, because
                          it is the question a host asks first. -->
                     <u-form-field
-                        :label="$t('tile_editor.required_count')"
-                        :description="$t('tile_editor.required_count_desc')"
+                        :label="$t(counting.countKey)"
+                        :description="$t(`${counting.countKey}_desc`)"
                         :error="form.errors.required_count"
                     >
                         <u-input v-model.number="form.required_count" type="number" min="1" max="1000" class="w-full" />
@@ -59,6 +59,7 @@
                          the 25-stack Soaked page counted could not say so
                          anywhere, so every single page claimed the square. -->
                     <u-form-field
+                        v-if="counting.asksMinimum"
                         :label="$t('tile_editor.min_quantity')"
                         :description="$t('tile_editor.min_quantity_desc')"
                         :error="form.errors.min_quantity"
@@ -82,6 +83,7 @@
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import TaskPicker from '@/Components/TaskPicker.vue';
+import { countingFor } from '@/Support/taskKind';
 
 /**
  * Sets what one bingo square asks for.
@@ -106,6 +108,8 @@ const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open',
 const form = useForm({ title_override: '', points: 1, min_quantity: 1, required_count: 1, is_wildcard: false });
 const selectedTask = ref(null);
 
+const counting = computed(() => countingFor(selectedTask.value));
+
 watch(
     () => props.square,
     (square) => {
@@ -127,7 +131,7 @@ function submit() {
     form.transform((data) => ({
         ...data,
         task_id: data.is_wildcard ? null : (selectedTask.value?.id ?? null),
-        min_quantity: data.is_wildcard ? 1 : (Number(data.min_quantity) || 1),
+        min_quantity: data.is_wildcard || !counting.value.asksMinimum ? 1 : (Number(data.min_quantity) || 1),
         required_count: data.is_wildcard ? 1 : (Number(data.required_count) || 1),
     }))
         .patch(`/events/${props.eventId}/bingo/squares/${props.square.id}`, {

@@ -38,14 +38,15 @@
                     <!-- "Do this N times." Same pair the square editor
                          carries, in the same order. -->
                     <u-form-field
-                        :label="$t('tile_editor.required_count')"
-                        :description="$t('tile_editor.required_count_desc')"
+                        :label="$t(counting.countKey)"
+                        :description="$t(`${counting.countKey}_desc`)"
                         :error="form.errors.required_count"
                     >
                         <u-input v-model.number="form.required_count" type="number" min="1" max="1000" class="w-full" />
                     </u-form-field>
 
                     <u-form-field
+                        v-if="counting.asksMinimum"
                         :label="$t('tile_editor.min_quantity')"
                         :description="$t('tile_editor.min_quantity_desc')"
                         :error="form.errors.min_quantity"
@@ -102,6 +103,7 @@ import { useForm, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import TaskPicker from '@/Components/TaskPicker.vue';
 import { canHoldJump } from '@/Support/board';
+import { countingFor } from '@/Support/taskKind';
 
 const props = defineProps({
     open: { type: Boolean, default: false },
@@ -138,6 +140,8 @@ const targetMin = computed(() => (form.type === 'LADDER' ? props.position + 2 : 
 const targetMax = computed(() => (form.type === 'SNAKE' ? props.position : props.tileCount));
 
 const selectedTask = ref(null);
+
+const counting = computed(() => countingFor(selectedTask.value));
 
 /** Snake and ladder are the same case everywhere below: a move, not a task. */
 const isJump = computed(() => form.type !== 'NORMAL');
@@ -196,7 +200,7 @@ function submit() {
         title_override: isJump.value ? '' : data.title_override,
         // A cleared number field is '' rather than 1, and a jump asks for
         // nothing at all — same reason its task and title go above.
-        min_quantity: isJump.value ? 1 : (Number(data.min_quantity) || 1),
+        min_quantity: isJump.value || !counting.value.asksMinimum ? 1 : (Number(data.min_quantity) || 1),
         required_count: isJump.value ? 1 : (Number(data.required_count) || 1),
     })).post(`/events/${props.eventId}/tiles`, { onSuccess: () => (isOpen.value = false) });
 }

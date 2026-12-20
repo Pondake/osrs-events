@@ -50,8 +50,8 @@ test.describe('logging in', () => {
 });
 
 // The team check only means something to an account: a signed-out visitor is
-// sent to log in first, and comes back to the event to decide.
-test('joining a team event while signed out asks to log in, then returns to the event', async ({ page }) => {
+// sent to log in first, and the click on Join carries on after it.
+test('joining a team event while signed out asks to log in, then asks for the team', async ({ page }) => {
     const id = eventId('E2E Lockout');
 
     await page.goto(`/events/${id}`);
@@ -66,8 +66,6 @@ test('joining a team event while signed out asks to log in, then returns to the 
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/events/${id}$`));
-    await hydrated(page);
-    await page.getByRole('button', { name: 'Join event' }).first().click();
     await expect(page.getByRole('dialog', { name: 'This event is played in teams' })).toBeVisible();
 });
 

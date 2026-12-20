@@ -6,7 +6,7 @@
         :icon="icon"
         :size="size"
         :label="joinLabel || $t('events.join')"
-        :href="loginHref(page.url)"
+        :href="loginHref(withJoinIntent(page.url))"
     />
     <u-button
         v-else-if="!joined"
@@ -40,9 +40,13 @@
     </client-only>
 </template>
 
+<script>
+let joinIntentClaimed = false;
+</script>
+
 <script setup>
 import { router, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import TeamEntryModal from '@/Components/TeamEntryModal.vue';
 import { useAuth } from '@/Composables/useAuth';
@@ -81,6 +85,38 @@ const { user } = useAuth();
 const page = usePage();
 const busy = ref(false);
 const teamPromptOpen = ref(false);
+
+onMounted(resumeJoinIntent);
+
+function withJoinIntent(url) {
+    const [path, query = ''] = url.split('?');
+    const params = new URLSearchParams(query);
+    params.set('join', '1');
+
+    return `${path}?${params}`;
+}
+
+/**
+ * `?join=1` means Join was already clicked before a login or the OSRS-name
+ * page got in between, so the click is finished here. A page can render this
+ * button twice (header and sidebar), hence the shared flag.
+ */
+function resumeJoinIntent() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('join') !== '1' || joinIntentClaimed) return;
+
+    joinIntentClaimed = true;
+    url.searchParams.delete('join');
+    router.replace({
+        url: url.pathname + url.search + url.hash,
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            joinIntentClaimed = false;
+            if (user.value && !props.joined) join();
+        },
+    });
+}
 
 function join() {
     if (props.needsTeam) {

@@ -204,13 +204,14 @@
                                      tile asks for, and a field it does not
                                      send is a field it silently resets. -->
                                 <u-form-field
-                                    :label="$t('tile_editor.required_count')"
-                                    :description="$t('tile_editor.required_count_desc')"
+                                    :label="$t(draftCounting.countKey)"
+                                    :description="$t(`${draftCounting.countKey}_desc`)"
                                 >
                                     <u-input v-model.number="draft.requiredCount" type="number" min="1" max="1000" class="w-full sm:max-w-32" />
                                 </u-form-field>
 
                                 <u-form-field
+                                    v-if="draftCounting.asksMinimum"
                                     :label="$t('tile_editor.min_quantity')"
                                     :description="$t('tile_editor.min_quantity_desc')"
                                 >
@@ -294,6 +295,7 @@ import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import TaskPicker from '@/Components/TaskPicker.vue';
 import { canHoldJump, jumpTargetPositions } from '@/Support/board';
+import { countingFor } from '@/Support/taskKind';
 
 /**
  * Fills in a whole board, one row at a time.
@@ -441,6 +443,8 @@ const drafts = ref({});
 
 const draft = computed(() => (expanded.value === null ? null : drafts.value[expanded.value] ?? null));
 
+const draftCounting = computed(() => countingFor(draft.value?.task));
+
 function draftFrom(row) {
     return {
         task: row.task,
@@ -556,7 +560,7 @@ function save(row) {
             task_id: d.isWildcard ? null : (d.task?.id ?? null),
             title_override: d.titleOverride || null,
             points: d.points,
-            min_quantity: d.isWildcard ? 1 : (Number(d.minQuantity) || 1),
+            min_quantity: d.isWildcard || !countingFor(d.task).asksMinimum ? 1 : (Number(d.minQuantity) || 1),
             required_count: d.isWildcard ? 1 : (Number(d.requiredCount) || 1),
             is_wildcard: d.isWildcard,
         }, done);
@@ -568,7 +572,7 @@ function save(row) {
         position: row.position,
         task_id: draftIsJump.value ? null : (d.task?.id ?? null),
         title_override: draftIsJump.value ? null : (d.titleOverride || null),
-        min_quantity: draftIsJump.value ? 1 : (Number(d.minQuantity) || 1),
+        min_quantity: draftIsJump.value || !countingFor(d.task).asksMinimum ? 1 : (Number(d.minQuantity) || 1),
         required_count: draftIsJump.value ? 1 : (Number(d.requiredCount) || 1),
         type: d.type,
         target_position: draftIsJump.value ? d.targetPosition : null,
