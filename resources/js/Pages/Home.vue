@@ -42,7 +42,8 @@
                     <p v-if="!locked && !isAuthenticated" class="mt-3 text-sm text-dimmed">{{ $t('home.signin_hint') }}</p>
                 </div>
 
-                <div class="relative max-sm:-mx-4 lg:col-span-7">
+                <div class="relative isolate max-sm:-mx-4 lg:col-span-7">
+                    <pixel-fire class="absolute -inset-x-6 -bottom-6 -z-10 h-[calc(100%+1.5rem)] w-[calc(100%+3rem)] max-sm:hidden" />
                     <plugin-demo-video
                         :sources="['/videos/intro-92dcfd64.webm', '/videos/intro-cd51c2f0.mp4']"
                         poster="/videos/intro-poster-b7b5804c.webp"
@@ -97,13 +98,14 @@
 
         </section>
 
-        <section v-if="pluginAvailable" class="dither-violet">
+        <section v-if="pluginAvailable">
             <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="lg:order-last lg:col-span-5">
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>
                     <p class="mt-4 max-w-md text-muted text-pretty">{{ $t('home.plugin_demo_subtitle') }}</p>
                 </div>
-                <div class="lg:col-span-7">
+                <div class="relative isolate lg:col-span-7">
+                    <pixel-fire class="absolute -inset-x-6 -bottom-6 -z-10 h-[calc(100%+1.5rem)] w-[calc(100%+3rem)] max-sm:hidden" />
                     <plugin-demo-video caption-class="sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
                 </div>
             </u-container>
@@ -157,6 +159,7 @@ import { trans } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import PageRenderer from '@/Components/Cms/PageRenderer.vue';
 import PluginDemoVideo from '@/Components/PluginDemoVideo.vue';
+import PixelFire from '@/Components/PixelFire.vue';
 import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import { useAuth } from '@/Composables/useAuth';

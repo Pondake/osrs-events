@@ -11,10 +11,8 @@
              gate as the torch light, for the same reason — it is decoration,
              and decoration behind a bingo card somebody is playing is
              something to look past. -->
-        <!-- Home keeps the light and the field behind its hero only: they
-             scroll away with the page, clipped so the field's oversize edges
-             add no scrollbar. -->
-        <div v-if="isHome" class="dither-torch pointer-events-none absolute inset-x-0 top-0 -z-1 h-screen" aria-hidden="true" />
+        <!-- Home keeps the field behind its hero only: it scrolls away with
+             the page, clipped so its oversize edges add no scrollbar. -->
         <div v-if="isHome && backgroundOn && backgroundMotif" class="pointer-events-none absolute inset-x-0 top-0 -z-2 h-screen overflow-hidden" aria-hidden="true">
             <app-background :motif="backgroundMotif" :hero="backgroundIsHero" anchored />
         </div>
