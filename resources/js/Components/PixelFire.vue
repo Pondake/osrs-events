@@ -20,7 +20,8 @@ const props = defineProps({
     pad: { type: Object, default: () => ({ x: 28, top: 112, bottom: 0 }) },
     // Size in px of one fire pixel.
     cell: { type: Number, default: 4 },
-    fps: { type: Number, default: 24 },
+    // The login screen's braziers flicker slowly; 24 looked frantic next to them.
+    fps: { type: Number, default: 12 },
 });
 
 const canvas = ref(null);

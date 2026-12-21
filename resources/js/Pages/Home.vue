@@ -43,7 +43,7 @@
                 </div>
 
                 <div class="relative isolate max-sm:-mx-4 lg:col-span-7">
-                    <pixel-fire class="absolute -inset-x-7 -top-28 bottom-0 -z-10 h-[calc(100%+7rem)] w-[calc(100%+3.5rem)] max-sm:hidden" />
+                    <pixel-fire class="absolute -inset-x-7 -top-28 bottom-0 -z-10 h-[calc(100%+7rem)] w-[calc(100%+3.5rem)]" />
                     <plugin-demo-video
                         :sources="['/videos/intro-92dcfd64.webm', '/videos/intro-cd51c2f0.mp4']"
                         poster="/videos/intro-poster-b7b5804c.webp"
@@ -104,9 +104,9 @@
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>
                     <p class="mt-4 max-w-md text-muted text-pretty">{{ $t('home.plugin_demo_subtitle') }}</p>
                 </div>
-                <div class="relative isolate lg:col-span-7">
-                    <pixel-fire :pad="{ x: 28, top: 112, bottom: 28 }" class="absolute -inset-x-7 -top-28 bottom-0 -z-10 h-[calc(100%+7rem)] w-[calc(100%+3.5rem)] max-sm:hidden" />
-                    <plugin-demo-video caption-class="sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
+                <div class="relative isolate max-sm:-mx-4 lg:col-span-7">
+                    <pixel-fire :pad="{ x: 28, top: 112, bottom: 28 }" class="absolute -inset-x-7 -top-28 bottom-0 -z-10 h-[calc(100%+7rem)] w-[calc(100%+3.5rem)]" />
+                    <plugin-demo-video caption-class="max-sm:px-4 sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
                 </div>
             </u-container>
         </section>
