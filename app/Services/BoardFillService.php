@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  * Fills the rest of a Snakes & Ladders board in one go.
  *
  * Hosts on production stopped after one to three tiles of 25 to 81. This puts
- * a task on every empty tile and, on a board that has none yet, lays out
+ * a task on every empty tile except the first and the last and, on a board that has none yet, lays out
  * snakes and ladders that follow Board::jumpError(). What the host already
  * set is never touched.
  */
@@ -40,7 +40,7 @@ class BoardFillService
                 : [0, 0];
 
             $tiles = $board->tiles()->get()->keyBy('position');
-            $empty = collect(range(0, $total - 1))->filter(fn (int $position) => $this->isEmpty($tiles->get($position)));
+            $empty = collect(range(1, $total - 2))->filter(fn (int $position) => $this->isEmpty($tiles->get($position)));
 
             $taskIds = $this->picker->pick($empty->count(), $tiles->pluck('task_id'));
 

@@ -297,6 +297,10 @@
                                              same roll. Where it goes, instead
                                              — the corner arrow already says
                                              which way. -->
+                                        <template v-else-if="endOf(tile)">
+                                            <u-icon name="i-lucide-flag" class="size-5 text-primary shrink-0" />
+                                            <span class="text-[10px] sm:text-xs font-semibold leading-tight text-highlighted">{{ endName(tile) }}</span>
+                                        </template>
                                         <u-icon v-else-if="isTileEmpty(tile) && !isJumpTile(tile)" name="i-lucide-plus" class="size-5 text-muted/50 shrink-0" />
 
                                         <!-- A task with no icon of its own. Two
@@ -590,7 +594,7 @@
                              roll. As two cards they were swapped twice, and
                              whichever came first, half the turn was out of
                              order. -->
-                        <u-card v-if="currentTile">
+                        <u-card v-if="currentTile && !endOf(currentTile)">
                             <template #header>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="font-semibold">{{ turnCard ? $t('board.your_turn', { n: currentTile.position + 1 }) : $t('board.your_task') }}</span>
@@ -775,7 +779,7 @@
                                     :alt="clickedTileTitle"
                                     class="size-10 object-contain shrink-0"
                                 />
-                                <u-icon v-else name="i-lucide-scroll-text" class="size-10 text-muted shrink-0" />
+                                <u-icon v-else :name="endOf(clickedTile) ? 'i-lucide-flag' : 'i-lucide-scroll-text'" class="size-10 text-muted shrink-0" />
 
                                 <div class="flex-1 min-w-0">
                                     <p class="font-semibold text-sm">
@@ -788,6 +792,7 @@
                                         </span>
                                     </p>
                                     <p class="text-xs text-muted mt-0.5">{{ $t('board.tile', { n: clickedTile.position + 1 }) }}</p>
+                                    <p v-if="endOf(clickedTile)" class="text-xs text-muted mt-1">{{ $t(`board.${endOf(clickedTile)}_desc`) }}</p>
                                     <p v-if="clickedTile.min_quantity > 1" class="text-xs text-muted mt-1">
                                         {{ $t('common.min_quantity_notice', { n: clickedTile.min_quantity }) }}
                                     </p>
@@ -1090,7 +1095,7 @@
                 @edit="editFromDetail(detailTile)"
                 :event-id="liveBoard.id"
                 :tile="detailTile"
-                :tile-title="tileTitle(detailTile) ?? trans('board.tile', { n: detailTile.position + 1 })"
+                :tile-title="tileTitle(detailTile) ?? endName(detailTile) ?? trans('board.tile', { n: detailTile.position + 1 })"
                 :claim="playerBoard?.claims?.[detailTile.id] ?? null"
                 :can-act="canPlay"
                 :allow-alts="liveBoard.allow_alts ?? true"
@@ -1151,7 +1156,7 @@ import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import TileSurface from '@/Components/TileSurface.vue';
 import JumpPiece from '@/Components/JumpPiece.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
-import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
+import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, openEnd, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { moveFromStream } from '@/Support/boardRoute';
 import { DETAIL_CLOSES_IN, blankDraft } from '@/Support/quickFill';
@@ -1612,7 +1617,8 @@ const aDialogIsOpen = computed(() => showReviewModal.value
  * reviews claims, the run ends when the host approves the last tile, which
  * happens in somebody else's browser and arrives here on the live stream.
  *
- * Two things hold it back, both reported:
+ * Three things hold it back: a piece still walking (see the watcher beside
+ * `walker`), and two that were reported:
  *
  *  - **A provisional place.** A host who approves the second submission
  *    first must not set off a celebration for a competitor an earlier claim
@@ -1627,14 +1633,6 @@ const celebrationPending = ref(false);
 watch(() => props.myFinish, (now, before) => {
     if (now && !before) celebrationPending.value = true;
 });
-
-watch([celebrationPending, finishIsProvisional, aDialogIsOpen], () => {
-    if (celebrationPending.value && !finishIsProvisional.value && !aDialogIsOpen.value) {
-        celebrationPending.value = false;
-        showCompleted.value = true;
-        celebrate(authUser.value?.display, 'SNAKES_LADDERS');
-    }
-}, { immediate: true });
 
 /**
  * "You won" or "Your team won" — a team event is won by the team, and
@@ -1735,6 +1733,9 @@ const detailLoading = ref(false);
  * between a quiet dialog and one that looks broken.
  */
 const detailClaimBlockedReason = computed(() => {
+    const end = endOf(detailTile.value);
+
+    if (end) return trans(`board.${end}_desc`);
     if (!props.playerBoard) return trans('board.detail_join_to_claim_tile');
     if (!canPlay.value) return trans('board.detail_event_not_live');
     if (detailTile.value?.position !== props.playerBoard.current_position) {
@@ -1847,7 +1848,7 @@ const jumps = useJumpPlacement({
     },
 });
 
-const boardIsFull = computed(() => props.tiles.filter((t) => t.task_id || t.title_override || t.type !== 'NORMAL').length >= tileCount.value);
+const boardIsFull = computed(() => orderedTiles.value.every((t) => !isTileEmpty(t) || isJumpTile(t) || endOf(t)));
 
 // Ported from the old Sidebar.vue's "your task" panel — shows the task
 // (icon/title/description) for whichever real tile the player is currently
@@ -1858,7 +1859,7 @@ const currentTile = computed(() => {
     if (!props.playerBoard) return null;
     return liveTiles.value.find((t) => t.position === props.playerBoard.current_position) ?? null;
 });
-const currentTileTitle = computed(() => currentTile.value?.title_override ?? currentTile.value?.task?.title ?? trans('tile_editor.no_task'));
+const currentTileTitle = computed(() => currentTile.value?.title_override ?? currentTile.value?.task?.title ?? endName(currentTile.value) ?? trans('tile_editor.no_task'));
 const currentTileCompleted = computed(() => !!currentTile.value && (props.playerBoard?.completedTileIds.includes(currentTile.value.id) ?? false));
 
 // Whether this board makes you prove it — same setting bingo cards carry,
@@ -2075,7 +2076,7 @@ onMounted(() => {
     if (tab && props.canEdit) openSettingsTab(tab);
 });
 
-const clickedTileTitle = computed(() => clickedTile.value?.title_override ?? clickedTile.value?.task?.title ?? trans('tile_editor.no_task'));
+const clickedTileTitle = computed(() => clickedTile.value?.title_override ?? clickedTile.value?.task?.title ?? endName(clickedTile.value) ?? trans('tile_editor.no_task'));
 
 // Ported from useBoardPage's otherPlayerStates/boardPlayerStates split — "me"
 // is whichever row matches my user (SOLO) or my team (TEAM); everyone else
@@ -2107,6 +2108,15 @@ const walkers = ref(new Map());
 
 /** The viewer's own piece, which is the one the roll button drives. */
 const walker = computed(() => walkers.value.get(props.playerBoard?.id) ?? null);
+
+// Held back until the piece is home: on an open Finish the roll itself ends the run.
+watch([celebrationPending, finishIsProvisional, aDialogIsOpen, rolling, walker], () => {
+    if (celebrationPending.value && !finishIsProvisional.value && !aDialogIsOpen.value && !rolling.value && !walker.value) {
+        celebrationPending.value = false;
+        showCompleted.value = true;
+        celebrate(authUser.value?.display, 'SNAKES_LADDERS');
+    }
+}, { immediate: true });
 
 /** Every piece in motion, with the face to draw for it. */
 const movingPieces = computed(() =>
@@ -2205,6 +2215,7 @@ const RESTING_SIZE = 0.42;
 async function lift(id, position) {
     const { centre, corner } = restingSpot(position);
 
+    place(id, { ...corner, size: RESTING_SIZE });
     await glide(id, [corner, centre], LIFT_MS, (t) => RESTING_SIZE + (1 - RESTING_SIZE) * t);
 }
 
@@ -2689,6 +2700,17 @@ function isJumpTile(tile) {
     return tile.type === 'SNAKE' || tile.type === 'LADDER';
 }
 
+/** See openEnd(). */
+function endOf(tile) {
+    return tile ? openEnd(tile, tileCount.value) : null;
+}
+
+function endName(tile) {
+    const end = endOf(tile);
+
+    return end ? trans(`board.${end}`) : null;
+}
+
 function tileTitle(tile) {
     return tile.title_override ?? tile.task?.title ?? null;
 }
@@ -2703,7 +2725,7 @@ function hasRequirement(tile) {
 // units; this is where they are spelled out, in the same words the claim
 // dialog uses.
 function tileHint(tile) {
-    const name = tileTitle(tile) ?? trans('board.tile', { n: tile.position + 1 });
+    const name = tileTitle(tile) ?? endName(tile) ?? trans('board.tile', { n: tile.position + 1 });
 
     const notices = [
         tile.required_count > 1

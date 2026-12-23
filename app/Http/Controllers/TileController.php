@@ -98,7 +98,7 @@ class TileController extends Controller
         return back()->with('board-save', trans('admin.tile_saved'));
     }
 
-    /** "Fill the rest": a task on every empty tile, and snakes and ladders if there are none. */
+    /** "Fill the rest": a task on every empty tile but Start and Finish, and snakes and ladders if there are none. */
     public function fill(Request $request, Event $event, BoardFillService $filler): RedirectResponse
     {
         $this->assertCanEditEvent($request->user(), $event);

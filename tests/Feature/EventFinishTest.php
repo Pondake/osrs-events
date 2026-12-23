@@ -65,7 +65,7 @@ class EventFinishTest extends TestCase
         ]);
 
         foreach (range(0, 24) as $position) {
-            Tile::create(['board_id' => $board->id, 'position' => $position, 'type' => 'NORMAL']);
+            Tile::create(['board_id' => $board->id, 'position' => $position, 'type' => 'NORMAL', 'title_override' => $position === 24 ? 'The last task' : null]);
         }
 
         return $event->fresh();

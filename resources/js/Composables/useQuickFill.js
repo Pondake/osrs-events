@@ -2,6 +2,7 @@ import { reactive, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { xsrfHeader } from '@/Support/csrf';
+import { openEnd } from '@/Support/board';
 import { isEmptyDraft, nextEmptyPosition, shapes } from '@/Support/quickFill';
 
 const NAMES = { board: 'board.tile', bingo: 'bingo.square_number', battleship: 'battleship.task_n' };
@@ -35,7 +36,8 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
         ?? { id: null, position: at, type: 'NORMAL' };
 
     const draftAt = (at) => shape.read(recordAt(at));
-    const isEmptyAt = (at) => isEmptyDraft(draftAt(at));
+    const endAt = (at) => (kind === 'board' ? openEnd(recordAt(at), total()) : null);
+    const isEmptyAt = (at) => isEmptyDraft(draftAt(at)) && !endAt(at);
 
     const nameOf = (at) => trans(NAMES[kind], { n: at + 1 });
 
@@ -130,5 +132,5 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
 
     const nextEmpty = () => nextEmptyPosition(position.value, total(), isEmptyAt);
 
-    return reactive({ kind, position, revision, unsaved, leaving, open, close, save, draftAt, nameOf, nextEmpty, eventId, total });
+    return reactive({ kind, position, revision, unsaved, leaving, open, close, save, draftAt, endAt, nameOf, nextEmpty, eventId, total });
 }

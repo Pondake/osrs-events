@@ -41,6 +41,18 @@ class Board extends Model
     }
 
     /**
+     * Whether landing on the last tile is enough to finish. It is until a host
+     * gives that tile a task; then the task has to be done first.
+     */
+    public function finishIsOpen(): bool
+    {
+        return $this->tiles()
+            ->where('position', $this->tileCount() - 1)
+            ->get()
+            ->every(fn (Tile $tile) => $tile->task_id === null && blank($tile->title_override));
+    }
+
+    /**
      * Why a snake or ladder at this spot would not work, or null if it does.
      *
      * The first tile is where everybody starts, so nobody lands on it; a jump
