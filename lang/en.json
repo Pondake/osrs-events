@@ -1716,6 +1716,7 @@
     "home.running_all": "All events",
     "home.running_players": ":count player|:count players",
     "home.running_ends": "Ends",
+    "home.running_create": "Create your own event",
     "home.guide_read": "Read the guide",
     "home.intro_label": "Demo video in four steps, with short jingles when the claim goes in, when the line is complete and when a player takes first place in the race. 1: on the events page the host opens Create event, picks the Skill of the Week template, sets the skill to Mining and creates it. 2: on the new event page the host makes an invite link and copies it. 3: side by side, a player claims a bingo square with a screenshot link and the host approves it, which completes the player's line. 4: a Snakes & Ladders board with pieces moving next to race standings that reorder after each sync. It ends on \"Free for your clan\" and osrs-events.com.",
     "home.title": "Your clan's next event",

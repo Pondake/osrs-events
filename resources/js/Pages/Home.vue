@@ -156,33 +156,42 @@
         </section>
 
         <section v-if="!locked && running.length">
-            <u-container class="grid gap-8 pb-20 sm:pb-28 lg:grid-cols-12 lg:gap-12">
+            <u-container class="grid gap-8 pt-16 pb-20 sm:pt-20 sm:pb-28 lg:grid-cols-12 lg:gap-12">
                 <div class="space-y-3 lg:col-span-4 lg:self-center">
                     <h2 class="text-3xl text-highlighted osrs-font sm:text-4xl">{{ $t('home.running_title') }}</h2>
                     <u-link href="/events" class="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline">
                         {{ $t('home.running_all') }}
                         <u-icon name="i-lucide-arrow-right" class="size-4" />
                     </u-link>
+                    <!-- Beside a full list the button sits here; under a short one it goes below the list. -->
+                    <div v-if="runningFull" class="pt-3 max-lg:hidden">
+                        <u-button v-if="createHref" :href="createHref" size="xl" icon="i-lucide-plus" color="primary" :label="$t('home.running_create')" class="max-sm:w-full max-sm:justify-center" />
+                    </div>
                 </div>
 
-                <div class="relative bg-elevated/50 ring ring-default lg:col-span-8">
-                    <span class="osrs-corners" aria-hidden="true" />
-                    <ul class="divide-y divide-default">
-                        <li v-for="event in running" :key="event.id">
-                            <u-link :href="`/events/${event.id}`" class="flex items-center gap-4 px-5 py-4 transition hover:bg-elevated">
-                                <u-icon :name="eventTypeMeta(event.type)?.icon ?? 'i-lucide-calendar'" class="size-5 shrink-0 text-primary" />
-                                <span class="min-w-0 flex-1">
-                                    <span class="block truncate font-semibold text-highlighted">{{ event.title }}</span>
-                                    <span class="block text-sm text-muted">
-                                        {{ eventTypeMeta(event.type)?.label }}<template v-if="event.participants"> · {{ transChoice('home.running_players', event.participants, { count: event.participants }) }}</template>
+                <div class="lg:col-span-8">
+                    <div class="relative bg-elevated/50 ring ring-default">
+                        <span class="osrs-corners" aria-hidden="true" />
+                        <ul class="divide-y divide-default">
+                            <li v-for="event in running" :key="event.id">
+                                <u-link :href="`/events/${event.id}`" class="flex items-center gap-4 px-5 py-4 transition hover:bg-elevated">
+                                    <u-icon :name="eventTypeMeta(event.type)?.icon ?? 'i-lucide-calendar'" class="size-5 shrink-0 text-primary" />
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate font-semibold text-highlighted">{{ event.title }}</span>
+                                        <span class="block text-sm text-muted">
+                                            {{ eventTypeMeta(event.type)?.label }}<template v-if="event.participants"> · {{ transChoice('home.running_players', event.participants, { count: event.participants }) }}</template>
+                                        </span>
                                     </span>
-                                </span>
-                                <span v-if="event.end_date" class="shrink-0 text-sm text-muted max-sm:hidden">
-                                    {{ $t('home.running_ends') }} <event-time :at="event.end_date" relative />
-                                </span>
-                            </u-link>
-                        </li>
-                    </ul>
+                                    <span v-if="event.end_date" class="shrink-0 text-sm text-muted max-sm:hidden">
+                                        {{ $t('home.running_ends') }} <event-time :at="event.end_date" relative />
+                                    </span>
+                                </u-link>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-8" :class="{ 'lg:hidden': runningFull }">
+                        <u-button v-if="createHref" :href="createHref" size="xl" icon="i-lucide-plus" color="primary" :label="$t('home.running_create')" class="max-sm:w-full max-sm:justify-center" />
+                    </div>
                 </div>
             </u-container>
         </section>
@@ -225,7 +234,14 @@ const props = defineProps({
     running: { type: Array, default: () => [] },
 });
 
-const { isAuthenticated, isAdmin } = useAuth();
+const { isAuthenticated, isAdmin, canCreateBoards } = useAuth();
+
+const runningFull = computed(() => props.running.length >= 4);
+const createHref = computed(() => {
+    if (!isAuthenticated.value) return '/login';
+
+    return canCreateBoards.value ? '/events?create=1' : null;
+});
 const { locked } = useSiteLock();
 const page = useCurrentPage();
 
