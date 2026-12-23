@@ -75,9 +75,11 @@ const props = defineProps({
     open: { type: Boolean, default: false },
     // null is create mode. Same convention as BoardSettingsModal's `board`.
     team: { type: Object, default: null },
+    // The page props to refresh after creating, or null for the whole page.
+    reload: { type: Array, default: null },
 });
 
-const emit = defineEmits(['update:open']);
+const emit = defineEmits(['update:open', 'created']);
 
 const isOpen = computed({
     get: () => props.open,
@@ -179,7 +181,7 @@ function submit() {
     if (isEdit.value) {
         form.patch(`/teams/${props.team.id}`, options);
     } else {
-        form.post('/teams', { ...options, onSuccess: () => { isOpen.value = false; form.reset(); } });
+        form.post('/teams', { ...options, ...(props.reload ? { only: props.reload } : {}), onSuccess: () => { isOpen.value = false; form.reset(); emit('created'); } });
     }
 }
 </script>

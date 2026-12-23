@@ -17,17 +17,16 @@
                         <u-button v-if="!locked" icon="i-lucide-x" color="neutral" variant="ghost" :aria-label="$t('battleship.team_remove', { team: team.name })" @click="emit('remove', team)" />
                     </div>
                     <u-select
-                        v-else-if="available.length || loading"
-                        :model-value="undefined"
-                        :items="items"
+                        v-else
+                        :model-value="null"
+                        :items="teamItems(available)"
                         :placeholder="$t('admin.select_team_placeholder')"
                         :aria-label="$t('battleship.team_number', { n: i + 1 })"
                         :loading="loading || adding"
                         :disabled="locked || adding || i > assigned.length"
                         class="w-full"
-                        @update:model-value="(id) => emit('pick', id)"
+                        @update:model-value="(id) => (id === CREATE_TEAM ? emit('create') : emit('pick', id))"
                     />
-                    <p v-else class="text-sm text-muted">{{ $t('battleship.team_place_open') }}</p>
                 </div>
             </template>
         </div>
@@ -41,9 +40,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { CREATE_TEAM, teamItems } from '@/Support/teamSelect';
 
-const props = defineProps({
+defineProps({
     assigned: { type: Array, default: () => [] },
     available: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
@@ -51,10 +50,5 @@ const props = defineProps({
     locked: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['pick', 'remove']);
-
-const items = computed(() => props.available.map((team) => ({
-    label: team.guild_name ? `${team.name} · ${team.guild_name}` : team.name,
-    value: team.id,
-})));
+const emit = defineEmits(['pick', 'remove', 'create']);
 </script>

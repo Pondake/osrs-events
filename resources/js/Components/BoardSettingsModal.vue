@@ -123,6 +123,7 @@
                         is-edit
                         @add="addTeam"
                         @remove="removeTeam"
+                        @create="createTeam"
                     />
                 </template>
             </u-tabs>
@@ -190,9 +191,12 @@
                         :locked="Boolean(board?.sea?.dealt)"
                         @add="addTeam"
                         @remove="removeTeam"
+                        @create="createTeam"
                     />
                 </template>
             </u-stepper>
+
+            <team-settings-modal v-if="creatingTeam !== null" v-model:open="creatingTeam" :reload="['flash']" @created="pickNewTeam" />
         </template>
 
         <template #footer>
@@ -264,6 +268,7 @@ import FormatFields from '@/Components/BoardSettings/FormatFields.vue';
 import RulesFields from '@/Components/BoardSettings/RulesFields.vue';
 import InviteFields from '@/Components/BoardSettings/InviteFields.vue';
 import DangerFields from '@/Components/BoardSettings/DangerFields.vue';
+import TeamSettingsModal from '@/Components/TeamSettingsModal.vue';
 import TeamFields from '@/Components/BoardSettings/TeamFields.vue';
 import TemplateFields from '@/Components/BoardSettings/TemplateFields.vue';
 import TypeFields from '@/Components/BoardSettings/TypeFields.vue';
@@ -642,6 +647,8 @@ const availableTeams = ref([]);
 const isBattle = computed(() => form.type === 'BATTLESHIP');
 const teamToAdd = ref(null);
 const addingTeam = ref(false);
+// null until it is asked for the first time.
+const creatingTeam = ref(null);
 const loadingTeams = ref(false);
 
 const blueprintResults = ref([]);
@@ -1266,6 +1273,20 @@ async function loadTeams() {
 watch(() => form.mode, (mode) => {
     if (props.open && mode === 'TEAM' && !loadingTeams.value && !assignedTeams.value.length && !availableTeams.value.length) loadTeams();
 });
+
+let knownTeams = new Set();
+
+function createTeam() {
+    knownTeams = new Set([...assignedTeams.value, ...availableTeams.value].map((team) => team.id));
+    creatingTeam.value = true;
+}
+
+/** A team made from the select goes straight onto the event. */
+async function pickNewTeam() {
+    await loadTeams();
+    const fresh = availableTeams.value.filter((team) => !knownTeams.has(team.id));
+    if (fresh.length === 1) await addTeam(fresh[0].id);
+}
 
 async function addTeam(id) {
     const team = availableTeams.value.find((t) => t.id === id);
