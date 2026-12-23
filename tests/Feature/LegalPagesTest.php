@@ -163,7 +163,7 @@ class LegalPagesTest extends TestCase
     {
         $text = json_encode(LegalPages::privacy());
 
-        foreach (['IP address', 'user-agent', 'notifications', 'invite link', 'Discord server', 'RuneLite', 'last active', 'backed up'] as $topic) {
+        foreach (['IP address', 'user-agent', 'notifications', 'invite link', 'Discord server', 'RuneLite', 'last active', 'backed up', 'Umami'] as $topic) {
             $this->assertStringContainsString($topic, $text, "The privacy page no longer mentions: {$topic}");
         }
     }
