@@ -35,12 +35,19 @@
             {{ search ? $t('blueprints.none_match') : $t('blueprints.none_yet') }}
         </p>
 
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- The padding and negative margin keep the cards' rings from being clipped. -->
+        <div
+            v-else
+            class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[min(20rem,45dvh)] overflow-y-auto p-1 -m-1"
+            tabindex="0"
+            role="group"
+            :aria-label="$t('blueprints.step_title')"
+        >
             <button
                 v-for="blueprint in blueprints"
                 :key="blueprint.id"
                 type="button"
-                class="flex flex-col gap-2 p-3 rounded-lg ring text-left transition-colors"
+                class="flex flex-col gap-1.5 p-2.5 rounded-lg ring text-left transition-colors"
                 :class="selectedId === blueprint.id ? 'ring-primary bg-primary/10' : 'ring-default hover:bg-elevated'"
                 @click="emit('apply', blueprint)"
             >
@@ -71,13 +78,20 @@
                     />
                 </span>
 
-                <!-- Whose format this is. The set that ships with the app and
-                     one a clan mate saved last month are different kinds of
-                     recommendation. -->
-                <span class="text-xs text-muted">
-                    {{ blueprint.source === 'global'
-                        ? $t('blueprints.source_global')
-                        : $t('blueprints.source_clan', { name: blueprint.author ?? $t('common.unknown') }) }}
+                <span class="mt-auto flex items-center gap-1.5 text-xs text-muted min-w-0">
+                    <u-badge
+                        v-if="blueprint.source === 'global'"
+                        icon="i-lucide-badge-check"
+                        :label="$t('common.app_name')"
+                        :title="$t('blueprints.source_global')"
+                        color="primary"
+                        variant="subtle"
+                        size="sm"
+                    />
+                    <template v-else>
+                        <u-avatar :src="blueprint.authorAvatar ?? undefined" :alt="blueprint.author ?? ''" size="3xs" class="shrink-0" />
+                        <span class="truncate">{{ $t('blueprints.source_clan', { name: blueprint.author ?? $t('common.unknown') }) }}</span>
+                    </template>
                 </span>
             </button>
         </div>

@@ -228,6 +228,7 @@ class BlueprintFromEventTest extends TestCase
     {
         $event = $this->bingo();
         $host = $this->host($event);
+        $host->update(['avatar_url' => 'https://cdn.discordapp.com/avatars/1/a.png']);
 
         $this->actingAs($host)->postJson("/events/{$event->id}/blueprint", ['title' => 'Clan Bingo Night']);
 
@@ -239,6 +240,7 @@ class BlueprintFromEventTest extends TestCase
         $this->assertSame(4, $mine['settings']['bingo_size']);
         $this->assertSame('clan', $mine['source']);
         $this->assertSame('Host', $mine['author']);
+        $this->assertSame('https://cdn.discordapp.com/avatars/1/a.png', $mine['authorAvatar']);
     }
 
     /**
