@@ -36,7 +36,12 @@ class EventBlueprintSeeder extends Seeder
             // updateOrCreate() applies the second argument on UPDATE too, so
             // passing one would rewrite an existing blueprint's primary key
             // on every re-seed. HasUuids fills it in on insert anyway.
-            EventBlueprint::updateOrCreate(['title' => $blueprint['title']], $blueprint);
+            // Only the site's own rows: a host may have saved a format under
+            // the same name.
+            EventBlueprint::updateOrCreate(
+                ['title' => $blueprint['title'], 'created_by' => null, 'guild_id' => null],
+                $blueprint,
+            );
         }
     }
 

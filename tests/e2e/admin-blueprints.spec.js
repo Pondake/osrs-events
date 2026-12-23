@@ -82,10 +82,10 @@ test('declining the delete keeps the blueprint', async ({ as }) => {
     await expect(row(admin, 'E2E Keep me')).toBeVisible();
 });
 
-test('the list is open to somebody who may create events, and to nobody who may not', async ({ as }) => {
-    const creator = await as('creator');
+test('the list is closed to everybody but an admin', async ({ as }) => {
+    const creator = await as('creator', { allow: [[403, /\/admin\/blueprints/]] });
     const member = await as('member', { allow: [[403, /\/admin\/blueprints/]] });
 
-    expect((await creator.goto('/admin/blueprints')).status()).toBe(200);
+    expect((await creator.goto('/admin/blueprints')).status()).toBe(403);
     expect((await member.goto('/admin/blueprints')).status()).toBe(403);
 });

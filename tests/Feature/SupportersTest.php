@@ -127,12 +127,13 @@ class SupportersTest extends TestCase
     // ------------------------------------------------------------ admin
 
     #[Test]
-    public function a_creator_who_reaches_admin_cannot_manage_supporters(): void
+    public function an_editor_who_reaches_admin_cannot_manage_supporters(): void
     {
         $creator = $this->creator();
+        $creator->givePermissionTo(Permission::findOrCreate('canCreateTiles', 'web'));
         $row = $this->supporter();
 
-        $this->actingAs($creator)->get('/admin/blueprints')->assertOk();
+        $this->actingAs($creator)->get('/admin/tasks')->assertOk();
 
         $this->actingAs($creator)->get('/admin/supporters')->assertForbidden();
         $this->actingAs($creator)->post('/admin/supporters', [

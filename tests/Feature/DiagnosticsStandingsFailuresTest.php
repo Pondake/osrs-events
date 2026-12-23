@@ -171,11 +171,11 @@ class DiagnosticsStandingsFailuresTest extends TestCase
     }
 
     #[Test]
-    public function a_creator_who_can_open_the_admin_area_still_cannot_reach_diagnostics(): void
+    public function an_editor_who_can_open_the_admin_area_still_cannot_reach_diagnostics(): void
     {
         $player = User::factory()->create(['osrs_username' => 'Wrongname']);
         $creator = User::factory()->create(['osrs_username' => 'Creator']);
-        $creator->givePermissionTo(Permission::findOrCreate('canCreateBoards', 'web'));
+        $creator->givePermissionTo(Permission::findOrCreate('canCreateTiles', 'web'));
 
         $this->actingAs($creator)->get('/admin/diagnostics')->assertForbidden();
         $this->actingAs($creator)->post('/admin/diagnostics/sweep')->assertForbidden();

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 /**
  * A reusable starting point for an event — see the create_event_blueprints
@@ -105,6 +106,34 @@ class EventBlueprint extends Model
             ->orWhere(fn (Builder $clan) => $clan
                 ->whereNotNull('guild_id')
                 ->whereIn('guild_id', $guildIds)));
+    }
+
+    /** Offered to everybody, under the site's own name. */
+    public function isGlobal(): bool
+    {
+        return $this->created_by === null && $this->guild_id === null;
+    }
+
+    /**
+     * Who made it and who it is shared with, for the card.
+     *
+     * @param  Collection<string, string>  $guildNames  from guildNamesFor()
+     */
+    public function provenance(Collection $guildNames): array
+    {
+        return [
+            'source' => $this->isGlobal() ? 'global' : 'clan',
+            'author' => $this->creator?->nickname ?? $this->creator?->discord_username,
+            'authorAvatar' => $this->creator?->avatar_url,
+            'guildName' => $guildNames->get($this->guild_id),
+        ];
+    }
+
+    /** @return Collection<string, string> guild id => name */
+    public static function guildNamesFor(Collection $blueprints): Collection
+    {
+        return UserGuild::whereIn('guild_id', $blueprints->pluck('guild_id')->filter()->unique())
+            ->pluck('guild_name', 'guild_id');
     }
 
     /** Whether this blueprint carries a board and not only its settings. */

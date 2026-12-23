@@ -78,21 +78,7 @@
                     />
                 </span>
 
-                <span class="mt-auto flex items-center gap-1.5 text-xs text-muted min-w-0">
-                    <u-badge
-                        v-if="blueprint.source === 'global'"
-                        icon="i-lucide-badge-check"
-                        :label="$t('common.app_name')"
-                        :title="$t('blueprints.source_global')"
-                        color="primary"
-                        variant="subtle"
-                        size="sm"
-                    />
-                    <template v-else>
-                        <u-avatar :src="blueprint.authorAvatar ?? undefined" :alt="blueprint.author ?? ''" size="3xs" class="shrink-0" />
-                        <span class="truncate">{{ $t('blueprints.source_clan', { name: blueprint.author ?? $t('common.unknown') }) }}</span>
-                    </template>
-                </span>
+                <blueprint-source :blueprint="blueprint" class="mt-auto" />
             </button>
         </div>
     </div>
@@ -101,6 +87,7 @@
 <script setup>
 import { computed } from 'vue';
 
+import BlueprintSource from '@/Components/BlueprintSource.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { summariseBlueprint } from '@/Support/blueprint';
 

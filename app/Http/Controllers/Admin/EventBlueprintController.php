@@ -17,10 +17,8 @@ use Inertia\Response;
  * Reusable event formats, managed the same way Admin\TaskController manages
  * tile tasks — same list/modal shape, same permission style.
  *
- * Gated on canCreateBoards rather than isAdmin: the people who run events
- * are the people who know which formats a clan actually reuses, and making
- * this admin-only means the list goes stale the moment nobody with the ADMIN
- * role is organising anything.
+ * Admins only. What is made here is offered to the whole site under the site's
+ * own name; a host shares a format by saving one of their events.
  */
 class EventBlueprintController extends Controller
 {
@@ -31,10 +29,15 @@ class EventBlueprintController extends Controller
         $blueprints = EventBlueprint::when(
             $request->string('search')->isNotEmpty(),
             fn ($q) => $q->where('title', 'like', '%'.$request->string('search').'%'),
-        )->orderBy('title')->get();
+        )->with('creator:id,discord_username,nickname,avatar_url')->orderBy('title')->get();
+
+        $guildNames = EventBlueprint::guildNamesFor($blueprints);
 
         return Inertia::render('Admin/Blueprints', [
-            'blueprints' => $blueprints,
+            'blueprints' => $blueprints->map(fn (EventBlueprint $blueprint) => [
+                ...$blueprint->only(['id', 'title', 'type', 'metric', 'description', 'is_active']),
+                ...$blueprint->provenance($guildNames),
+            ]),
             'search' => $request->string('search')->toString(),
         ]);
     }
@@ -90,6 +93,6 @@ class EventBlueprintController extends Controller
 
     private function authorizeManage(): void
     {
-        abort_unless(Auth::user()->hasPermission('canCreateBoards'), 403);
+        abort_unless(Auth::user()->isAdmin(), 403);
     }
 }

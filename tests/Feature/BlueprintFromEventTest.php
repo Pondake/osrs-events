@@ -9,6 +9,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGuild;
+use App\Services\AccountDeletionService;
 use App\Services\BingoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
@@ -335,12 +336,31 @@ class BlueprintFromEventTest extends TestCase
 
         $mate = $this->host(name: 'ClanMate');
 
-        $titles = array_column(
-            $this->actingAs($mate)->getJson('/event-blueprints')->json('blueprints'),
-            'title',
-        );
+        $offered = collect($this->actingAs($mate)->getJson('/event-blueprints')->json('blueprints'))
+            ->firstWhere('title', 'Clan format');
 
-        $this->assertContains('Clan format', $titles);
+        $this->assertSame('TheirHost', $offered['author']);
+        $this->assertSame('My Clan', $offered['guildName']);
+    }
+
+    /** Losing its owner must not turn a private format into a public one. */
+    #[Test]
+    public function deleting_an_account_does_not_publish_its_formats(): void
+    {
+        $event = $this->bingo();
+        $leaver = $this->host($event);
+
+        foreach (['Private format' => null, 'Clan format' => self::MY_GUILD] as $title => $guildId) {
+            $this->actingAs($leaver)->postJson("/events/{$event->id}/blueprint", ['title' => $title, 'guild_id' => $guildId]);
+        }
+
+        $mate = $this->host(name: 'ClanMate');
+        app(AccountDeletionService::class)->deleteAsAdmin($leaver);
+
+        $offered = collect($this->actingAs($mate)->getJson('/event-blueprints')->json('blueprints'));
+
+        $this->assertSame(['Clan format'], $offered->pluck('title')->all());
+        $this->assertSame('clan', $offered[0]['source']);
     }
 
     /**

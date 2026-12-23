@@ -48,26 +48,25 @@ class EventBlueprintController extends Controller
             ->orderByRaw('CASE WHEN created_by = ? THEN 0 WHEN guild_id IS NOT NULL THEN 1 ELSE 2 END', [$request->user()->id])
             ->orderBy('title')
             ->limit(60)
-            ->get(['id', 'title', 'type', 'metric', 'description', 'settings', 'layout', 'created_by', 'guild_id'])
-            ->map(fn (EventBlueprint $blueprint) => [
-                'id' => $blueprint->id,
-                'title' => $blueprint->title,
-                'type' => $blueprint->type,
-                'metric' => $blueprint->metric,
-                'description' => $blueprint->description,
-                'settings' => $blueprint->applicableSettings(),
-                // Whether it brings a board with it, and how much of one.
-                // The layout itself is not sent: it is applied server-side
-                // after the event exists, and shipping 81 rows to a picker
-                // that only needs to say "includes a board" is 81 rows the
-                // browser never reads.
-                'layoutCount' => $blueprint->hasLayout() ? count($blueprint->layout) : 0,
-                // Where this one came from, so a host can tell the set that
-                // ships with the app from one of their clan's own.
-                'source' => $blueprint->created_by === null ? 'global' : 'clan',
-                'author' => $blueprint->creator?->nickname ?? $blueprint->creator?->discord_username,
-                'authorAvatar' => $blueprint->creator?->avatar_url,
-            ]);
+            ->get(['id', 'title', 'type', 'metric', 'description', 'settings', 'layout', 'created_by', 'guild_id']);
+
+        $guildNames = EventBlueprint::guildNamesFor($blueprints);
+
+        $blueprints = $blueprints->map(fn (EventBlueprint $blueprint) => [
+            'id' => $blueprint->id,
+            'title' => $blueprint->title,
+            'type' => $blueprint->type,
+            'metric' => $blueprint->metric,
+            'description' => $blueprint->description,
+            'settings' => $blueprint->applicableSettings(),
+            // Whether it brings a board with it, and how much of one.
+            // The layout itself is not sent: it is applied server-side
+            // after the event exists, and shipping 81 rows to a picker
+            // that only needs to say "includes a board" is 81 rows the
+            // browser never reads.
+            'layoutCount' => $blueprint->hasLayout() ? count($blueprint->layout) : 0,
+            ...$blueprint->provenance($guildNames),
+        ]);
 
         return response()->json(['blueprints' => $blueprints]);
     }
