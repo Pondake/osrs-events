@@ -61,7 +61,8 @@ class BoardAccessService
      */
     public function isAdminOnlyView(?User $user, Event $event): bool
     {
-        if ($user === null || ! $user->isAdmin() || $event->access_mode === 'OPEN') {
+        // A deleted event is only ever open to admins, and its own notice says so.
+        if ($user === null || ! $user->isAdmin() || $event->access_mode === 'OPEN' || $event->trashed()) {
             return false;
         }
 
@@ -145,7 +146,7 @@ class BoardAccessService
      */
     public function needsInvite(?User $user, Event $event): bool
     {
-        if ($event->access_mode !== 'INVITE') {
+        if ($event->access_mode !== 'INVITE' || $event->trashed()) {
             return false;
         }
 

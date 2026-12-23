@@ -1623,6 +1623,7 @@
     "events.type_bingo": "Bingo",
     "events.type_bingo_desc": "A card of goals, claimed with a screenshot. Line or full house wins.",
     "events.type_desc": "What kind of event this is. More types are on the way.",
+    "events.deleted_title": "This event was deleted on :when",
     "events.drafts_found": "You have an unfinished event|You have :count unfinished events",
     "events.drafts_desc": "Pick up where you left off, or start a new one below. Up to five are kept; a new one replaces the oldest.",
     "events.draft_saved": "Saved :when",

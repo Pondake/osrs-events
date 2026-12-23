@@ -6,6 +6,8 @@
             <u-container class="py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
+                <deleted-event-notice v-if="liveBoard.deleted_at" :deleted-at="liveBoard.deleted_at" class="mb-6" />
+
                 <!-- u-page-header dropped entirely, not just its title slot:
                      it styles everything inside #title as a title, so the
                      description came out in the same uppercase display face
@@ -48,7 +50,7 @@
                                  join card sits beside this header, and two
                                  identical buttons in one view compete. Below
                                  lg that card falls under the whole board. -->
-                            <div v-if="!joined && !needsInvite && !isPaused && !isEnded" class="contents lg:hidden">
+                            <div v-if="!joined && !needsInvite && !isPaused && !isEnded && !isDeleted" class="contents lg:hidden">
                                 <join-event-button
                                     :event-id="liveBoard.id"
                                     :needs-team="needsTeam"
@@ -66,7 +68,7 @@
                                 :label="$t('events.replay_open')"
                                 @click="startReplay"
                             />
-                            <share-event-button :event="liveBoard" :visits="shareVisits" class="hidden lg:inline-flex" />
+                            <share-event-button v-if="!isDeleted" :event="liveBoard" :visits="shareVisits" class="hidden lg:inline-flex" />
                             <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                             <event-more-menu v-if="moreItems.length" :items="moreItems" @select="onMore" />
                     </template>
@@ -531,7 +533,7 @@
                              never checked isUpcoming, only isPaused). Only
                              the dice — actually playing — wait for the start
                              date, same as everywhere else this pass touched. -->
-                        <u-card v-if="!playerBoard && !needsInvite">
+                        <u-card v-if="!playerBoard && !needsInvite && !isDeleted">
                             <p class="text-sm text-muted">
                                 {{ sidebarStateText }}
                             </p>
@@ -1094,6 +1096,7 @@ import ClientOnly from '@/Components/ClientOnly.vue';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import BoardConnectors from '@/Components/BoardConnectors.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
+import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';
@@ -1921,6 +1924,8 @@ const isPaused = computed(() => Boolean(liveBoard.value.paused_at));
 // on this exact page while the dice/complete-tile controls stayed live,
 // because they only ever checked isPaused. Ended events must refuse both.
 const isEnded = computed(() => eventStatus(liveBoard.value) === 'ended');
+
+const isDeleted = computed(() => eventStatus(liveBoard.value) === 'deleted');
 
 // Same class of gap as isEnded's own comment above, a second time: the badge
 // already says "Upcoming" for a board dated to start next month, but the

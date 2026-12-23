@@ -139,6 +139,25 @@ test('a deleted event disappears for visitors, stays findable here marked as del
     expect((await page.goto(`/events/${id}`)).status()).toBe(200);
 });
 
+test('an admin opens a deleted event from the list, under a warning and without anything to press', async ({ as }) => {
+    const admin = await as('admin');
+    const id = eventId(TITLE);
+
+    run("UPDATE events SET deleted_at = datetime('now') WHERE id = ?", [id]);
+
+    await openList(admin);
+    await row(admin).getByRole('link', { name: TITLE }).click();
+
+    await expect(admin).toHaveURL(new RegExp(`/events/${id}$`));
+    await hydrated(admin);
+    await expect(admin.getByText(/This event was deleted on/)).toBeVisible();
+    await expect(admin.getByRole('button', { name: /join|share|manage/i })).toHaveCount(0);
+
+    await admin.getByRole('link', { name: 'Participants' }).click();
+    await expect(admin).toHaveURL(/participants$/);
+    await expect(admin.getByText(/This event was deleted on/)).toBeVisible();
+});
+
 test('the status filter tells paused from running', async ({ as }) => {
     const admin = await as('admin');
 

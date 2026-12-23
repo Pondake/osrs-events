@@ -127,11 +127,10 @@
 
                     <ul v-if="events.length" class="divide-y divide-default -my-2">
                         <li v-for="event in events" :key="event.id">
-                            <component
-                                :is="event.status === 'deleted' ? 'div' : Link"
-                                v-bind="event.status === 'deleted' ? {} : { href: `/events/${event.id}` }"
-                                class="flex items-center gap-3 py-2.5 min-h-11 -mx-2 px-2 rounded-md"
-                                :class="event.status === 'deleted' ? 'opacity-60' : 'hover:bg-elevated/60'"
+                            <Link
+                                :href="`/events/${event.id}`"
+                                class="flex items-center gap-3 py-2.5 min-h-11 -mx-2 px-2 rounded-md hover:bg-elevated/60"
+                                :class="event.status === 'deleted' ? 'opacity-60' : ''"
                             >
                                 <u-icon :name="eventTypeMeta(event.type)?.icon ?? 'i-lucide-calendar'" class="size-4 shrink-0 text-muted" />
                                 <div class="min-w-0 flex-1">
@@ -140,7 +139,7 @@
                                 </div>
                                 <u-badge :label="statusLabel(event.status)" :color="STATUS_COLORS[event.status]" size="xs" variant="subtle" class="shrink-0" />
                                 <span class="hidden sm:inline text-xs text-dimmed tabular-nums shrink-0">{{ formatDate(event.startDate) }}</span>
-                            </component>
+                            </Link>
                         </li>
                     </ul>
                     <p v-else class="text-sm text-muted">{{ $t('admin.user_no_events') }}</p>
@@ -154,10 +153,10 @@
                     <ul v-if="claims.length" class="divide-y divide-default -my-2">
                         <li v-for="claim in claims" :key="claim.id">
                             <component
-                                :is="claimLinks(claim) ? Link : 'div'"
-                                v-bind="claimLinks(claim) ? { href: `/events/${claim.event.id}` } : {}"
+                                :is="claim.event ? Link : 'div'"
+                                v-bind="claim.event ? { href: `/events/${claim.event.id}` } : {}"
                                 class="flex items-center gap-3 py-2.5 min-h-11 -mx-2 px-2 rounded-md"
-                                :class="claimLinks(claim) ? 'hover:bg-elevated/60' : ''"
+                                :class="claim.event ? 'hover:bg-elevated/60' : ''"
                             >
                                 <u-icon :name="claim.via === 'RUNELITE' ? 'i-lucide-plug' : 'i-lucide-hand'" class="size-4 shrink-0 text-muted" />
                                 <div class="min-w-0 flex-1">
@@ -273,8 +272,6 @@ function accessLabel(entry) {
 
     return trans('admin.user_access_none');
 }
-
-const claimLinks = (claim) => claim.event && !claim.event.deleted;
 
 const ROLE_COLORS = { ADMIN: 'error', EDITOR: 'warning', PLAYER: 'primary' };
 const roleColor = (name) => ROLE_COLORS[name] ?? 'neutral';

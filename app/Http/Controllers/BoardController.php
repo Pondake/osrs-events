@@ -381,6 +381,8 @@ class BoardController extends Controller
     {
         $user = Auth::user();
 
+        abort_if($event->trashed() && ! $user?->isAdmin(), 404);
+
         // Reading, not taking part — see BoardAccessService::canView(). A
         // listed event opens for anyone, including signed-out visitors, which
         // is what `/events` has been promising strangers all along.
@@ -426,7 +428,9 @@ class BoardController extends Controller
         // is here to look. PlayerBoardService::find() types a real User,
         // so the guard is here rather than inside it — reading an event is
         // the only path that reaches these services without one.
-        $playerBoard = $user === null ? null : $playerBoards->find($event, $user)?->load([
+        // Null on a deleted event too: an admin reads it as a spectator, even
+        // one they used to play in.
+        $playerBoard = $user === null || $event->trashed() ? null : $playerBoards->find($event, $user)?->load([
             'completedTiles:id,player_board_id,tile_id,completed_via,plugin_completion_id,status,proof_url,note,review_note,reviewed_at,reviewed_by',
             'completedTiles.pluginCompletion',
             'completedTiles.reviewedBy:id,discord_username,nickname',
@@ -552,7 +556,7 @@ class BoardController extends Controller
             // code field moved onto the page — see InviteCodeCard.
             'needsInvite' => $access->needsInvite($user, $event),
             // EventStreamController refuses everybody else.
-            'canStream' => $namesArePublic,
+            'canStream' => $namesArePublic && ! $event->trashed(),
             // TEAM boards where the user isn't on any assigned team can't
             // play at all — BoardShow.vue renders a dedicated "no team on
             // this board" empty state instead of the grid for this case.
@@ -562,7 +566,7 @@ class BoardController extends Controller
             // it. Empty for everyone else, including a plain member, who is
             // pointed at their team's owner instead.
             'teamOptions' => $user === null ? [] : app(EventParticipationService::class)->enterableTeams($user, $event),
-            'joined' => $user !== null && app(EventParticipationService::class)->has($user, $event),
+            'joined' => $user !== null && ! $event->trashed() && app(EventParticipationService::class)->has($user, $event),
             'canEdit' => $canEdit,
             'quickFill' => $canEdit && $user->hasQuickFill(),
             'shareVisits' => $canEdit ? $event->share_visits : null,
@@ -693,7 +697,7 @@ class BoardController extends Controller
         $canEdit = $user?->canEditEvent($event) ?? false;
         // Same guard as BoardShow's player board: a signed-out reader is
         // not a competitor, and competitorFor() types a real User.
-        $competitor = $user === null ? null : $bingo->competitorFor($event, $user);
+        $competitor = $user === null || $event->trashed() ? null : $bingo->competitorFor($event, $user);
 
         // Progress is public on any listed event; who made it is not,
         // unless the event is OPEN or this reader is in it. See
@@ -802,7 +806,7 @@ class BoardController extends Controller
             // and the replay need it.
             'timeline' => Inertia::optional(fn () => $bingo->timeline($card, $bingoNamesArePublic)),
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
-            'canStream' => app(BoardAccessService::class)->canSeeParticipants($user, $event),
+            'canStream' => ! $event->trashed() && app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'approvedBy' => $bingoNamesArePublic
                 ? $bingo->approvedBy($card)
                 : self::withoutHolderNames($bingo->approvedBy($card)),
@@ -813,7 +817,7 @@ class BoardController extends Controller
             // per team too, so joining one needs a team the same way.
             'needsTeam' => $user !== null && app(EventParticipationService::class)->needsTeam($user, $event),
             'teamOptions' => $user === null ? [] : app(EventParticipationService::class)->enterableTeams($user, $event),
-            'joined' => app(EventParticipationService::class)->has($user, $event),
+            'joined' => ! $event->trashed() && app(EventParticipationService::class)->has($user, $event),
             'standings' => $bingoNamesArePublic
                 ? $bingo->standings($event, $card)
                 : self::withoutCompetitorNames($bingo->standings($event, $card)),
@@ -898,7 +902,7 @@ class BoardController extends Controller
             // the page is complete before any JavaScript runs, which matters
             // for SSR and for anyone the stream never reaches.
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
-            'canStream' => app(BoardAccessService::class)->canSeeParticipants($user, $event),
+            'canStream' => ! $event->trashed() && app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'standings' => app(BoardAccessService::class)->canSeeParticipants($user, $event)
                 ? $standings->forEvent($event)
                 : self::withoutCompetitorNames($standings->forEvent($event)),
@@ -906,8 +910,8 @@ class BoardController extends Controller
             // The page prompts for one instead of silently leaving someone off
             // a leaderboard they think they entered.
             'osrsUsername' => $user?->osrs_username,
-            'isParticipant' => app(EventParticipationService::class)->has($user, $event)
-                || $event->standings()->where('user_id', $user?->id)->exists(),
+            'isParticipant' => ! $event->trashed() && (app(EventParticipationService::class)->has($user, $event)
+                || $event->standings()->where('user_id', $user?->id)->exists()),
             'canEdit' => $user?->canEditEvent($event) ?? false,
             'shareVisits' => $user?->canEditEvent($event) ? $event->share_visits : null,
             'webhookUrl' => $user?->canEditEvent($event) ? $event->discord_webhook_url : null,
@@ -1505,7 +1509,7 @@ class BoardController extends Controller
      */
     private function adminEditUrl(?User $user, Event $event): ?string
     {
-        if ($user === null || ! $user->isAdmin() || $user->canEditEvent($event)) {
+        if ($user === null || ! $user->isAdmin() || $event->trashed() || $user->canEditEvent($event)) {
             return null;
         }
 

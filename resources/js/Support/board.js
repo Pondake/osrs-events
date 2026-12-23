@@ -148,6 +148,9 @@ export function finishSubtitle(closedAt, rank, endDate) {
 }
 
 export function eventStatus(event, now = new Date()) {
+    // Only an admin ever sees one of these, and nothing on it can be used.
+    if (event?.deleted_at) return 'deleted';
+
     const byDate = boardEventStatus(event?.start_date, event?.end_date, now);
 
     if (byDate === 'ended') return 'ended';
