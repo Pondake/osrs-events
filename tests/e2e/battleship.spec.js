@@ -300,17 +300,28 @@ test('an admin creates a battle and fills it, and nobody else is offered the typ
     await expect(dialog.getByText('Host approves claims')).toBeVisible();
     await dialog.getByRole('button', { name: 'Next' }).click();
     await dialog.getByRole('button', { name: 'Next' }).click();
-    await expect(dialog.getByText('Pick the two teams that play.')).toBeVisible();
+    await expect(dialog.getByText('Optional: pick the two teams now')).toBeVisible();
     await dialog.locator('[data-team-place="1"]').getByRole('combobox').click();
     await admin.getByRole('option', { name: /^E2E Blue Anchor/ }).click();
     await expect(dialog.locator('[data-team-place="1"]')).toContainText('E2E Blue Anchor');
     await dialog.locator('[data-team-place="2"]').getByRole('combobox').click();
     await expect(admin.getByRole('option', { name: /^E2E Blue Anchor/ })).toHaveCount(0);
     await admin.getByRole('option', { name: /^E2E Red Tide/ }).click();
-    await expect(dialog.getByText('Playing another clan?')).toHaveCount(0);
+    await expect(dialog.getByText('Another clan can take an open place')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Remove E2E Blue Anchor' }).click();
     await expect(dialog.locator('[data-team-place="1"]')).toContainText('E2E Red Tide');
-    await dialog.getByRole('button', { name: 'Create' }).click();
+    await dialog.locator('[data-team-place="2"]').getByRole('combobox').click();
+    await admin.getByRole('option', { name: 'Create team' }).click();
+    const newTeam = admin.getByRole('dialog', { name: 'Create team' });
+    await newTeam.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.locator('[data-team-place="2"]').getByRole('combobox').click();
+    await admin.getByRole('option', { name: 'Create team' }).click();
+    await newTeam.getByRole('textbox').first().fill('E2E Fresh Crew');
+    await newTeam.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(newTeam).toHaveCount(0);
+    await expect(dialog.locator('[data-team-place="2"]')).toContainText('E2E Fresh Crew');
+    await dialog.getByRole('button', { name: 'Remove E2E Fresh Crew' }).click();
+    await dialog.getByRole('button', { name: 'Create event' }).click();
 
     await expect(admin.getByRole('dialog', { name: 'Tasks on the sea' })).toBeVisible();
     await admin.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
@@ -324,6 +335,7 @@ test('an admin creates a battle and fills it, and nobody else is offered the typ
     expect(query("SELECT start_date > datetime('now') AS later FROM events WHERE title = 'E2E Made battle'")[0].later).toBe(1);
 
     run("DELETE FROM events WHERE title = 'E2E Made battle'");
+    run("DELETE FROM teams WHERE name = 'E2E Fresh Crew'");
 });
 
 test.describe('live', () => {

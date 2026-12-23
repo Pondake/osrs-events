@@ -2,18 +2,14 @@
     <div class="py-2 space-y-4">
         <p class="text-sm text-muted">{{ $t(isPair ? 'battleship.teams_step_desc' : 'admin.team_assignment_desc') }}</p>
 
-        <!-- The one case that really is blocked, and it isn't blocked by this
-             form: you cannot assign a team you don't have. Says so, links to
-             where teams are made, and points out this can wait — an event
-             does not have to be complete to be created. -->
         <u-alert
-            v-if="!loading && !assigned.length && !available.length"
+            v-if="!isPair && !loading && !assigned.length && !available.length"
             color="neutral"
             variant="subtle"
             icon="i-lucide-users"
             :title="$t('admin.teams_none_title')"
             :description="isEdit ? $t('admin.teams_none_desc_edit') : $t('admin.teams_none_desc')"
-            :actions="[{ label: $t('teams.create_team'), color: 'neutral', variant: 'outline', to: '/teams' }]"
+            :actions="[{ label: $t('teams.create_team'), color: 'neutral', variant: 'outline', onClick: () => emit('create') }]"
         />
 
         <team-pair
@@ -25,20 +21,18 @@
             :locked="locked"
             @pick="(id) => emit('add', id)"
             @remove="(team) => emit('remove', team)"
+            @create="emit('create')"
         />
 
         <template v-else>
             <div class="flex gap-2">
-                <!-- The server name rides along in the label: two teams
-                     called "Main" from different clans are otherwise the
-                     same row twice. -->
                 <u-select
                     :model-value="modelValue"
-                    :items="available.map((t) => ({ label: t.guild_name ? `${t.name} · ${t.guild_name}` : t.name, value: t.id }))"
+                    :items="teamItems(available)"
                     :placeholder="$t('admin.select_team_placeholder')"
                     :loading="loading"
                     class="w-full"
-                    @update:model-value="(v) => emit('update:modelValue', v)"
+                    @update:model-value="(v) => (v === CREATE_TEAM ? emit('create') : emit('update:modelValue', v))"
                 />
                 <u-button icon="i-lucide-plus" :aria-label="$t('admin.add_team')" :disabled="!modelValue" :loading="adding" @click="emit('add', modelValue)" />
             </div>
@@ -89,6 +83,7 @@
 
 <script setup>
 import TeamPair from '@/Components/BoardSettings/TeamPair.vue';
+import { CREATE_TEAM, teamItems } from '@/Support/teamSelect';
 
 defineProps({
     assigned: { type: Array, default: () => [] },
@@ -103,5 +98,5 @@ defineProps({
     modelValue: { type: String, default: null },
 });
 
-const emit = defineEmits(['update:modelValue', 'add', 'remove']);
+const emit = defineEmits(['update:modelValue', 'add', 'remove', 'create']);
 </script>
