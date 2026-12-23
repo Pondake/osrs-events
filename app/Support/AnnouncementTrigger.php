@@ -50,7 +50,7 @@ final class AnnouncementTrigger
     /** Once a day, where the race stands. */
     public const RACE_DIGEST = 'race_digest';
 
-    private const BOARDS = ['SNAKES_LADDERS', 'BINGO'];
+    private const BOARDS = ['SNAKES_LADDERS', 'BINGO', 'BATTLESHIP'];
 
     private const RACES = ['SKILL_RACE', 'DROP_RACE'];
 

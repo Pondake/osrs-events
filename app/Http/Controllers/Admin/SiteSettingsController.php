@@ -85,7 +85,8 @@ class SiteSettingsController extends Controller
             'site_lock_enabled' => ['required', 'boolean'],
             'admin_lockdown_enabled' => ['required', 'boolean'],
             'runelite_plugin_mode' => ['sometimes', Rule::in(Setting::PLUGIN_MODES)],
-            'quick_fill_mode' => ['sometimes', Rule::in(Setting::QUICK_FILL_MODES)],
+            'quick_fill_mode' => ['sometimes', Rule::in(Setting::BETA_MODES)],
+            'battleship_mode' => ['sometimes', Rule::in(Setting::BETA_MODES)],
             // Required only when turning the lock on without one already
             // stored — otherwise blank means "keep the current password",
             // which is what an admin editing any other field on this page

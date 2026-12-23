@@ -108,6 +108,7 @@ class AuditLog extends Model
         // see whether it gets used, and how much of it is edited afterwards.
         'board.auto_filled',
         'bingo.auto_filled',
+        'battleship.auto_filled',
         // Stopping an event, in both senses. Logged because each of these
         // is felt by everyone playing and none of them leaves a trace
         // anywhere else — a paused event looks the same as one nobody has

@@ -88,6 +88,21 @@ export function resetEvent(title) {
     run('UPDATE events SET standings_stale_since = NULL, closed_at = NULL WHERE id = ?', [id]);
 }
 
+/** A battle as the seeder made it: no shots, and with `setup` no fleets either and the start still to come. */
+export function resetBattle(title, { setup = false } = {}) {
+    const sea = '(SELECT id FROM battle_seas WHERE event_id = ?)';
+    const id = eventId(title);
+
+    resetEvent(title);
+    run(`DELETE FROM battle_shots WHERE battle_square_id IN (SELECT id FROM battle_squares WHERE battle_sea_id IN ${sea})`, [id]);
+
+    if (setup) {
+        run(`DELETE FROM battle_ships WHERE battle_sea_id IN ${sea}`, [id]);
+        run('UPDATE battle_seas SET dealt_at = NULL WHERE event_id = ?', [id]);
+        run("UPDATE events SET start_date = datetime('now', '+2 days') WHERE id = ?", [id]);
+    }
+}
+
 /**
  * Puts every site setting back to its default, and forgets the cached copy
  * the app reads them from. For a spec that changes them, so a failure half

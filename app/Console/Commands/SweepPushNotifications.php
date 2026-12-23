@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\BattleShot;
 use App\Models\BingoCompletion;
 use App\Models\Event;
 use App\Models\EventStanding;
@@ -240,21 +241,24 @@ class SweepPushNotifications extends Command
     private function reviewQueues(PushNotifier $push): void
     {
         $events = Event::query()
-            ->where('type', 'BINGO')
+            ->whereIn('type', ['BINGO', 'BATTLESHIP'])
             ->whereNull('paused_at')
-            ->with('bingoCard', 'authors.user')
+            ->with('bingoCard', 'battleSea', 'authors.user')
             ->get();
 
         foreach ($events as $event) {
-            $card = $event->bingoCard;
+            $grid = $event->bingoCard ?? $event->battleSea;
 
-            if ($card === null || ! $card->requires_approval) {
+            if ($grid === null || ! $grid->requires_approval) {
                 continue;
             }
 
-            $pending = BingoCompletion::query()
+            $claims = $event->type === 'BINGO'
+                ? BingoCompletion::whereIn('bingo_square_id', $grid->squares()->select('id'))
+                : BattleShot::whereIn('battle_square_id', $grid->squares()->select('id'));
+
+            $pending = $claims
                 ->where('status', 'PENDING')
-                ->whereIn('bingo_square_id', $card->squares()->select('id'))
                 ->orderBy('created_at')
                 ->get(['id', 'created_at']);
 

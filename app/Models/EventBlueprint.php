@@ -58,6 +58,7 @@ class EventBlueprint extends Model
         'reveal',
         'reveal_limit',
         'reveal_every_minutes',
+        'free_shot_every',
     ];
 
     public function creator(): BelongsTo
@@ -155,6 +156,11 @@ class EventBlueprint extends Model
             $settings['reveal_every_minutes'] = $event->bingoCard->reveal_every_minutes;
         }
 
+        if ($event->battleSea !== null) {
+            $settings['requires_approval'] = $event->battleSea->requires_approval;
+            $settings['free_shot_every'] = $event->battleSea->free_shot_every;
+        }
+
         return collect($settings)->reject(fn ($value) => $value === null)->all();
     }
 
@@ -210,6 +216,23 @@ class EventBlueprint extends Model
                     'min_quantity' => $square->min_quantity,
                     'required_count' => $square->required_count,
                     'is_wildcard' => $square->is_wildcard,
+                ])
+                ->values()
+                ->all();
+        }
+
+        if ($event->battleSea !== null) {
+            return $event->battleSea->squares()
+                ->with('task:id,title')
+                ->orderBy('position')
+                ->get()
+                ->filter(fn (BattleSquare $square) => $square->label() !== null)
+                ->map(fn (BattleSquare $square) => [
+                    'position' => $square->position,
+                    'task_id' => $square->task_id,
+                    'title' => $square->label(),
+                    'min_quantity' => $square->min_quantity,
+                    'required_count' => $square->required_count,
                 ])
                 ->values()
                 ->all();
@@ -302,6 +325,19 @@ class EventBlueprint extends Model
                         'is_wildcard' => $entry['is_wildcard'] ?? false,
                     ],
                 );
+            }
+        }
+
+        if ($event->battleSea !== null) {
+            foreach ($this->layout as $entry) {
+                $taskId = $taskFor($entry['task_id'] ?? null);
+
+                $event->battleSea->squares()->where('position', $entry['position'] ?? -1)->update([
+                    'task_id' => $taskId,
+                    'title_override' => $taskId === null ? ($entry['title'] ?? null) : null,
+                    'min_quantity' => $entry['min_quantity'] ?? 1,
+                    'required_count' => $entry['required_count'] ?? 1,
+                ]);
             }
         }
     }

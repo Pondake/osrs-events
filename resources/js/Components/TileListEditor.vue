@@ -1,8 +1,8 @@
 <template>
     <u-modal
         v-model:open="isOpen"
-        :title="$t('tile_list.title')"
-        :description="$t(isBingo ? 'tile_list.desc_bingo' : 'tile_list.desc_board')"
+        :title="$t(isBattle ? 'battleship.tasks_title' : 'tile_list.title')"
+        :description="$t(isBattle ? 'battleship.tasks_desc' : isBingo ? 'tile_list.desc_bingo' : 'tile_list.desc_board')"
         :ui="{ content: 'max-w-2xl' }"
     >
         <template #body>
@@ -44,7 +44,7 @@
                     >
                         <span class="flex items-center gap-2 font-semibold text-highlighted">
                             <u-icon :name="rolling ? 'i-lucide-loader-circle' : 'i-lucide-dices'" class="size-5 text-primary" :class="rolling ? 'animate-spin' : ''" />
-                            {{ $t('tile_list.start_random_title') }}
+                            {{ $t(isBattle ? 'battleship.fill_random' : 'tile_list.start_random_title') }}
                         </span>
                         <span class="text-sm text-muted">{{ $t('tile_list.start_random_desc') }}</span>
                     </button>
@@ -91,7 +91,7 @@
                      read like text — and a numbered list with no stated
                      direction is a list you cannot map onto the board. -->
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <p class="flex items-start gap-2 text-xs text-muted">
+                    <p v-if="!isBattle" class="flex items-start gap-2 text-xs text-muted">
                         <u-icon :name="isBingo ? 'i-lucide-corner-down-right' : 'i-lucide-move-up-right'" class="size-4 shrink-0" />
                         {{ $t(isBingo ? 'tile_list.direction_bingo' : 'tile_list.direction_board') }}
                     </p>
@@ -219,7 +219,7 @@
                                 </u-form-field>
                             </template>
 
-                            <template v-if="isBingo">
+                            <template v-if="isBingo && !isBattle">
                                 <u-form-field :description="$t('bingo.wildcard_desc')">
                                     <u-switch v-model="draft.isWildcard" :label="$t('bingo.wildcard_field')" />
                                 </u-form-field>
@@ -314,7 +314,7 @@ import { countingFor } from '@/Support/taskKind';
 const props = defineProps({
     open: { type: Boolean, default: false },
     eventId: { type: String, required: true },
-    // 'BINGO' or 'SNAKES_LADDERS'.
+    // 'BINGO', 'SNAKES_LADDERS' or 'BATTLESHIP'.
     type: { type: String, required: true },
     // Bingo: the card's squares. Snakes & Ladders: the tiles that exist so
     // far — the rest of the grid is filled in from `total`, since an S&L
@@ -329,7 +329,10 @@ const emit = defineEmits(['update:open']);
 
 const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 
-const isBingo = computed(() => props.type === 'BINGO');
+const isBattle = computed(() => props.type === 'BATTLESHIP');
+// A sea is a card without points or free squares.
+const isBingo = computed(() => props.type === 'BINGO' || isBattle.value);
+const gridPath = computed(() => `/events/${props.eventId}/${isBattle.value ? 'battleship' : 'bingo'}`);
 
 const rolling = ref(false);
 const rollingPosition = ref(null);
@@ -340,7 +343,7 @@ function roll(positions = null) {
     rolling.value = true;
     rollingPosition.value = positions?.length === 1 ? positions[0] : null;
 
-    router.post(`/events/${props.eventId}/bingo/fill`, positions ? { positions } : {}, {
+    router.post(`${gridPath.value}/fill`, positions ? { positions } : {}, {
         preserveScroll: true,
         onSuccess: () => {
             if (!positions) justRolled.value = true;
@@ -556,7 +559,7 @@ function save(row) {
     };
 
     if (isBingo.value) {
-        router.patch(`/events/${props.eventId}/bingo/squares/${row.id}`, {
+        router.patch(`${gridPath.value}/squares/${row.id}`, {
             task_id: d.isWildcard ? null : (d.task?.id ?? null),
             title_override: d.titleOverride || null,
             points: d.points,

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\BattleSea;
 use App\Models\BingoCard;
 use App\Models\Board;
 use App\Models\BoardAuthor;
@@ -13,6 +14,7 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\Tile;
 use App\Models\User;
+use App\Services\BattleshipService;
 use App\Services\BingoService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -83,6 +85,7 @@ class E2eSeeder extends Seeder
         $this->lockout();
         $this->reveal();
         $this->dropRace();
+        $this->battles();
         $this->coHost('e2e_cohost', ['Teams of four', 'Invite only night', 'E2E Ladder']);
     }
 
@@ -294,6 +297,61 @@ class E2eSeeder extends Seeder
 
         foreach (['E2E Reds', 'E2E Blues'] as $name) {
             $event->eventTeams()->create(['team_id' => Team::where('name', $name)->value('id')]);
+        }
+    }
+
+    /**
+     * Two battles between the red and the blue seat, each captain of a team of
+     * its own: one still to be set up, one under way with known fleets.
+     */
+    private function battles(): void
+    {
+        $owner = User::where('discord_username', 'e2e_owner')->firstOrFail();
+        $battleship = app(BattleshipService::class);
+
+        $teams = collect(['red' => 'E2E Red Tide', 'blue' => 'E2E Blue Anchor'])->map(function (string $name, string $seat) {
+            $team = Team::create(['name' => $name]);
+            TeamMember::create(['team_id' => $team->id, 'user_id' => User::where('discord_username', "e2e_{$seat}")->value('id'), 'role' => 'OWNER']);
+
+            return $team;
+        });
+
+        foreach (['E2E Battle' => Carbon::now()->subDay(), 'E2E Battle setup' => Carbon::now()->addDays(2)] as $title => $start) {
+            $event = Event::create([
+                'title' => $title,
+                'type' => 'BATTLESHIP',
+                'description' => 'The ordinary case.',
+                'mode' => 'TEAM',
+                'finish_rule' => 'STOP',
+                'access_mode' => 'OPEN',
+                'is_listed' => true,
+                'start_date' => $start,
+                'end_date' => Carbon::now()->addDays(30),
+            ]);
+
+            BoardAuthor::create(['event_id' => $event->id, 'user_id' => $owner->id, 'is_owner' => true]);
+
+            $sea = $event->battleSea()->create(['size' => 8, 'requires_approval' => true]);
+            $battleship->ensureSquares($sea);
+
+            foreach ($sea->squares()->orderBy('position')->get() as $square) {
+                $square->update(['title_override' => 'Task '.($square->position + 1)]);
+            }
+
+            $teams->each(fn (Team $team) => $event->eventTeams()->create(['team_id' => $team->id]));
+
+            if ($start->isFuture()) {
+                continue;
+            }
+
+            // Both fleets lie along the top rows: A1-D1, A2-C2, A3-C3 and A4-B4.
+            foreach ($teams as $team) {
+                foreach (['SLOOP' => 0, 'SKIFF' => 8, 'LONGBOAT' => 16, 'RAFT' => 24] as $name => $position) {
+                    $sea->ships()->create(['team_id' => $team->id, 'name' => $name, 'length' => BattleSea::FLEETS[8][$name], 'position' => $position, 'vertical' => false, 'locked_at' => now()]);
+                }
+            }
+
+            $sea->update(['dealt_at' => $start]);
         }
     }
 

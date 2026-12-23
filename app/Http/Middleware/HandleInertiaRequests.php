@@ -90,6 +90,7 @@ class HandleInertiaRequests extends Middleware
                 // Shared rather than passed per page: the create-event modal
                 // opens from the events index, the admin list and onboarding.
                 'eventTypes' => collect(Event::EVENT_TYPES)
+                    ->reject(fn ($meta, $key) => $key === 'BATTLESHIP' && ! $request->user()?->hasBattleship())
                     ->map(fn ($meta, $key) => ['value' => $key, ...$meta])
                     ->values()
                     ->all(),

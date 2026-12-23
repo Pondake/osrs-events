@@ -91,6 +91,13 @@ Schedule::command('bingo:reveal-due')
     ->onOneServer()
     ->onSuccess(fn () => ScheduleHeartbeat::record('bingo:reveal-due'));
 
+// Every minute, so a battle opens at the moment its host set.
+Schedule::command('battleship:start-due')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->onSuccess(fn () => ScheduleHeartbeat::record('battleship:start-due'));
+
 /**
  * New bosses arrive with every game update, and the icon package lags them.
  *

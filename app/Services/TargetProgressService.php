@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\BattleSea;
 use App\Models\BingoCard;
 use App\Models\PlayerBoard;
 use App\Models\PluginCompletion;
 use App\Models\TargetProgress;
+use App\Models\Team;
 use App\Support\RuneliteName;
 use Illuminate\Database\UniqueConstraintViolationException;
 
@@ -33,6 +35,11 @@ class TargetProgressService
         return $competitor['team_id'] !== null
             ? "team:{$competitor['team_id']}"
             : "user:{$competitor['user_id']}";
+    }
+
+    public static function teamKey(string $teamId): string
+    {
+        return "team:{$teamId}";
     }
 
     /** A tile is claimed against a player board, so that is the competitor here. */
@@ -146,6 +153,21 @@ class TargetProgressService
         return TargetProgress::where('kind', 'bingo_square')
             ->whereIn('target_id', $positions->keys())
             ->where('competitor_key', self::bingoKey($competitor))
+            ->selectRaw('target_id, count(*) as total')
+            ->groupBy('target_id')
+            ->pluck('total', 'target_id')
+            ->mapWithKeys(fn ($total, $id) => [(int) $positions[$id] => (int) $total])
+            ->all();
+    }
+
+    /** @return array<int, int> how far a team is on each "do this N times" square, by position */
+    public function forSea(BattleSea $sea, ?Team $team): array
+    {
+        $positions = $team === null || ! $sea->isDealt() ? collect() : $sea->squares()->where('required_count', '>', 1)->pluck('position', 'id');
+
+        return TargetProgress::where('kind', 'battle_square')
+            ->whereIn('target_id', $positions->keys())
+            ->where('competitor_key', $team === null ? '' : self::teamKey($team->id))
             ->selectRaw('target_id, count(*) as total')
             ->groupBy('target_id')
             ->pluck('total', 'target_id')

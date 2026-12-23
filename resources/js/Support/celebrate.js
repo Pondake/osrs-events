@@ -20,6 +20,7 @@ export const JINGLES = {
     BINGO: '/sounds/finish-medal-a0467a91.m4a',
     SKILL_RACE: '/sounds/finish-triumph-e2ebbc89.m4a',
     DROP_RACE: '/sounds/finish-boss-2a3a6e07.m4a',
+    BATTLESHIP: '/sounds/finish-boss-2a3a6e07.m4a',
 };
 
 /** Resolves when the jingle has finished, or the confetti when there is no jingle. */

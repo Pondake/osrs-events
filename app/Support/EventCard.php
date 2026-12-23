@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\BattleSea;
 use App\Models\BingoCard;
 use App\Models\Event;
 
@@ -56,8 +57,20 @@ final class EventCard
             // in here belongs to the card and nothing else reads it — the
             // modal picks it apart in cardFields().
             'card' => self::cardSettings($event->bingoCard),
+            'sea' => self::seaSettings($event->battleSea),
             'authors' => $event->authors,
         ];
+    }
+
+    /** The battle's settings as the settings modal reads them. */
+    public static function seaSettings(?BattleSea $sea): ?array
+    {
+        return $sea ? [
+            'requiresApproval' => $sea->requires_approval,
+            'trustRuneliteCompletions' => $sea->trust_runelite_completions,
+            'freeShotEvery' => $sea->free_shot_every,
+            'dealt' => $sea->isDealt(),
+        ] : null;
     }
 
     /** The bingo card's settings as the settings modal reads them. */
@@ -88,7 +101,7 @@ final class EventCard
      */
     public static function fresh(Event $stale): array
     {
-        $event = Event::with(['authors.user:id,discord_username,nickname,avatar_url', 'board', 'bingoCard'])
+        $event = Event::with(['authors.user:id,discord_username,nickname,avatar_url', 'board', 'bingoCard', 'battleSea'])
             ->whereKey($stale->getKey())
             ->first();
 
