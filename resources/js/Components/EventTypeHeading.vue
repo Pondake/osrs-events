@@ -31,7 +31,7 @@
                  stops when it drops, and never appears on an event that is
                  not running. And it goes amber when it stops, because a
                  still green dot reads as green — see dotClass. -->
-            <span class="inline-flex items-center gap-2" :title="liveTitle">
+            <span v-if="status !== 'deleted'" class="inline-flex items-center gap-2" :title="liveTitle">
                 <span class="relative flex size-2.5">
                     <span
                         v-if="pulsing"
@@ -50,7 +50,7 @@
             </span>
 
             <!-- From lg the page puts this in its action bar instead. -->
-            <share-event-button :event="event" :visits="shareVisits" icon-only class="ml-auto -my-2 lg:hidden" />
+            <share-event-button v-if="status !== 'deleted'" :event="event" :visits="shareVisits" icon-only class="ml-auto -my-2 lg:hidden" />
         </div>
 
         <!-- A step smaller on a phone, and balanced. Clan events get titles

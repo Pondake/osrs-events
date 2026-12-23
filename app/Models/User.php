@@ -305,7 +305,7 @@ class User extends Authenticatable
      */
     public function canEditEvent(Event $event): bool
     {
-        return $event->authors()->where('user_id', $this->id)->exists();
+        return ! $event->trashed() && $event->authors()->where('user_id', $this->id)->exists();
     }
 
     /**

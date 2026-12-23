@@ -6,6 +6,8 @@
             <u-container class="py-8 sm:py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
+                <deleted-event-notice v-if="liveEvent.deleted_at" :deleted-at="liveEvent.deleted_at" class="mb-6" />
+
                 <event-page-header>
                     <event-type-heading
                         :event="liveEvent"
@@ -62,7 +64,7 @@
                              The same component every other type uses, with the
                              race's own words on it. -->
                         <join-event-button
-                            v-if="isParticipant || (!needsInvite && status !== 'ended' && status !== 'paused')"
+                            v-if="isParticipant || (!needsInvite && !['ended', 'paused', 'deleted'].includes(status))"
                             :event-id="liveEvent.id"
                             :joined="isParticipant"
                             size="sm"
@@ -71,7 +73,7 @@
                             :leave-label="$t('events.leave')"
                         />
 
-                        <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
+                        <share-event-button v-if="status !== 'deleted'" :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
 
                         <!-- The page has always been handed `canEdit` and
                              never rendered anything with it, so an owner had
@@ -422,6 +424,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
+import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';

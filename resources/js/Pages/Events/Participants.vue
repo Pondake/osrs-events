@@ -11,6 +11,8 @@
             <u-container class="py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
+                <deleted-event-notice v-if="event.deleted_at" :deleted-at="event.deleted_at" class="mb-6" />
+
                 <div class="flex items-start justify-between gap-4 flex-wrap mb-8">
                     <div class="min-w-0">
                         <a :href="`/events/${event.id}`" class="text-sm text-muted hover:text-primary transition-colors inline-flex items-center gap-1.5 max-sm:min-h-11">
@@ -201,6 +203,7 @@ import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import BoardLeaderboard from '@/Components/BoardLeaderboard.vue';
+import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import TeamAvatar from '@/Components/TeamAvatar.vue';
 

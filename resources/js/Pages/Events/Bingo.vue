@@ -6,6 +6,8 @@
             <u-container class="py-8 sm:py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
+                <deleted-event-notice v-if="liveEvent.deleted_at" :deleted-at="liveEvent.deleted_at" class="mb-6" />
+
                 <event-page-header>
                     <event-type-heading
                         :event="liveEvent"
@@ -45,7 +47,7 @@
                         <!-- Bingo had no way of saying you were playing at
                              all: taking part was inferred from having claimed
                              a square, so an empty card meant an empty event. -->
-                        <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
+                        <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && status !== 'deleted'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
 
                         <u-button
                             v-if="status === 'ended' && rows.length && !replay.active.value"
@@ -56,7 +58,7 @@
                             :label="$t('events.replay_open')"
                             @click="startReplay"
                         />
-                        <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
+                        <share-event-button v-if="status !== 'deleted'" :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                         <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
                     </template>
@@ -697,6 +699,7 @@ import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
+import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
 import EventNotices from '@/Components/EventNotices.vue';

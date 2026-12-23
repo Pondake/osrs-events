@@ -36,11 +36,11 @@
             >
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <span class="font-medium truncate" :class="board.deleted_at ? 'line-through' : ''">{{ board.title }}</span>
-                        <!-- This list is the only place a deleted event is
-                             visible at all — everywhere else the soft delete
-                             takes it out of the query. Which makes this the
-                             only place it can be put back. -->
+                        <Link
+                            :href="`/events/${board.id}`"
+                            class="font-medium truncate hover:text-primary hover:underline max-sm:inline-flex max-sm:items-center max-sm:min-h-11"
+                            :class="board.deleted_at ? 'line-through' : ''"
+                        >{{ board.title }}</Link>
                         <u-badge v-if="board.deleted_at" :label="$t('admin.event_deleted_badge')" size="xs" color="error" variant="subtle" />
                         <u-badge v-if="board.paused_at" :label="$t('boards.status_paused')" size="xs" color="warning" variant="subtle" />
                         <u-badge v-if="!board.is_listed" :label="$t('boards.unlisted')" size="xs" color="neutral" variant="subtle" />
@@ -55,6 +55,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <u-button :href="`/events/${board.id}`" icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" :aria-label="$t('board.view_mode')" />
                     <u-button
                         v-if="board.deleted_at"
                         icon="i-lucide-undo-2"
@@ -65,7 +66,6 @@
                         @click="restoreBoard(board)"
                     />
                     <template v-else>
-                        <u-button :href="`/events/${board.id}`" icon="i-lucide-eye" size="xs" color="neutral" variant="ghost" :aria-label="$t('board.view_mode')" />
                         <u-button icon="i-lucide-pencil" size="xs" color="neutral" variant="ghost" :aria-label="$t('common.edit')" @click="editingId = board.id" />
                         <u-button icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" :aria-label="$t('common.delete')" @click="destroyBoard(board)" />
                     </template>
@@ -88,8 +88,8 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import AdminLayout from '@/Components/AdminLayout.vue';
@@ -185,6 +185,9 @@ watch([search, status], () => {
         );
     }, 300);
 });
+
+// A search still waiting to go out would pull the reader back to this list.
+onBeforeUnmount(() => clearTimeout(timer));
 
 function clearFilters() {
     search.value = '';
