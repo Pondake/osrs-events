@@ -19,7 +19,8 @@
                 :aria-label="heading"
                 data-quick-fill
                 class="fixed z-[61] flex flex-col overflow-hidden bg-default ring ring-default shadow-xl rounded-xl max-sm:rounded-b-none"
-                :class="placing ? 'opacity-0 pointer-events-none' : ''"
+                :class="placing ? ['pointer-events-none', isPhone ? 'translate-y-full' : 'opacity-0'] : ''"
+                :inert="Boolean(placing?.picking)"
                 :style="{ left: `${spot.left}px`, top: `${spot.top}px`, width: `${panelWidth}px`, maxHeight: `${maxHeight}px` }"
                 @keydown.tab="keepFocusInside"
             >
@@ -167,7 +168,7 @@
                                     {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
                                 </button>
                             </div>
-                            <p class="text-xs text-muted text-center mt-2">{{ $t(jumping ? 'tile_editor.quick_drag_again' : 'tile_editor.quick_drag') }}</p>
+                            <p class="text-xs text-muted text-center mt-2">{{ $t(isPhone ? 'tile_editor.quick_tap' : jumping ? 'tile_editor.quick_drag_again' : 'tile_editor.quick_drag') }}</p>
                         </div>
 
                         <u-switch
@@ -240,9 +241,37 @@
             </section>
         </transition>
 
+        <transition name="quick-fill-sheet">
+            <section
+                v-if="placing && isPhone"
+                ref="placingSheet"
+                data-quick-fill
+                class="fixed z-[61] inset-x-0 bottom-0 bg-default ring ring-default shadow-xl rounded-t-xl p-4 space-y-4"
+            >
+                <div class="flex items-center gap-3" role="status">
+                    <jump-piece :type="placing.type" class="size-10 shrink-0" />
+                    <div class="min-w-0">
+                        <p class="font-semibold text-highlighted">{{ placingTitle }}</p>
+                        <p class="text-sm text-muted">{{ placingHint }}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <u-button block color="neutral" variant="outline" :label="$t('common.cancel')" @click="jumps.cancel()" />
+                    <u-button
+                        block
+                        color="primary"
+                        icon="i-lucide-check"
+                        :disabled="!placing.chosen"
+                        :label="$t(placing.type === 'SNAKE' ? 'tile_editor.quick_confirm_snake' : 'tile_editor.quick_confirm_ladder')"
+                        @click="jumps.confirm()"
+                    />
+                </div>
+            </section>
+        </transition>
+
         <transition name="quick-fill-fade">
             <div
-                v-if="placing"
+                v-if="placing && !isPhone"
                 class="fixed z-[61] inset-x-0 bottom-6 flex justify-center px-4 pointer-events-none"
                 role="status"
             >
@@ -266,6 +295,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import JumpPiece from '@/Components/JumpPiece.vue';
+import { usePhone } from '@/Composables/usePhone';
 import { useWikiTasks } from '@/Composables/useWikiTasks';
 import { canHoldJump } from '@/Support/board';
 import { blankDraft, isEmptyDraft, isJump, placeBeside } from '@/Support/quickFill';
@@ -284,12 +314,13 @@ const props = defineProps({
 
 const PANEL_WIDTH = 340;
 const EXPANDED_WIDTH = 720;
-const PHONE = 640;
+const HEADER = 80;
 
 const panel = ref(null);
 const searchField = ref(null);
 const countField = ref(null);
 const expanded = ref(false);
+const isPhone = usePhone();
 const searching = ref(false);
 const highlighted = ref(0);
 const draft = ref(blankDraft());
@@ -309,6 +340,23 @@ const summary = computed(() => {
     if (jumping.value) return trans(draft.value.type === 'SNAKE' ? 'tile_list.snake_to' : 'tile_list.ladder_to', { n: draft.value.target + 1 });
 
     return draft.value.title || draft.value.task?.title || trans('bingo.wildcard');
+});
+
+const placingTitle = computed(() => {
+    const { type, from, over, chosen } = placing.value;
+    const kind = type === 'SNAKE' ? 'snake' : 'ladder';
+
+    return chosen
+        ? trans(`tile_editor.quick_${kind}_route`, { from: from + 1, to: over + 1 })
+        : trans(`tile_editor.quick_tap_${kind}`);
+});
+
+const placingHint = computed(() => {
+    const { type, from, chosen } = placing.value;
+
+    if (chosen) return trans('tile_editor.quick_tap_other');
+
+    return trans(type === 'SNAKE' ? 'tile_editor.quick_tap_snake_hint' : 'tile_editor.quick_tap_ladder_hint', { n: from + 1 });
 });
 
 const jumpTypes = computed(() => (props.jumps && canHoldJump(props.quick.position, props.quick.total()) ? ['SNAKE', 'LADDER'] : []));
@@ -495,12 +543,27 @@ function onPick(type) {
     if (panel.value?.contains(document.activeElement)) tileElement()?.querySelector('button')?.focus({ preventScroll: true });
 }
 
+const placingSheet = ref(null);
+
+/** Centres the board in the room above the sheet, where all of it fits. */
+watch(() => Boolean(placing.value?.picking && isPhone.value), async (picking) => {
+    if (!picking) return;
+
+    await nextTick();
+
+    const board = tileElement()?.closest('[data-tile-scroller]')?.getBoundingClientRect();
+    const floor = viewport.value.height - (placingSheet.value?.offsetHeight ?? 0);
+
+    if (!board || (board.top >= HEADER && board.bottom <= floor) || board.height > floor - HEADER) return;
+
+    window.scrollBy({ top: board.top - HEADER - (floor - HEADER - board.height) / 2, behavior: stillMotion() ? 'instant' : 'smooth' });
+});
+
 // ------------------------------------------------------- position and size
 
 const spot = ref({ left: 0, top: 0 });
 const viewport = ref({ width: 1280, height: 800 });
 
-const isPhone = computed(() => viewport.value.width < PHONE);
 const panelWidth = computed(() => {
     if (isPhone.value) return viewport.value.width;
 
@@ -613,11 +676,10 @@ function showTile() {
     tile.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 
     const rect = tile.getBoundingClientRect();
-    const header = 80;
     const floor = isPhone.value ? spot.value.top - 12 : viewport.value.height - 12;
 
     if (rect.bottom > floor) window.scrollBy({ top: rect.bottom - floor, behavior: 'instant' });
-    else if (rect.top < header) window.scrollBy({ top: rect.top - header, behavior: 'instant' });
+    else if (rect.top < HEADER) window.scrollBy({ top: rect.top - HEADER, behavior: 'instant' });
 }
 
 function load() {

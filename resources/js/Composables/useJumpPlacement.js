@@ -17,10 +17,12 @@ const SCROLL_STEP = 14;
  * @param box    ref to the element the connector overlay is drawn on
  * @param cols   ref
  * @param total  ref
+ * @param confirms ref: a target is shown first and placed by confirm(), for
+ *                 a screen where a finger covers the tile it lands on
  * @param place  called with (from, type, target)
  */
-export function useJumpPlacement({ box, cols, total, place }) {
-    // { type, from, over, point, picking }, `point` in the overlay's 0-100 space.
+export function useJumpPlacement({ box, cols, total, confirms, place }) {
+    // { type, from, over, point, picking, chosen }, `point` in the overlay's 0-100 space.
     const active = ref(null);
 
     let press = null;
@@ -64,10 +66,13 @@ export function useJumpPlacement({ box, cols, total, place }) {
     }
 
     function onMove(event) {
+        // A finger that moves while a piece is picked up is scrolling.
+        if (active.value?.chosen || (active.value?.picking && event.pointerType !== 'mouse')) return;
+
         cursor = { x: event.clientX, y: event.clientY };
 
         if (press && Math.hypot(cursor.x - press.x, cursor.y - press.y) > DRAG_THRESHOLD) {
-            active.value = { type: press.type, from: press.from, over: null, point: null, picking: false };
+            active.value = { type: press.type, from: press.from, over: null, point: null, picking: false, chosen: false };
             press = null;
             frame = requestAnimationFrame(scrollAtEdges);
         }
@@ -79,6 +84,13 @@ export function useJumpPlacement({ box, cols, total, place }) {
         if (active.value && !active.value.picking) {
             const { from, type, over } = active.value;
 
+            if (over !== null && confirms.value) {
+                pick(type, from);
+                choose(over);
+
+                return;
+            }
+
             stop();
             if (over !== null) place(from, type, over);
 
@@ -88,10 +100,15 @@ export function useJumpPlacement({ box, cols, total, place }) {
         if (press) stop();
     }
 
+    /** The browser took the touch over, to scroll. That only ends a drag. */
+    function onCancel() {
+        if (!active.value?.picking) stop();
+    }
+
     function onFocus(event) {
         const tile = event.target.closest?.('[data-tile-position]');
 
-        if (!tile || !active.value?.picking || !event.target.matches(':focus-visible')) return;
+        if (!tile || !active.value?.picking || active.value.chosen || !event.target.matches(':focus-visible')) return;
 
         const position = Number(tile.dataset.tilePosition);
 
@@ -109,7 +126,7 @@ export function useJumpPlacement({ box, cols, total, place }) {
     function listen() {
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', stop);
+        window.addEventListener('pointercancel', onCancel);
         window.addEventListener('focusin', onFocus);
         window.addEventListener('keydown', onKey, true);
     }
@@ -118,7 +135,7 @@ export function useJumpPlacement({ box, cols, total, place }) {
         cancelAnimationFrame(frame);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', stop);
+        window.removeEventListener('pointercancel', onCancel);
         window.removeEventListener('focusin', onFocus);
         window.removeEventListener('keydown', onKey, true);
         press = null;
@@ -138,7 +155,7 @@ export function useJumpPlacement({ box, cols, total, place }) {
 
     function pick(type, from) {
         stop();
-        active.value = { type, from, over: null, point: null, picking: true };
+        active.value = { type, from, over: null, point: null, picking: true, chosen: false };
         listen();
     }
 
@@ -148,8 +165,23 @@ export function useJumpPlacement({ box, cols, total, place }) {
 
         const { from, type } = active.value;
 
+        if (confirms.value) {
+            active.value = { ...active.value, over: position, point: null, chosen: true };
+
+            return;
+        }
+
         stop();
         place(from, type, position);
+    }
+
+    function confirm() {
+        if (!active.value?.chosen) return;
+
+        const { from, type, over } = active.value;
+
+        stop();
+        place(from, type, over);
     }
 
     const preview = computed(() => {
@@ -169,5 +201,5 @@ export function useJumpPlacement({ box, cols, total, place }) {
 
     onBeforeUnmount(stop);
 
-    return reactive({ active, preview, grab, pick, choose, canLand, cancel: stop });
+    return reactive({ active, preview, grab, pick, choose, confirm, canLand, cancel: stop });
 }

@@ -3,7 +3,7 @@
          a read, and trapping a reader behind a Cancel button to protect a form
          they never touched is the wrong trade — but a typed screenshot link is
          worth one deliberate click. -->
-    <u-modal v-model:open="isOpen" :title="modalTitle" :dismissible="!hasTypedInput">
+    <detail-dialog v-model:open="isOpen" :title="modalTitle" :dismissible="!hasTypedInput">
         <template #body>
             <!-- Where this tile sends you. The tile itself keeps a coloured
                  ring and a corner arrow and nothing else, and on a phone the
@@ -172,9 +172,18 @@
         <template #footer>
             <div class="flex items-center justify-end gap-2 w-full">
                 <u-button
+                    v-if="canEdit"
+                    icon="i-lucide-pencil"
                     color="neutral"
                     variant="ghost"
-                    :label="$t(claim && !canWithdraw ? 'common.close' : 'common.cancel')"
+                    class="me-auto"
+                    :label="$t('common.edit')"
+                    @click="emit('edit')"
+                />
+                <u-button
+                    color="neutral"
+                    variant="ghost"
+                    :label="$t((claim ? !canWithdraw : cannotActReason) ? 'common.close' : 'common.cancel')"
                     @click="isOpen = false"
                 />
 
@@ -197,12 +206,13 @@
                 />
             </div>
         </template>
-    </u-modal>
+    </detail-dialog>
 </template>
 
 <script setup>
 import ClaimCharacterField from '@/Components/ClaimCharacterField.vue';
 import ClaimSourceBadge from '@/Components/ClaimSourceBadge.vue';
+import DetailDialog from '@/Components/DetailDialog.vue';
 import RuneliteContextCard from '@/Components/RuneliteContextCard.vue';
 import TargetHolderList from '@/Components/TargetHolderList.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
@@ -249,11 +259,12 @@ const props = defineProps({
     cannotActReason: { type: String, default: null },
     // Whether the event counts alts — see ClaimCharacterField.
     allowAlts: { type: Boolean, default: true },
+    canEdit: { type: Boolean, default: false },
     standingHere: { type: Array, default: () => [] },
     namesArePublic: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(['update:open']);
+const emit = defineEmits(['update:open', 'edit']);
 
 // A snake or a ladder, as a tile number rather than an index.
 const jumpTarget = computed(() => (
