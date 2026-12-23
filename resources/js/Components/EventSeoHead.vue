@@ -19,6 +19,7 @@ const FALLBACK_KEYS = {
     BINGO: 'seo.bingo_event_desc',
     SKILL_RACE: 'seo.skill_race_event_desc',
     DROP_RACE: 'seo.drop_race_event_desc',
+    BATTLESHIP: 'seo.battleship_event_desc',
 };
 
 const description = computed(() => {

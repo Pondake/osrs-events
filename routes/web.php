@@ -21,6 +21,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\OsrsUsernameController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\BattleshipController;
 use App\Http\Controllers\BingoController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardInviteController;
@@ -303,6 +304,15 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::patch('/events/{event}/bingo', [BingoController::class, 'updateCard'])->name('events.bingo.card');
     Route::post('/events/{event}/bingo/fill', [BingoController::class, 'fill'])->name('events.bingo.fill');
     Route::post('/events/{event}/bingo/reveal', [BingoController::class, 'reveal'])->name('events.bingo.reveal');
+
+    Route::put('/events/{event}/battleship/fleet', [BattleshipController::class, 'placeFleet'])->name('events.battleship.fleet');
+    Route::post('/events/{event}/battleship/squares/{square}/claim', [BattleshipController::class, 'claim'])
+        ->middleware('throttle:60,1')
+        ->name('events.battleship.claim');
+    Route::post('/events/{event}/battleship/squares/{square}/free-shot', [BattleshipController::class, 'freeShot'])->name('events.battleship.free-shot');
+    Route::patch('/events/{event}/battleship/shots/{shot}', [BattleshipController::class, 'review'])->name('events.battleship.review');
+    Route::patch('/events/{event}/battleship/squares/{square}', [BattleshipController::class, 'updateSquare'])->name('events.battleship.square');
+    Route::post('/events/{event}/battleship/fill', [BattleshipController::class, 'fill'])->name('events.battleship.fill');
 
     // Entering a race is a separate decision from being allowed to look at
     // one — see SkillRaceController::enter.

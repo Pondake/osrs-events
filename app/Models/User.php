@@ -265,7 +265,18 @@ class User extends Authenticatable
     /** Whether this account gets the quick-fill beta on events it may edit. */
     public function hasQuickFill(): bool
     {
-        return match (Setting::get('quick_fill_mode')) {
+        return $this->isInBeta('quick_fill_mode');
+    }
+
+    /** Whether this account may create Battleship events. */
+    public function hasBattleship(): bool
+    {
+        return $this->isInBeta('battleship_mode');
+    }
+
+    private function isInBeta(string $setting): bool
+    {
+        return match (Setting::get($setting)) {
             'everyone' => true,
             'admins' => $this->isAdmin(),
             default => false,

@@ -1,6 +1,6 @@
 <template>
     <div class="py-2 space-y-4">
-        <p class="text-sm text-muted">{{ $t('admin.team_assignment_desc') }}</p>
+        <p class="text-sm text-muted">{{ $t(isPair ? 'battleship.teams_step_desc' : 'admin.team_assignment_desc') }}</p>
 
         <!-- The one case that really is blocked, and it isn't blocked by this
              form: you cannot assign a team you don't have. Says so, links to
@@ -16,6 +16,17 @@
             :actions="[{ label: $t('teams.create_team'), color: 'neutral', variant: 'outline', to: '/teams' }]"
         />
 
+        <team-pair
+            v-else-if="isPair"
+            :assigned="assigned"
+            :available="available"
+            :loading="loading"
+            :adding="adding"
+            :locked="locked"
+            @pick="(id) => emit('add', id)"
+            @remove="(team) => emit('remove', team)"
+        />
+
         <template v-else>
             <div class="flex gap-2">
                 <!-- The server name rides along in the label: two teams
@@ -29,7 +40,7 @@
                     class="w-full"
                     @update:model-value="(v) => emit('update:modelValue', v)"
                 />
-                <u-button icon="i-lucide-plus" :aria-label="$t('admin.add_team')" :disabled="!modelValue" :loading="adding" @click="emit('add')" />
+                <u-button icon="i-lucide-plus" :aria-label="$t('admin.add_team')" :disabled="!modelValue" :loading="adding" @click="emit('add', modelValue)" />
             </div>
 
             <!-- Headed and counted. The list was an unlabelled box under a
@@ -77,12 +88,17 @@
 </template>
 
 <script setup>
+import TeamPair from '@/Components/BoardSettings/TeamPair.vue';
+
 defineProps({
     assigned: { type: Array, default: () => [] },
     available: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     adding: { type: Boolean, default: false },
     isEdit: { type: Boolean, default: false },
+    // A battle: exactly two places.
+    isPair: { type: Boolean, default: false },
+    locked: { type: Boolean, default: false },
     // The team currently picked in the dropdown, not yet added.
     modelValue: { type: String, default: null },
 });

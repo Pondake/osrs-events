@@ -55,7 +55,7 @@
                         :description="$t('blueprints.layout_resized')"
                     />
 
-                    <format-fields :form="form" />
+                    <format-fields :form="form" :board="board" />
                 </template>
                 <template #rules>
                     <rules-fields :form="form" />
@@ -118,6 +118,8 @@
                         :available="availableTeams"
                         :loading="loadingTeams"
                         :adding="addingTeam"
+                        :is-pair="isBattle"
+                        :locked="Boolean(board?.sea?.dealt)"
                         is-edit
                         @add="addTeam"
                         @remove="removeTeam"
@@ -184,6 +186,8 @@
                         :available="availableTeams"
                         :loading="loadingTeams"
                         :adding="addingTeam"
+                        :is-pair="isBattle"
+                        :locked="Boolean(board?.sea?.dealt)"
                         @add="addTeam"
                         @remove="removeTeam"
                     />
@@ -351,6 +355,7 @@ function blankForm() {
         reveal: false,
         reveal_limit: null,
         reveal_every_minutes: null,
+        free_shot_every: 10,
         mode: 'SOLO',
         // What happens when the first competitor gets home. CONTINUE is the
         // forgiving default — see the finish_rule migration.
@@ -401,7 +406,8 @@ const metricsForKind = computed(() => site().metricsByKind?.[metricKind.value] ?
  * only exists once you have said the event has teams at all.
  */
 // Claim rules only exist on the types with something to claim.
-const hasRules = computed(() => ['BINGO', 'SNAKES_LADDERS'].includes(form.type));
+const CLAIM_TYPES = ['BINGO', 'SNAKES_LADDERS', 'BATTLESHIP'];
+const hasRules = computed(() => CLAIM_TYPES.includes(form.type));
 
 const steps = computed(() => [
     // First, because it is the step that can answer several of the others.
@@ -560,11 +566,36 @@ function goBack() {
 // A metric belongs to one kind of race. Switching type drops one that no
 // longer belongs to the list on offer — left alone it would submit and be
 // rejected by a rule the user cannot see.
-watch(() => form.type, () => {
+watch(() => form.type, (type, before) => {
+    if (type === 'BATTLESHIP') form.mode = 'TEAM';
+    if (!isEdit.value) leaveTimeToPlace(type, before);
+
     if (form.metric && !metricsForKind.value.includes(form.metric)) {
         form.metric = null;
     }
 });
+
+// Fleets are placed before the start, so a battle that starts today by default
+// would leave no time for it. Undone when another type is chosen.
+const PLACING_DAYS = 2;
+let movedStart = null;
+
+function leaveTimeToPlace(type, before) {
+    const move = (days) => ['start_date', 'end_date'].forEach((key) => {
+        if (!form[key]) return;
+        const date = new Date(form[key]);
+        date.setDate(date.getDate() + days);
+        form[key] = date.toISOString();
+    });
+
+    if (type === 'BATTLESHIP' && form.start_date && new Date(form.start_date) <= new Date()) {
+        move(PLACING_DAYS);
+        movedStart = form.start_date;
+    } else if (before === 'BATTLESHIP') {
+        if (movedStart && form.start_date === movedStart) move(-PLACING_DAYS);
+        movedStart = null;
+    }
+}
 
 // ----------------------------------------------------------------- guilds
 
@@ -608,6 +639,7 @@ watch(() => form.access_mode, (mode) => {
 
 const assignedTeams = ref([]);
 const availableTeams = ref([]);
+const isBattle = computed(() => form.type === 'BATTLESHIP');
 const teamToAdd = ref(null);
 const addingTeam = ref(false);
 const loadingTeams = ref(false);
@@ -684,6 +716,16 @@ function cardFields(board) {
     };
 }
 
+function seaFields(board) {
+    if (!board.sea) return {};
+
+    return {
+        requires_approval: board.sea.requiresApproval,
+        trust_runelite_completions: board.sea.trustRuneliteCompletions,
+        free_shot_every: board.sea.freeShotEvery,
+    };
+}
+
 /**
  * Fill the form from the event being edited.
  *
@@ -707,6 +749,7 @@ function seedFromBoard(board) {
                 ...board,
                 ...dateFields(board),
                 ...cardFields(board),
+            ...seaFields(board),
                 discord_webhook_url: props.webhookUrl ?? '',
                 // Seeded with what the server resolved, so opening the tab and
                 // saving without touching a box writes the same set that was
@@ -1040,10 +1083,12 @@ function submit() {
                 delete payload.dice_roll_limit;
             }
 
+            if (data.type !== 'BATTLESHIP') delete payload.free_shot_every;
+
             // Claim approval is the one card/board setting both a bingo
             // card and an S&L board actually have — only a race type has
             // nothing for it to gate.
-            if (data.type !== 'BINGO' && data.type !== 'SNAKES_LADDERS') {
+            if (!CLAIM_TYPES.includes(data.type)) {
                 delete payload.requires_approval;
                 delete payload.trust_runelite_completions;
             }
@@ -1093,13 +1138,15 @@ function submit() {
             delete payload.dice_roll_limit;
         }
 
+        if (data.type !== 'BATTLESHIP') delete payload.free_shot_every;
+
         // Same rule as the create path: claim approval is the one setting
         // both a bingo card and an S&L board have, so only a race type has
         // nothing for it to gate. Dropping it for everything non-bingo meant
         // an S&L host could flip the toggle off, save, and have the field
         // never leave the browser — the board stayed on approval and the
         // reopened modal read the unchanged value back as "on".
-        if (data.type !== 'BINGO' && data.type !== 'SNAKES_LADDERS') {
+        if (!CLAIM_TYPES.includes(data.type)) {
             delete payload.requires_approval;
             delete payload.trust_runelite_completions;
         }
@@ -1140,6 +1187,7 @@ const FIELD_TABS = {
     reveal: 'rules',
     reveal_limit: 'rules',
     reveal_every_minutes: 'rules',
+    free_shot_every: 'format',
     dice_roll_limit: 'format',
     access_mode: 'access',
     required_guild_id: 'access',
@@ -1219,10 +1267,8 @@ watch(() => form.mode, (mode) => {
     if (props.open && mode === 'TEAM' && !loadingTeams.value && !assignedTeams.value.length && !availableTeams.value.length) loadTeams();
 });
 
-async function addTeam() {
-    if (!teamToAdd.value) return;
-
-    const team = availableTeams.value.find((t) => t.id === teamToAdd.value);
+async function addTeam(id) {
+    const team = availableTeams.value.find((t) => t.id === id);
     if (!team) return;
 
     // Create: staged on the form, written by BoardController::store in the
@@ -1242,7 +1288,7 @@ async function addTeam() {
         const response = await fetch(`${eventPath.value}/teams`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...xsrfHeader() },
-            body: JSON.stringify({ team_id: teamToAdd.value }),
+            body: JSON.stringify({ team_id: team.id }),
             redirect: 'error',
         });
 

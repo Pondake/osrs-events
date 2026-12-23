@@ -31,7 +31,7 @@
                                 </span>
                             </p>
                             <p class="text-xs text-muted flex items-center gap-2">
-                                {{ $t('bingo.square_number', { n: claim.position + 1 }) }}
+                                {{ claim.coordinate ?? $t('bingo.square_number', { n: claim.position + 1 }) }}
                                 <claim-source-badge :via="claim.completedVia" />
                             </p>
                             <!-- One line under the square's own name, not an
@@ -276,6 +276,7 @@ import { router } from '@inertiajs/vue3';
 const props = defineProps({
     open: { type: Boolean, default: false },
     eventId: { type: String, required: true },
+    path: { type: String, default: 'bingo/claims' },
     claims: { type: Array, default: () => [] },
 });
 
@@ -351,7 +352,7 @@ function review(status, event) {
         ? router.optimistic((current) => ({ pending: (current.pending ?? []).filter((c) => c.id !== id) }))
         : router;
 
-    visit.patch(`/events/${props.eventId}/bingo/claims/${id}`, {
+    visit.patch(`/events/${props.eventId}/${props.path}/${id}`, {
         status,
         review_note: note,
     }, {

@@ -136,7 +136,7 @@ class EventParticipationService
      */
     public function enterableTeams(User $user, Event $event): array
     {
-        if ($event->mode !== 'TEAM') {
+        if ($event->mode !== 'TEAM' || ($event->type === 'BATTLESHIP' && $event->eventTeams()->count() >= 2)) {
             return [];
         }
 
@@ -173,6 +173,10 @@ class EventParticipationService
 
         if ($event->mode !== 'TEAM' || $team === null || ! $team->isManagedBy($user)) {
             throw ValidationException::withMessages(['team_id' => trans('events.team_not_yours')]);
+        }
+
+        if ($refusal = app(BattleshipService::class)->teamChangeRefusal($event, $team->id)) {
+            throw ValidationException::withMessages(['team_id' => trans($refusal)]);
         }
 
         BoardTeam::firstOrCreate(

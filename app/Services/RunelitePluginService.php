@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\BattleShot;
+use App\Models\BattleSquare;
 use App\Models\BingoCompletion;
 use App\Models\BingoSquare;
 use App\Models\CompletedTile;
@@ -37,6 +39,8 @@ class RunelitePluginService
         private TargetProgressService $progress,
         private EventStandingsService $standings,
         private BoardLeaderboardService $leaderboard,
+        private BattleshipService $battleship,
+        private BattleshipNotifier $battleNotifier,
     ) {}
 
     /**
@@ -137,6 +141,10 @@ class RunelitePluginService
             ];
         }
 
+        if ($event->type === 'BATTLESHIP') {
+            return $this->battleStanding($event, $user);
+        }
+
         if ($event->board === null || ! $this->playerBoards->hasTeam($event, $user)) {
             return null;
         }
@@ -150,6 +158,28 @@ class RunelitePluginService
             'pending' => (int) ($this->tile($event, $user)['state'] === 'pending'),
             'rank' => $playerBoard === null ? null : $entries->firstWhere('playerId', $playerBoard->id)['rank'] ?? null,
             'entrants' => $entries->count(),
+        ];
+    }
+
+    /** Squares fired at, as the panel's "at of" counter; the enemy fleet decides the rank. */
+    private function battleStanding(Event $event, User $user): ?array
+    {
+        $sea = $event->battleSea;
+        $team = $sea === null ? null : $this->battleship->teamFor($event, $user);
+
+        if ($team === null) {
+            return null;
+        }
+
+        $state = $this->battleship->state($event, $sea);
+        $leader = $this->battleship->leaderId($event, $sea);
+
+        return [
+            'at' => collect($state['teams'])->firstWhere('id', $team->id)['shots'],
+            'of' => $sea->squareCount(),
+            'pending' => collect($state['shots'])->where('teamId', $team->id)->where('status', 'PENDING')->count(),
+            'rank' => $leader === null ? null : ($leader === $team->id ? 1 : 2),
+            'entrants' => count($state['teams']),
         ];
     }
 
@@ -210,7 +240,7 @@ class RunelitePluginService
     {
         return Event::query()
             ->playedBy($user)
-            ->with(['board', 'bingoCard'])
+            ->with(['board', 'bingoCard', 'battleSea'])
             ->orderBy('title')
             ->get()
             ->filter(fn (Event $event) => $this->access->hasAccess($user, $event))
@@ -296,15 +326,19 @@ class RunelitePluginService
     {
         return Event::query()
             ->playedBy($user)
-            ->whereIn('type', ['BINGO', 'SNAKES_LADDERS'])
+            ->whereIn('type', ['BINGO', 'SNAKES_LADDERS', 'BATTLESHIP'])
             ->whereNull('paused_at')
-            ->with(['board', 'bingoCard'])
+            ->with(['board', 'bingoCard', 'battleSea'])
             ->orderBy('title')
             ->get()
             ->reject(fn (Event $event) => $event->isEnded() || $event->isUpcoming() || ! $this->access->hasAccess($user, $event))
             ->map(fn (Event $event) => [
                 'event' => $event,
-                'targets' => $event->type === 'BINGO' ? $this->squareTargets($event, $user) : $this->tileTargets($event, $user),
+                'targets' => match ($event->type) {
+                    'BINGO' => $this->squareTargets($event, $user),
+                    'BATTLESHIP' => $this->seaTargets($event, $user),
+                    default => $this->tileTargets($event, $user),
+                },
             ])
             ->values();
     }
@@ -434,7 +468,23 @@ class RunelitePluginService
                 'reviewed_at' => $completed->reviewed_at->toIso8601String(),
             ]);
 
-        return $squares->merge($tiles)
+        $shots = BattleShot::query()
+            ->where('marked_by', $user->id)
+            ->where('completed_via', 'RUNELITE')
+            ->whereNotNull('reviewed_at')
+            ->with('square.task', 'square.sea.event')
+            ->latest('reviewed_at')
+            ->limit($limit)
+            ->get()
+            ->map(fn (BattleShot $shot) => [
+                'id' => $shot->id,
+                'label' => $shot->square?->label(),
+                'event_title' => $shot->square?->sea?->event?->title,
+                'status' => $shot->status,
+                'reviewed_at' => $shot->reviewed_at->toIso8601String(),
+            ]);
+
+        return $squares->merge($tiles)->merge($shots)
             ->sortByDesc('reviewed_at')
             ->take($limit)
             ->values()
@@ -513,13 +563,19 @@ class RunelitePluginService
                             'done' => $done,
                         ];
 
+                        if ($target['kind'] === 'battle_square') {
+                            break;
+                        }
+
                         continue;
                     }
                 }
 
-                $status = $target['kind'] === 'bingo_square'
-                    ? $this->claimSquare($event, $target['model'], $user, $pluginCompletion)
-                    : $this->claimTile($event, $target['model'], $user, $pluginCompletion);
+                $status = match ($target['kind']) {
+                    'bingo_square' => $this->claimSquare($event, $target['model'], $user, $pluginCompletion),
+                    'battle_square' => $this->fireAt($event, $target['model'], $user, $pluginCompletion),
+                    default => $this->claimTile($event, $target['model'], $user, $pluginCompletion),
+                };
 
                 if ($status !== null) {
                     $claims[] = [
@@ -528,6 +584,11 @@ class RunelitePluginService
                         ...self::describe($target),
                         'status' => $status,
                     ];
+
+                    // One kill is one shot, however many squares ask for it.
+                    if ($target['kind'] === 'battle_square') {
+                        break;
+                    }
                 }
             }
 
@@ -591,6 +652,27 @@ class RunelitePluginService
             ->values();
     }
 
+    /** Every square this team can still fire at, the quickest to finish first. */
+    private function seaTargets(Event $event, User $user): Collection
+    {
+        $sea = $event->battleSea;
+        $team = $sea?->isDealt() ? $this->battleship->teamFor($event, $user) : null;
+
+        if ($team === null) {
+            return collect();
+        }
+
+        return $sea->squares()
+            ->with('task')
+            ->whereDoesntHave('shots', fn ($q) => $q->where('team_id', $team->id)->whereIn('status', ['PENDING', 'APPROVED']))
+            ->orderBy('required_count')
+            ->orderBy('position')
+            ->get()
+            ->filter(fn (BattleSquare $square) => $square->task?->wiki_page_id !== null)
+            ->map(fn (BattleSquare $square) => $this->target('battle_square', $square, $square->label()))
+            ->values();
+    }
+
     private function tileTargets(Event $event, User $user): Collection
     {
         $board = $event->board;
@@ -619,7 +701,7 @@ class RunelitePluginService
         return collect([$this->target('tile', $tile, $tile->title_override ?: $tile->task->title)]);
     }
 
-    private function target(string $kind, BingoSquare|Tile $model, ?string $label): array
+    private function target(string $kind, BingoSquare|BattleSquare|Tile $model, ?string $label): array
     {
         return [
             'kind' => $kind,
@@ -645,7 +727,15 @@ class RunelitePluginService
      */
     private function advance(Event $event, array $target, User $user, PluginCompletion $pluginCompletion): ?int
     {
-        if ($target['kind'] === 'bingo_square') {
+        if ($target['kind'] === 'battle_square') {
+            $team = $this->battleship->teamFor($event, $user);
+
+            if ($team === null) {
+                return null;
+            }
+
+            $key = TargetProgressService::teamKey($team->id);
+        } elseif ($target['kind'] === 'bingo_square') {
             $competitor = $this->bingo->competitorFor($event, $user);
 
             if ($competitor === null) {
@@ -694,6 +784,33 @@ class RunelitePluginService
         $this->finishes->evaluateBingo($event, $competitor);
 
         return $completion->status;
+    }
+
+    private function fireAt(Event $event, BattleSquare $square, User $user, PluginCompletion $pluginCompletion): ?string
+    {
+        EventParticipant::firstOrCreate(['event_id' => $event->id, 'user_id' => $user->id]);
+
+        $sea = $event->battleSea;
+        $team = $this->battleship->teamFor($event, $user);
+        $shot = $team === null ? null : $this->battleship->fire($square, $team->id, [
+            'marked_by' => $user->id,
+            'completed_via' => 'RUNELITE',
+            'plugin_completion_id' => $pluginCompletion->id,
+            'rsn' => $user->characterFor($event, $pluginCompletion->rsn)?->username,
+            'status' => $sea->initialClaimStatus('RUNELITE', $user, filled($pluginCompletion->doubts), $pluginCompletion->rsn),
+            'claimed_at' => $pluginCompletion->occurred_at?->min(now()) ?? now(),
+        ]);
+
+        if ($shot === null) {
+            return null;
+        }
+
+        if ($shot->status === 'APPROVED') {
+            $this->battleNotifier->landed($event, $shot->load('square.task', 'markedBy'), $this->battleship->resultAt($event, $sea, $team->id, $square->position));
+            $this->finishes->evaluateBattleship($event, $team->id);
+        }
+
+        return $shot->status;
     }
 
     private function claimTile(Event $event, Tile $tile, User $user, PluginCompletion $pluginCompletion): ?string

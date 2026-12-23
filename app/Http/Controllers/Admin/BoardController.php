@@ -53,7 +53,7 @@ class BoardController extends Controller
         // back — see restore(). They are listed dimmed and last rather than
         // in place, so the list still reads as "the events" at a glance.
         $boards = Event::withTrashed()
-            ->with(['authors.user:id,discord_username,nickname,avatar_url', 'eventTeams.team', 'board', 'bingoCard'])
+            ->with(['authors.user:id,discord_username,nickname,avatar_url', 'eventTeams.team', 'board', 'bingoCard', 'battleSea'])
             ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.$search.'%'))
             // Paused/active only make sense among events still standing —
             // 'deleted' is its own branch below, via onlyTrashed().
@@ -71,6 +71,7 @@ class BoardController extends Controller
                 ...$event->toArray(),
                 'share_visits' => $event->share_visits,
                 'card' => EventCard::cardSettings($event->bingoCard),
+                'sea' => EventCard::seaSettings($event->battleSea),
             ]),
             // Keyed by event id, because this page edits whichever row was
             // clicked. Built from the same catalogue the event page uses, so

@@ -3,8 +3,8 @@
         <!-- How claims are handled, apart from what the game is: the Format
              step had grown to a page and a half once lockout and reveal
              joined it. -->
-        <u-form-field :description="$t(isBingo ? 'bingo.requires_approval_desc' : 'board.requires_approval_desc')">
-            <u-switch v-model="form.requires_approval" :label="$t(isBingo ? 'bingo.requires_approval' : 'board.requires_approval')" />
+        <u-form-field :description="$t(`${namespace}.requires_approval_desc`)">
+            <u-switch v-model="form.requires_approval" :label="$t(`${namespace}.requires_approval`)" />
         </u-form-field>
 
         <u-form-field v-if="form.requires_approval" :description="$t('board.trust_runelite_desc')">
@@ -59,4 +59,5 @@ const props = defineProps({
 });
 
 const isBingo = computed(() => props.form.type === 'BINGO');
+const namespace = computed(() => ({ BINGO: 'bingo', BATTLESHIP: 'battleship' }[props.form.type] ?? 'board'));
 </script>

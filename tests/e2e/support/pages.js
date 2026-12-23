@@ -11,6 +11,8 @@ export const EVENT_TITLES = [
     'Invite only night',
     'Teams of four',
     'Photo finish',
+    'E2E Battle',
+    'E2E Battle setup',
 ];
 
 export const PAGES = {

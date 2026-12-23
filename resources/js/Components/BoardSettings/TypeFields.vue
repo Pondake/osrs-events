@@ -27,13 +27,22 @@
                 </button>
             </div>
 
-            <figure v-if="preview" class="w-full max-w-xs mx-auto sm:max-w-none sm:sticky sm:top-0">
+            <figure v-if="preview || isBattle" class="w-full max-w-xs mx-auto sm:max-w-none sm:sticky sm:top-0">
+                <div
+                    v-if="isBattle"
+                    role="img"
+                    :aria-label="$t('events.type_preview_alt', { type: previewLabel })"
+                    class="grid w-full aspect-[4/5] place-items-center rounded-lg bg-elevated p-2 ring ring-default"
+                >
+                    <sea-demo :key="String(reducedMotion)" :still="reducedMotion" class="w-full" />
+                </div>
                 <!-- Muted, looping and only a few seconds long, so it plays
                      on its own; someone who asked for reduced motion gets the
                      still frame. One fixed box for all four clips: a preview
                      that changed height on hover moved the option under the
                      pointer. -->
                 <video
+                    v-else
                     :key="preview.video"
                     :poster="preview.poster"
                     :width="preview.width"
@@ -59,6 +68,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import SeaDemo from '@/Components/Battleship/SeaDemo.vue';
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -107,6 +117,7 @@ const options = computed(() => (usePage().props?.site?.eventTypes ?? []).map((ty
 const hovered = ref(null);
 const shown = computed(() => hovered.value ?? props.form.type);
 const preview = computed(() => PREVIEWS[shown.value] ?? null);
+const isBattle = computed(() => shown.value === 'BATTLESHIP');
 const previewLabel = computed(() => options.value.find((o) => o.value === shown.value)?.label ?? '');
 
 const reducedMotion = ref(false);

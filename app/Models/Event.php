@@ -165,7 +165,7 @@ class Event extends Model
      */
     public function canBeFinished(): bool
     {
-        return in_array($this->type, ['SNAKES_LADDERS', 'BINGO'], true);
+        return in_array($this->type, ['SNAKES_LADDERS', 'BINGO', 'BATTLESHIP'], true);
     }
 
     /**
@@ -309,6 +309,8 @@ class Event extends Model
         // .experience`, so this reuses the whole standings pipeline — the
         // only thing that differs is which branch of the response is read.
         'DROP_RACE' => ['icon' => 'i-lucide-swords', 'available' => true, 'needsMetric' => true, 'metricKind' => 'boss'],
+        // Behind `battleship_mode` until its trial battle — see availableTo().
+        'BATTLESHIP' => ['icon' => 'i-lucide-ship', 'available' => true, 'needsMetric' => false, 'metricKind' => null],
     ];
 
     /**
@@ -409,6 +411,15 @@ class Event extends Model
         return array_keys(array_filter(self::EVENT_TYPES, fn ($meta) => $meta['available']));
     }
 
+    /** @return array<int, string> the types this account may make an event of */
+    public static function availableTo(?User $user): array
+    {
+        return array_values(array_filter(
+            self::availableTypes(),
+            fn (string $type) => $type !== 'BATTLESHIP' || ($user?->hasBattleship() ?? false),
+        ));
+    }
+
     /**
      * hasOne, not hasMany: a Snakes & Ladders event has exactly one board.
      * Null for any event type that doesn't use one.
@@ -490,6 +501,12 @@ class Event extends Model
     public function bingoCard(): HasOne
     {
         return $this->hasOne(BingoCard::class);
+    }
+
+    /** The sea of a BATTLESHIP event, null for every other type. */
+    public function battleSea(): HasOne
+    {
+        return $this->hasOne(BattleSea::class);
     }
 
     public function authors(): HasMany

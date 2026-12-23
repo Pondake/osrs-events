@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BattleShot;
 use App\Models\BingoCompletion;
 use App\Models\BoardAuthor;
 use App\Models\BoardInvite;
@@ -338,6 +339,10 @@ class AccountDeletionService
 
         if ($event->bingoCard !== null) {
             BingoCompletion::whereIn('bingo_square_id', $event->bingoCard->squares()->pluck('id'))->delete();
+        }
+
+        if ($event->battleSea !== null) {
+            BattleShot::whereIn('battle_square_id', $event->battleSea->squares()->select('id'))->delete();
         }
 
         EventStanding::where('event_id', $event->id)->delete();

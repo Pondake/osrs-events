@@ -9,6 +9,7 @@ use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventFinish;
 use App\Models\PlayerBoard;
+use App\Models\Team;
 use App\Models\User;
 use App\Support\AnnouncementTrigger;
 use App\Support\NotificationCategory;
@@ -63,6 +64,7 @@ class EventFinishService
 {
     public function __construct(
         private readonly BingoService $bingo,
+        private readonly BattleshipService $battleship,
         private readonly PushNotifier $push,
         private readonly DiscordAnnouncer $discord,
     ) {}
@@ -161,6 +163,14 @@ class EventFinishService
             // host got round to signing that square off.
             finishedAt: $this->bingoWonAt($card, $positions, $submittedAt->all()),
         );
+    }
+
+    /** A battle is finished by the team that sank everything the other side had. */
+    public function evaluateBattleship(Event $event, string $teamId): ?EventFinish
+    {
+        $sankAt = $event->battleSea === null ? null : $this->battleship->sankFleetAt($event, $event->battleSea, $teamId);
+
+        return $this->record($event, userId: null, teamId: $teamId, finished: $sankAt !== null, displayName: null, finishedAt: $sankAt);
     }
 
     /**
@@ -368,6 +378,10 @@ class EventFinishService
             return $at === null ? null : Carbon::parse($at);
         }
 
+        if ($event->battleSea !== null) {
+            return $this->battleContenderAt($event);
+        }
+
         $card = $event->bingoCard;
 
         if ($card === null) {
@@ -414,6 +428,16 @@ class EventFinishService
         }
 
         return $earliest;
+    }
+
+    /** The earliest moment at which a team would have won if its waiting claims are approved. */
+    private function battleContenderAt(Event $event): ?Carbon
+    {
+        return $event->eventTeams()->pluck('team_id')
+            ->filter(fn (string $teamId) => $this->battleship->sankFleetAt($event, $event->battleSea, $teamId) === null)
+            ->map(fn (string $teamId) => $this->battleship->sankFleetAt($event, $event->battleSea, $teamId, ['APPROVED', 'PENDING']))
+            ->filter()
+            ->min();
     }
 
     /**
@@ -528,6 +552,10 @@ class EventFinishService
         // earliestContenderAt(). This is rendered on every page load AND sent
         // on every live push, so a per-row query here is a per-row query
         // several times a minute for every open browser.
+        if ($event->type === 'BATTLESHIP' && $event->isEnded() && ! $event->finishes()->exists()) {
+            return $this->battlePlaces($event, $namesArePublic);
+        }
+
         $contenderAt = $this->earliestContenderAt($event);
 
         return $event->finishes()
@@ -560,6 +588,25 @@ class EventFinishService
                 'avatarUrl' => $namesArePublic ? ($finish->team?->icon_url ?? $finish->user?->avatar_url) : null,
             ])
             ->all();
+    }
+
+    /** A battle that ran out of time with both fleets afloat is won on what was sunk and hit. */
+    private function battlePlaces(Event $event, bool $namesArePublic): array
+    {
+        $sea = $event->battleSea;
+        $leaderId = $sea === null ? null : $this->battleship->leaderId($event, $sea);
+        $team = $leaderId === null ? null : Team::find($leaderId);
+
+        return $team === null ? [] : [[
+            'id' => $team->id,
+            'rank' => 1,
+            'finishedAt' => ($event->closed_at ?? $event->end_date)?->toIso8601String(),
+            'provisional' => $this->battleship->pendingQueue($sea) !== [],
+            'userId' => null,
+            'teamId' => $namesArePublic ? $team->id : null,
+            'label' => $namesArePublic ? $team->name : trans('events.anonymous_player'),
+            'avatarUrl' => $namesArePublic ? $team->icon_url : null,
+        ]];
     }
 
     /**

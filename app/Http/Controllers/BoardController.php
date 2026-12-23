@@ -18,6 +18,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Models\UserGuild;
 use App\Notifications\EventStatusChanged;
+use App\Services\BattleshipService;
 use App\Services\BingoService;
 use App\Services\BoardAccessService;
 use App\Services\BoardLeaderboardService;
@@ -67,7 +68,7 @@ class BoardController extends Controller
      * board card. Naming the columns here fixes it for every caller at once;
      * the pages only ever read the name and the avatar.
      */
-    private const EVENT_WITH = ['authors.user:id,discord_username,nickname,avatar_url', 'eventTeams.team', 'board', 'bingoCard'];
+    private const EVENT_WITH = ['authors.user:id,discord_username,nickname,avatar_url', 'eventTeams.team', 'board', 'bingoCard', 'battleSea'];
 
     /**
      * Public event list. Deliberately reachable without auth: it's the page
@@ -275,8 +276,9 @@ class BoardController extends Controller
         $standingRows = EventStanding::where('user_id', $user->id)->orderBy('gained')->get()->keyBy('event_id');
 
         $bingoService = app(BingoService::class);
+        $battleship = app(BattleshipService::class);
 
-        $entries = $events->map(function (Event $event) use ($tileCounts, $playerBoards, $standingRows, $standings, $user, $bingoService) {
+        $entries = $events->map(function (Event $event) use ($tileCounts, $playerBoards, $standingRows, $standings, $user, $bingoService, $battleship) {
             $entry = [
                 // What the row IS, for the icon and the meta line. The detail
                 // block below is keyed on what data exists instead, so an
@@ -285,6 +287,7 @@ class BoardController extends Controller
                 'kind' => match ($event->type) {
                     'SNAKES_LADDERS' => 'board',
                     'BINGO' => 'bingo',
+                    'BATTLESHIP' => 'battle',
                     default => 'race',
                 },
                 'board' => EventCard::for($event),
@@ -312,6 +315,10 @@ class BoardController extends Controller
                         $bingoService->competitorFor($event, $user) ?? ['team_id' => null, 'user_id' => $user->id],
                     ),
                 ];
+            }
+
+            if ($event->type === 'BATTLESHIP' && $event->battleSea) {
+                $entry['battle'] = $battleship->enemyWaters($event, $event->battleSea, $user);
             }
 
             if ($event->board && ($pb = $playerBoards->get($event->board->id))) {
@@ -422,6 +429,10 @@ class BoardController extends Controller
 
         if ($event->type === 'BINGO') {
             return $this->showBingo($event, app(BingoService::class), $finishes);
+        }
+
+        if ($event->type === 'BATTLESHIP') {
+            return $this->showBattleship($event, app(BattleshipService::class), $finishes);
         }
 
         // A read, not a get-or-create. This used to hand a player board to
@@ -896,6 +907,48 @@ class BoardController extends Controller
         ];
     }
 
+    /**
+     * The battle, plus what only this viewer's team may know: its own fleet
+     * and its own claims.
+     */
+    private function showBattleship(Event $event, BattleshipService $battleship, EventFinishService $finishes): Response
+    {
+        $sea = $event->battleSea;
+        $user = Auth::user();
+        $access = app(BoardAccessService::class);
+        $participation = app(EventParticipationService::class);
+        $canEdit = $user?->canEditEvent($event) ?? false;
+        $namesArePublic = $access->canSeeParticipants($user, $event);
+        $team = $user !== null && $access->hasAccess($user, $event) ? $battleship->teamFor($event, $user) : null;
+
+        return Inertia::render('Events/Battleship', [
+            'event' => EventCard::for($event),
+            'battle' => $battleship->state($event, $sea, $namesArePublic),
+            'squares' => $battleship->squares($sea, $canEdit),
+            'myTeamId' => $team?->id,
+            'isCaptain' => $team !== null && $battleship->isCaptain($team, $user),
+            'fleet' => $team === null ? null : $battleship->fleetFor($sea, $team),
+            'claims' => (object) ($team === null ? [] : $battleship->claimsFor($sea, $team, $user)),
+            'progress' => (object) app(TargetProgressService::class)->forSea($sea, $team),
+            'finishes' => $finishes->places($event, $namesArePublic),
+            'pending' => $canEdit ? $battleship->pendingQueue($sea) : [],
+            'settled' => $canEdit ? $battleship->settledClaims($sea) : [],
+            'needsInvite' => $access->needsInvite($user, $event),
+            'canStream' => $namesArePublic,
+            'needsTeam' => $user !== null && $participation->needsTeam($user, $event),
+            'teamOptions' => $user === null ? [] : $participation->enterableTeams($user, $event),
+            'joined' => $participation->has($user, $event),
+            'canEdit' => $canEdit,
+            'shareVisits' => $canEdit ? $event->share_visits : null,
+            'webhookUrl' => $canEdit ? $event->discord_webhook_url : null,
+            'webhookFailedAt' => $canEdit ? $event->discord_webhook_failed_at : null,
+            'announcements' => $this->announcementSettings($event, $canEdit),
+            'launchpad' => EventLaunchpad::for($event, $user, $canEdit),
+            'viewingAsAdmin' => $user !== null && $access->isAdminOnlyView($user, $event),
+            'adminEditUrl' => $user === null ? null : $this->adminEditUrl($user, $event),
+        ]);
+    }
+
     private function showMetricRace(Event $event, EventStandingsService $standings): Response
     {
         $user = Auth::user();
@@ -982,7 +1035,7 @@ class BoardController extends Controller
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             // Only creatable types — a planned one is advertised in the UI
             // as coming soon, which is not the same as being selectable.
-            'type' => ['nullable', Rule::in(Event::availableTypes())],
+            'type' => ['nullable', Rule::in(Event::availableTo($request->user()))],
             // Required only for the types that race on one, and rejected
             // for the ones that don't — a Snakes & Ladders event carrying a
             // metric would be a value nothing ever reads.
@@ -1004,6 +1057,7 @@ class BoardController extends Controller
             // can ever meet.
             'win_lines' => ['nullable', 'array', 'min:1'],
             'win_lines.*' => [Rule::in(BingoCard::LINE_KINDS)],
+            'free_shot_every' => ['nullable', 'integer', 'min:1', 'max:64'],
             'mode' => ['nullable', 'in:SOLO,TEAM'],
             // What happens when the first competitor gets home. Nullable
             // rather than defaulted here: the column's own default is
@@ -1043,6 +1097,16 @@ class BoardController extends Controller
         // One submission, two rows: the competition and its Snakes &
         // Ladders payload. EVENT_FIELDS / BOARD_FIELDS decide which half each
         // key belongs to, so the form stays one form.
+        // Two teams, and the first to sink the other wins: neither is a choice.
+        if (($data['type'] ?? null) === 'BATTLESHIP') {
+            $data['mode'] = 'TEAM';
+            $data['finish_rule'] = 'STOP';
+
+            if ($teamIds->count() > 2) {
+                throw ValidationException::withMessages(['team_ids' => trans('battleship.two_teams_only')]);
+            }
+        }
+
         $event = DB::transaction(function () use ($data, $request) {
             $event = Event::create([
                 'id' => (string) str()->uuid(),
@@ -1095,6 +1159,15 @@ class BoardController extends Controller
                 // first edit: a bingo card has to be clickable the moment it
                 // exists, and a missing row renders as a hole in the grid.
                 app(BingoService::class)->ensureSquares($card);
+            }
+
+            if ($event->type === 'BATTLESHIP') {
+                app(BattleshipService::class)->ensureSquares($event->battleSea()->create([
+                    'size' => 8,
+                    'requires_approval' => $data['requires_approval'] ?? true,
+                    'trust_runelite_completions' => $data['trust_runelite_completions'] ?? true,
+                    'free_shot_every' => array_key_exists('free_shot_every', $data) ? $data['free_shot_every'] : 10,
+                ]));
             }
 
             $extraAuthorIds = collect($data['author_ids'] ?? [])
@@ -1210,6 +1283,7 @@ class BoardController extends Controller
             'reveal_every_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'win_lines' => ['sometimes', 'nullable', 'array', 'min:1'],
             'win_lines.*' => [Rule::in(BingoCard::LINE_KINDS)],
+            'free_shot_every' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:64'],
             'mode' => ['sometimes', 'in:SOLO,TEAM'],
             // Editable mid-event on purpose: a host who set out to run a
             // race and finds half the clan still playing can let it run on,
@@ -1273,6 +1347,10 @@ class BoardController extends Controller
 
         // The form always sends the editor list, so a co-host saving other
         // settings resubmits it unchanged; only an actual change is refused.
+        if ($event->type === 'BATTLESHIP' && $event->battleSea) {
+            $data = $this->battleshipChanges($event, $data);
+        }
+
         if (array_key_exists('author_ids', $data) && ! $asAdmin && ! $request->user()->isEventOwner($event)) {
             $ownerIds = $event->authors()->where('is_owner', true)->pluck('user_id');
             $current = $event->authors()->where('is_owner', false)->pluck('user_id')->sort()->values();
@@ -1354,6 +1432,42 @@ class BoardController extends Controller
         }
 
         return back()->with('board-save', trans('admin.board_updated'));
+    }
+
+    /**
+     * The sea's share of a settings save. The rules both captains agreed to
+     * play by hold still once the tasks are on the sea, and once the fleets
+     * have been shown the battle cannot be stretched open again.
+     */
+    private function battleshipChanges(Event $event, array $data): array
+    {
+        $sea = $event->battleSea;
+        $data = collect($data)->except(['mode', 'finish_rule'])->all();
+
+        if (array_key_exists('start_date', $data) && blank($data['start_date'])) {
+            throw ValidationException::withMessages(['start_date' => trans('validation.start_date_required')]);
+        }
+
+        if ($sea->isDealt()) {
+            if (isset($data['start_date']) && ! $event->start_date->equalTo($data['start_date'])) {
+                throw ValidationException::withMessages(['start_date' => trans('battleship.start_locked')]);
+            }
+
+            if (array_key_exists('end_date', $data) && $event->isEnded() && ! $event->end_date?->equalTo($data['end_date'] ?? '')) {
+                throw ValidationException::withMessages(['end_date' => trans('battleship.no_reopen')]);
+            }
+
+            if (array_key_exists('free_shot_every', $data) && (int) $data['free_shot_every'] !== (int) $sea->free_shot_every) {
+                throw ValidationException::withMessages(['free_shot_every' => trans('battleship.free_shots_locked')]);
+            }
+        }
+
+        $sea->update(collect($data)
+            ->only(['requires_approval', 'trust_runelite_completions', 'free_shot_every'])
+            ->reject(fn ($value, $key) => $value === null && $key !== 'free_shot_every')
+            ->all());
+
+        return $data;
     }
 
     /**
@@ -1464,6 +1578,10 @@ class BoardController extends Controller
         // a second round of "it is over" to everybody.
         if ($closed === $event->isClosed()) {
             return back();
+        }
+
+        if (! $closed && $event->battleSea?->isDealt()) {
+            return back()->with('board-save-error', trans('battleship.no_reopen'));
         }
 
         $finishes->close($event, $closed);
@@ -1647,6 +1765,10 @@ class BoardController extends Controller
 
         abort_unless($asAdmin || Team::visibleTo($request->user())->whereKey($data['team_id'])->exists(), 403);
 
+        if ($refusal = app(BattleshipService::class)->teamChangeRefusal($event, $data['team_id'])) {
+            throw ValidationException::withMessages(['team_id' => trans($refusal)]);
+        }
+
         BoardTeam::firstOrCreate(
             ['event_id' => $event->id, 'team_id' => $data['team_id']],
             ['id' => (string) str()->uuid()],
@@ -1668,7 +1790,12 @@ class BoardController extends Controller
     {
         $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
+        if ($refusal = app(BattleshipService::class)->teamChangeRefusal($event)) {
+            throw ValidationException::withMessages(['team_id' => trans($refusal)]);
+        }
+
         BoardTeam::where('event_id', $event->id)->where('team_id', $team->id)->delete();
+        $event->battleSea?->ships()->where('team_id', $team->id)->delete();
 
         AuditLog::record('board.team_removed', $event, [], $team);
 

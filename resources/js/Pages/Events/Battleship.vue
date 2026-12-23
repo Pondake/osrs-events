@@ -1,0 +1,544 @@
+<template>
+    <event-seo-head :event="liveEvent" />
+
+    <u-main>
+        <u-page>
+            <u-container class="py-6 sm:py-8">
+                <u-breadcrumb :items="breadcrumbs" class="mb-4" />
+
+                <event-page-header>
+                    <event-type-heading :event="liveEvent" :streaming="streaming" :stale="stale" :share-visits="shareVisits">
+                        <template #meta>
+                            <span class="inline-flex items-center gap-1.5">
+                                <u-icon name="i-lucide-grid-3x3" class="size-4 shrink-0" />
+                                {{ $t('battleship.size_meta', { size }) }}
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <u-icon name="i-lucide-trophy" class="size-4 shrink-0" />
+                                {{ $t('battleship.rule_meta') }}
+                            </span>
+                        </template>
+                    </event-type-heading>
+
+                    <template #actions>
+                        <u-button
+                            :href="`/events/${liveEvent.id}/participants`"
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            icon="i-lucide-users-round"
+                            :label="$t('participants.open')"
+                        />
+                        <join-event-button
+                            v-if="!joined && !needsInvite && !isPaused && status !== 'ended'"
+                            :event-id="liveEvent.id"
+                            :needs-team="needsTeam"
+                            :teams="teamOptions"
+                            :quiet="canEdit || isCaptain"
+                            size="sm"
+                        />
+                        <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
+                        <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
+                        <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
+                    </template>
+                </event-page-header>
+
+                <event-notices
+                    :event="liveEvent"
+                    :finishes="liveFinishes"
+                    :can-edit="canEdit"
+                    :viewing-as-admin="viewingAsAdmin"
+                    :admin-edit-url="adminEditUrl"
+                    :webhook-failed-at="webhookFailedAt"
+                    class="mb-6"
+                />
+
+                <client-only>
+                    <event-launchpad v-if="launchpad" :event="liveEvent" :launchpad="launchpad" class="mb-6" @settings="openSettings" />
+                </client-only>
+
+                <div v-if="pending.length" class="hidden sm:block mb-6">
+                    <review-queue-bar :claims="pending" @open="reviewAll" />
+                </div>
+
+                <invite-code-card v-if="needsInvite && status !== 'ended'" :event-id="event.id" class="mb-6" />
+
+                <u-alert
+                    v-if="notice"
+                    :color="notice.color"
+                    variant="subtle"
+                    :icon="notice.icon"
+                    :title="$t(`battleship.${notice.key}`)"
+                    :description="notice.desc ? $t(`battleship.${notice.desc}`) : undefined"
+                    :actions="canEdit && notice.key === 'blocked_teams' ? [{ label: $t('battleship.pick_teams'), color: 'neutral', variant: 'outline', onClick: () => openSettings('teams') }] : undefined"
+                    orientation="horizontal"
+                    class="mb-6"
+                />
+
+                <div
+                    v-if="canEdit && !battle.dealtAt && status !== 'ended'"
+                    class="mb-6 flex flex-col gap-3 rounded-lg p-4 ring sm:flex-row sm:items-center"
+                    :class="emptySquares ? 'ring-primary/60 bg-primary/5' : 'ring-default bg-default'"
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-highlighted">
+                            {{ emptySquares === squares.length ? $t('battleship.setup_title') : $t('battleship.setup_progress', { filled: squares.length - emptySquares, total: squares.length }) }}
+                        </p>
+                        <p class="text-sm text-muted">{{ $t('battleship.setup_desc', { total: squares.length }) }}</p>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap gap-2">
+                        <u-button
+                            v-if="emptySquares"
+                            icon="i-lucide-dices"
+                            :loading="filling"
+                            :label="emptySquares === squares.length ? $t('battleship.fill_random') : $t('tile_list.fill_empty')"
+                            @click="fillTasks"
+                        />
+                        <u-button color="neutral" variant="outline" icon="i-lucide-list-ordered" :label="$t('battleship.tasks_open')" @click="showTasks = true" />
+                    </div>
+                </div>
+
+                <section class="space-y-4 sm:space-y-6" data-battle>
+                    <battle-score :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" />
+
+                    <client-only v-if="!battle.dealtAt">
+                        <fleet-placer
+                            v-if="fleet && status !== 'ended'"
+                            :event-id="liveEvent.id"
+                            :size="size"
+                            :saved="fleet"
+                            :locked="myTeam?.ready ?? false"
+                            :is-captain="isCaptain"
+                        />
+                    </client-only>
+
+                    <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,min(58%,max(30rem,100svh-12.5rem)))_minmax(0,1fr)] lg:gap-8">
+                        <div class="min-w-0">
+                            <div class="mb-3 grid grid-cols-2 gap-2 lg:hidden" role="group" :aria-label="$t('battleship.teams_playing')">
+                                <u-button
+                                    v-for="side in seas"
+                                    :key="side.key"
+                                    class="justify-center"
+                                    color="neutral"
+                                    :variant="tab === side.key ? 'solid' : 'outline'"
+                                    :aria-pressed="tab === side.key"
+                                    :label="side.title"
+                                    @click="tab = side.key"
+                                />
+                            </div>
+
+                            <div ref="farSea" class="scroll-mt-18" :class="tab === 'far' ? '' : 'max-lg:hidden'" data-sea="far">
+                                <div class="mb-2 flex h-6 items-center gap-3 max-lg:hidden">
+                                    <h2 class="shrink-0 text-base! font-semibold text-highlighted">{{ seas[0].title }}</h2>
+                                    <p class="ml-auto truncate text-sm text-muted">{{ pointed ?? $t('battleship.sea_hint') }}</p>
+                                </div>
+                                <battle-sea
+                                    class="max-sm:-mx-4 max-sm:border-x-0"
+                                    :size="size"
+                                    :ships="seas[0].ships"
+                                    :shots="seas[0].shots"
+                                    :flag="seas[0].flag"
+                                    :squares="squares"
+                                    :selected="picked?.position ?? null"
+                                    :hovered="hoveredTask"
+                                    :near="near"
+                                    @select="select"
+                                    @hover="hoveredSquare = $event"
+                                />
+                            </div>
+                            <battle-sea v-if="tab === 'near'" class="max-sm:-mx-4 max-sm:border-x-0 lg:hidden" data-sea="near-tab" :size="size" :ships="seas[1].ships" :shots="seas[1].shots" :flag="seas[1].flag" />
+                        </div>
+
+                        <!-- As tall as the sea on a wide screen: the task on top, your own waters and the log under it. -->
+                        <div class="lg:relative">
+                            <div class="flex flex-col gap-6 lg:absolute lg:inset-0">
+                                <square-panel
+                                    v-if="picked"
+                                    class="lg:flex-1"
+                                    :class="tab === 'far' ? '' : 'max-lg:hidden'"
+                                    :event-id="liveEvent.id"
+                                    :battle="battle"
+                                    :square="picked"
+                                    :my-team-id="myTeamId"
+                                    :my-claim="claims[picked.position] ?? null"
+                                    :progress="progress[picked.position] ?? 0"
+                                    :can-fire="canFire"
+                                    :is-captain="isCaptain"
+                                    :allow-alts="liveEvent.allow_alts ?? true"
+                                    :reviewable="judged.filter((claim) => claim.position === picked.position)"
+                                    @close="selected = null"
+                                    @review="reviewOne"
+                                />
+                                <task-list
+                                    v-show="!picked"
+                                    class="lg:flex-1"
+                                    :class="tab === 'far' ? '' : 'max-lg:hidden'"
+                                    :squares="openSquares"
+                                    :size="size"
+                                    :near="near"
+                                    :progress="progress"
+                                    :can-fire="canFire"
+                                    @select="select"
+                                    @hover="hoveredTask = $event"
+                                />
+
+                                <div class="flex shrink-0 gap-4 lg:h-52 xl:h-64">
+                                    <div class="flex min-w-0 flex-col max-lg:hidden" data-sea="near">
+                                        <h2 class="mb-2 text-sm! font-semibold text-highlighted">{{ seas[1].title }}</h2>
+                                        <battle-sea class="lg:size-44 xl:size-56" :size="size" :ships="seas[1].ships" :shots="seas[1].shots" :flag="seas[1].flag" />
+                                    </div>
+                                    <ship-log class="min-w-0 flex-1" :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <p v-if="!battle.dealtAt && status !== 'ended' && !notice" class="mt-4 text-sm text-muted">{{ $t('battleship.starts_when') }}</p>
+                <ul v-else-if="battle.dealtAt && status !== 'ended'" class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted" :aria-label="$t('board.information')">
+                    <li v-for="fact in facts" :key="fact.icon" class="flex items-start gap-2">
+                        <u-icon :name="fact.icon" class="mt-0.5 size-4 shrink-0" />
+                        <span>{{ fact.text }}</span>
+                    </li>
+                </ul>
+
+                <host-invite-card :event-id="liveEvent.id" :access-mode="liveEvent.access_mode" :can-edit="canEdit" class="mt-6" />
+
+                <review-queue-bar placement="sticky" :claims="pending" @open="reviewAll" />
+            </u-container>
+        </u-page>
+
+        <client-only>
+            <template v-if="canEdit">
+                <board-settings-modal
+                    v-model:open="showSettings"
+                    :board="liveEvent"
+                    :webhook-url="webhookUrl"
+                    :announcements="announcements"
+                    :initial-tab="settingsTab"
+                    :finishes="liveFinishes"
+                />
+                <tile-list-editor
+                    v-model:open="showTasks"
+                    :event-id="liveEvent.id"
+                    type="BATTLESHIP"
+                    :items="squares"
+                    :total="size * size"
+                    :reviewing="reviewingFill"
+                />
+                <bingo-review-modal v-model:open="showReview" :event-id="liveEvent.id" path="battleship/shots" :claims="reviewing ? [reviewing] : pending" />
+            </template>
+        </client-only>
+    </u-main>
+</template>
+
+<script setup>
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
+import { eventStatus } from '@/Support/board';
+import { celebrate } from '@/Support/celebrate';
+import { cellsOf, coordinate, squaresNearHits } from '@/Support/battleship';
+import { useEventStream } from '@/Composables/useEventStream';
+import { useLaunchpadState } from '@/Composables/useLaunchpadState';
+import BattleScore from '@/Components/Battleship/BattleScore.vue';
+import BattleSea from '@/Components/Battleship/BattleSea.vue';
+import FleetPlacer from '@/Components/Battleship/FleetPlacer.vue';
+import ShipLog from '@/Components/Battleship/ShipLog.vue';
+import SquarePanel from '@/Components/Battleship/SquarePanel.vue';
+import TaskList from '@/Components/Battleship/TaskList.vue';
+import ClientOnly from '@/Components/ClientOnly.vue';
+import EventManageMenu from '@/Components/EventManageMenu.vue';
+import EventMoreMenu from '@/Components/EventMoreMenu.vue';
+import EventNotices from '@/Components/EventNotices.vue';
+import EventPageHeader from '@/Components/EventPageHeader.vue';
+import EventSeoHead from '@/Components/EventSeoHead.vue';
+import EventTypeHeading from '@/Components/EventTypeHeading.vue';
+import HostInviteCard from '@/Components/HostInviteCard.vue';
+import InviteCodeCard from '@/Components/InviteCodeCard.vue';
+import JoinEventButton from '@/Components/JoinEventButton.vue';
+import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
+import ShareEventButton from '@/Components/ShareEventButton.vue';
+
+const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
+const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
+const BingoReviewModal = defineAsyncComponent(() => import('@/Components/BingoReviewModal.vue'));
+const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
+
+const props = defineProps({
+    event: { type: Object, required: true },
+    // Public: the shots, and the ships that have been sunk. See BattleshipService::state().
+    battle: { type: Object, required: true },
+    squares: { type: Array, default: () => [] },
+    myTeamId: { type: String, default: null },
+    isCaptain: { type: Boolean, default: false },
+    // This viewer's own ships, and what their team claimed by position.
+    fleet: { type: Array, default: null },
+    claims: { type: Object, default: () => ({}) },
+    progress: { type: Object, default: () => ({}) },
+    finishes: { type: Array, default: () => [] },
+    pending: { type: Array, default: () => [] },
+    settled: { type: Array, default: () => [] },
+    needsInvite: { type: Boolean, default: false },
+    canStream: { type: Boolean, default: true },
+    needsTeam: { type: Boolean, default: false },
+    teamOptions: { type: Array, default: () => [] },
+    joined: { type: Boolean, default: false },
+    canEdit: { type: Boolean, default: false },
+    shareVisits: { type: Number, default: null },
+    webhookUrl: { type: String, default: null },
+    webhookFailedAt: { type: String, default: null },
+    announcements: { type: Object, default: null },
+    launchpad: { type: Object, default: null },
+    viewingAsAdmin: { type: Boolean, default: false },
+    adminEditUrl: { type: String, default: null },
+});
+
+// The props for the first paint and after every visit, the live channel in between.
+function live(source, copy) {
+    const value = ref(copy(source()));
+    watch(source, (next) => (value.value = copy(next)));
+
+    return value;
+}
+
+const liveEvent = live(() => props.event, (value) => ({ ...value }));
+const battle = live(() => props.battle, (value) => value);
+const squares = live(() => props.squares, (value) => value);
+const liveFinishes = live(() => props.finishes, (value) => [...value]);
+
+const page = usePage();
+const status = computed(() => eventStatus(liveEvent.value));
+const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
+const size = computed(() => battle.value.size);
+
+const breadcrumbs = computed(() => [
+    { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
+    { label: trans('nav.events'), href: '/events' },
+    { label: liveEvent.value.title },
+]);
+
+// -------------------------------------------------------------- the seas
+
+const myTeam = computed(() => battle.value.teams.find((team) => team.id === props.myTeamId) ?? null);
+// The waters on the right, or in the second tab: your own, or the first team's for a spectator.
+const nearTeam = computed(() => myTeam.value ?? battle.value.teams[0]);
+const farTeam = computed(() => battle.value.teams.find((team) => team.id !== nearTeam.value?.id) ?? null);
+
+const flagOf = (teamId) => (teamId === nearTeam.value?.id ? '#c0392b' : '#2d6cc0');
+
+function sea(key, team) {
+    const own = new Map((team?.id === props.myTeamId ? props.fleet ?? [] : []).map((ship) => [ship.name, ship]));
+
+    return {
+        key,
+        title: props.myTeamId
+            ? trans(key === 'near' ? 'battleship.your_waters' : 'battleship.enemy_waters')
+            : trans('battleship.waters_of', { team: team?.name ?? '' }),
+        flag: flagOf(team?.id),
+        ships: (team?.ships ?? []).map((ship) => ({
+            ...ship,
+            ...(ship.position === null ? own.get(ship.name) : null),
+            shown: own.size > 0 || battle.value.revealed,
+        })),
+        shots: battle.value.shots.filter((shot) => shot.teamId !== team?.id),
+    };
+}
+
+const seas = computed(() => [sea('far', farTeam.value), sea('near', nearTeam.value)]);
+const tab = ref('far');
+
+const canFire = computed(() => Boolean(props.myTeamId && battle.value.dealtAt && !isPaused.value && status.value === 'live'));
+
+const near = computed(() => {
+    if (!canFire.value) return new Set();
+
+    const { shots, ships } = seas.value[0];
+    const sunk = new Set(ships.filter((ship) => ship.sunk).flatMap((ship) => cellsOf(ship, size.value)));
+
+    return squaresNearHits(
+        shots.filter((shot) => shot.result === 'HIT').map((shot) => shot.position),
+        sunk,
+        new Set(shots.map((shot) => shot.position)),
+        size.value,
+    );
+});
+
+const selected = ref(null);
+const picked = computed(() => squares.value.find((square) => square.position === selected.value) ?? null);
+
+const hoveredSquare = ref(null);
+const hoveredTask = ref(null);
+const pointed = computed(() => {
+    const square = squares.value.find((s) => s.position === hoveredSquare.value);
+
+    return square ? `${coordinate(square.position, size.value)}: ${square.label ?? trans('battleship.square_empty')}` : null;
+});
+
+const openSquares = computed(() => {
+    if (!props.myTeamId) return squares.value;
+
+    const fired = new Set(seas.value[0].shots.map((shot) => shot.position));
+
+    return squares.value.filter((square) => !fired.has(square.position));
+});
+
+const farSea = ref(null);
+
+function select(position) {
+    selected.value = position;
+    hoveredTask.value = null;
+
+    // On a phone the task opens under the sea; bring both into view.
+    if (!window.matchMedia('(min-width: 1024px)').matches) farSea.value?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+const facts = computed(() => [
+    { icon: 'i-lucide-crosshair', text: trans('battleship.info_finish') },
+    { icon: 'i-lucide-equal', text: trans('battleship.info_same_tasks') },
+    { icon: battle.value.requiresApproval ? 'i-lucide-gavel' : 'i-lucide-zap', text: trans(battle.value.requiresApproval ? 'bingo.info_reviewed' : 'bingo.info_instant') },
+    ...(battle.value.freeShotEvery ? [{ icon: 'i-lucide-bomb', text: trans('battleship.free_shot_rule', { count: battle.value.freeShotEvery }) }] : []),
+]);
+
+/** The one thing about this battle a reader has to know before anything else. */
+const notice = computed(() => {
+    if (status.value === 'ended') {
+        if (!battle.value.dealtAt) return { key: 'never_started', color: 'neutral', icon: 'i-lucide-anchor' };
+
+        return liveFinishes.value.length ? null : { key: 'draw', desc: 'draw_desc', color: 'neutral', icon: 'i-lucide-equal' };
+    }
+
+    if (battle.value.dealtAt) return null;
+    if ((status.value === 'live' || (props.canEdit && battle.value.blocker === 'teams')) && battle.value.blocker) return { key: `blocked_${battle.value.blocker}`, color: 'warning', icon: 'i-lucide-triangle-alert' };
+    if (status.value === 'live') return { key: 'starting', color: 'primary', icon: 'i-lucide-hourglass' };
+
+    return props.joined && !props.myTeamId && !props.canEdit ? { key: 'no_team', color: 'warning', icon: 'i-lucide-users' } : null;
+});
+
+// ------------------------------------------------------------------ live
+
+let claimsVersion = null;
+
+const { streaming, stale } = useEventStream({
+    url: () => (status.value === 'ended' || !props.canStream ? null : `/events/${liveEvent.value.id}/stream`),
+    event: 'battleship',
+    onMessage: (payload) => {
+        if (payload.event) liveEvent.value = { ...liveEvent.value, ...payload.event };
+        if (payload.battle) battle.value = payload.battle;
+        // Empty until the start, while a host already has the list.
+        if (payload.squares?.length) squares.value = payload.squares;
+        if (payload.finishes) liveFinishes.value = payload.finishes;
+
+        // The channel is the same for everybody; what your own team claimed is not on it.
+        if (claimsVersion !== null && payload.claims_version !== claimsVersion) {
+            router.reload({ only: ['claims', 'progress', 'pending', 'settled'] });
+        }
+        claimsVersion = payload.claims_version;
+    },
+});
+
+// A fleet that was not finished has just been completed at random.
+watch(() => battle.value.dealtAt, (now, before) => {
+    if (now && !before) router.reload({ only: ['fleet', 'launchpad'] });
+});
+
+// The fleets are shown once it is over, and the channel stops there.
+watch(status, (now) => {
+    if (now === 'ended' && !battle.value.revealed) router.reload();
+});
+
+watch(() => liveFinishes.value[0], (now, before) => {
+    if (now && !before && !now.provisional && now.teamId === props.myTeamId) celebrate(page.props.auth?.user?.display, 'BATTLESHIP');
+});
+
+// ------------------------------------------------------------- host side
+
+const emptySquares = computed(() => squares.value.filter((square) => !square.label).length);
+const filling = ref(false);
+const reviewingFill = ref(false);
+const showTasks = ref(false);
+
+function fillTasks() {
+    router.post(`/events/${liveEvent.value.id}/battleship/fill`, {}, {
+        preserveScroll: true,
+        onStart: () => (filling.value = true),
+        onSuccess: () => {
+            reviewingFill.value = true;
+            showTasks.value = true;
+        },
+        onError: (errors) => console.error(errors),
+        onFinish: () => (filling.value = false),
+    });
+}
+
+const settingsTab = ref('basics');
+const showSettings = ref(false);
+
+function openSettings(tabName) {
+    settingsTab.value = tabName;
+    showSettings.value = true;
+}
+
+const { local: launchpadState, load: loadLaunchpad, save: saveLaunchpad } = useLaunchpadState(props.event.id);
+
+onMounted(() => {
+    loadLaunchpad();
+
+    if (!props.canEdit) return;
+
+    const settings = takeQueryParam('settings');
+    if (settings) openSettings(settings);
+    if (new URLSearchParams(window.location.search).get('setup') === 'tiles') showTasks.value = true;
+});
+
+watch(showTasks, (open) => {
+    if (open) return;
+    dropQueryParam('setup');
+    reviewingFill.value = false;
+});
+
+const showReview = ref(false);
+const reviewingId = ref(null);
+const judged = computed(() => [...props.pending, ...props.settled]);
+const reviewing = computed(() => judged.value.find((claim) => claim.id === reviewingId.value) ?? null);
+
+function reviewAll() {
+    reviewingId.value = null;
+    showReview.value = true;
+}
+
+function reviewOne(claim) {
+    reviewingId.value = claim.id;
+    showReview.value = true;
+}
+
+const manageItems = computed(() => [
+    ...(props.launchpad && launchpadState.value.hidden ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
+    { key: 'tasks', label: trans('battleship.tasks_open'), icon: 'i-lucide-list-ordered' },
+    { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
+    { key: 'status', label: trans('events.status_menu'), icon: 'i-lucide-circle-play' },
+    { key: 'review', label: trans('bingo.review_queue'), icon: 'i-lucide-gavel', badge: props.pending.length },
+]);
+
+function onManage(key) {
+    if (key === 'launchpad') saveLaunchpad({ hidden: false });
+    if (key === 'tasks') showTasks.value = true;
+    if (key === 'settings') openSettings('basics');
+    if (key === 'status') openSettings('danger');
+    if (key === 'review') reviewAll();
+}
+
+const moreItems = computed(() => [
+    { key: 'leave', label: trans('events.leave_event'), icon: 'i-lucide-log-out', color: 'error' },
+]);
+
+function onMore(key) {
+    if (key !== 'leave') return;
+
+    router.delete(`/events/${liveEvent.value.id}/join`, {
+        preserveScroll: true,
+        onError: (errors) => console.error(errors),
+    });
+}
+</script>

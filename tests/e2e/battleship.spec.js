@@ -1,0 +1,344 @@
+import { test, expect, hydrated } from './fixtures.js';
+import { artisan } from './support/artisan.js';
+import { clearThrottles, eventId, query, resetBattle, resetEvent, resetSettings, run } from './support/db.js';
+
+/**
+ * A battle as the three people it needs: the captain who fires, the captain
+ * who is fired at, and the host who checks. The seeded battle has both fleets
+ * on A1-D1, A2-C2, A3-C3 and A4-B4.
+ */
+const BATTLE = 'E2E Battle';
+const SETUP = 'E2E Battle setup';
+
+test.beforeEach(() => {
+    clearThrottles();
+    resetBattle(BATTLE);
+    resetBattle(SETUP, { setup: true });
+});
+
+test.afterAll(() => {
+    resetEvent(BATTLE);
+    resetBattle(BATTLE);
+    resetBattle(SETUP, { setup: true });
+});
+
+async function open(page, title) {
+    await page.goto(`/events/${eventId(title)}`);
+    await hydrated(page);
+}
+
+const enemySquare = (page, name) => page.locator(`[data-sea="far"] [data-square="${name}"]`);
+const ownSquare = (page, name) => page.locator(`[data-sea="near"] [data-square="${name}"]`);
+const panel = (page) => page.locator('[data-square-panel]');
+
+async function claim(page, name) {
+    await enemySquare(page, name).click();
+    await panel(page).getByRole('button', { name: 'Claim this task' }).click();
+    await panel(page).getByLabel('Screenshot link').fill('https://i.imgur.com/e2e.png');
+    await panel(page).getByRole('button', { name: 'Claim and fire' }).click();
+    await expect(panel(page).getByText('Shot in the air')).toBeVisible();
+}
+
+/** An approved shot, straight into the database. */
+function land(square, team, title = BATTLE) {
+    const position = square.charCodeAt(0) - 65 + (Number(square.slice(1)) - 1) * 8;
+    run(
+        `INSERT INTO battle_shots (id, battle_square_id, team_id, status, completed_via, is_free, claimed_at, created_at, updated_at)
+         SELECT lower(hex(randomblob(16))), s.id, t.id, 'APPROVED', 'MANUAL', 0, datetime('now'), datetime('now'), datetime('now')
+         FROM battle_squares s JOIN battle_seas b ON b.id = s.battle_sea_id, teams t
+         WHERE b.event_id = ? AND s.position = ? AND t.name = ?`,
+        [eventId(title), position, team],
+    );
+}
+
+test('a claim is a shot in the air until the host approves it, and then both sides see it land', async ({ as }) => {
+    const red = await as('red');
+    const blue = await as('blue');
+    const host = await as('owner');
+
+    await open(red, BATTLE);
+    await expect(red.getByText('Your team', { exact: true })).toBeVisible();
+    await expect(red.getByText('Opponent', { exact: true })).toBeVisible();
+
+    await enemySquare(red, 'A1').click();
+    await panel(red).getByRole('button', { name: 'Claim this task' }).click();
+    await panel(red).getByRole('button', { name: 'Claim and fire' }).click();
+    await expect(panel(red).getByText('Add a link to your screenshot.')).toBeVisible();
+    await panel(red).getByLabel('Screenshot link').fill('no link');
+    await panel(red).getByRole('button', { name: 'Claim and fire' }).click();
+    await expect(panel(red).getByText('That is not a link.')).toBeVisible();
+
+    await panel(red).getByRole('button', { name: 'Cancel' }).click();
+    await claim(red, 'A1');
+
+    await open(host, BATTLE);
+    await host.getByRole('button', { name: 'Review claims' }).first().click();
+    const dialog = host.getByRole('dialog');
+    await expect(dialog.getByText('A1')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Approve' }).click();
+    await expect(dialog.getByText('Nothing waiting for review')).toBeVisible();
+    await expect(host.getByText('Hit!').first()).toBeVisible();
+
+    await open(red, BATTLE);
+    await expect(enemySquare(red, 'A1')).toHaveAttribute('data-result', 'HIT');
+    await open(blue, BATTLE);
+    await expect(ownSquare(blue, 'A1')).toHaveAttribute('data-result', 'HIT');
+});
+
+test('a rejected claim says why and leaves the square open', async ({ as }) => {
+    const red = await as('red');
+    const host = await as('owner');
+
+    await open(red, BATTLE);
+    await claim(red, 'H8');
+
+    await open(host, BATTLE);
+    await host.getByRole('button', { name: 'Review claims' }).first().click();
+    await host.getByRole('dialog').getByRole('textbox').fill('No name in view');
+    await host.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+    await expect(host.getByRole('dialog').getByText('Nothing waiting for review')).toBeVisible();
+
+    await open(red, BATTLE);
+    await enemySquare(red, 'H8').click();
+    await expect(panel(red).getByText('Claim rejected')).toBeVisible();
+    await expect(panel(red).getByText('No name in view')).toBeVisible();
+    await claim(red, 'H8');
+    await panel(red).getByRole('button', { name: 'Withdraw claim' }).click();
+    await expect(panel(red).getByRole('button', { name: 'Claim this task' })).toBeVisible();
+});
+
+test('nobody but the captain fires a free shot, and it asks first', async ({ as }) => {
+    for (const square of ['A6', 'B6', 'C6', 'D6', 'E6', 'F6', 'G6', 'H6', 'A7', 'B7']) land(square, 'E2E Red Tide');
+
+    const red = await as('red');
+    const id = query("SELECT id FROM teams WHERE name = 'E2E Red Tide'")[0].id;
+
+    try {
+        run("UPDATE team_members SET role = 'MEMBER' WHERE team_id = ?", [id]);
+        await open(red, BATTLE);
+        await enemySquare(red, 'A4').click();
+        await expect(panel(red).getByText('Your captain can fire it.')).toBeVisible();
+        await expect(panel(red).getByRole('button', { name: 'Fire free shot' })).toHaveCount(0);
+    } finally {
+        run("UPDATE team_members SET role = 'OWNER' WHERE team_id = ?", [id]);
+    }
+
+    await open(red, BATTLE);
+    await enemySquare(red, 'A4').click();
+    await panel(red).getByRole('button', { name: 'Fire free shot' }).click();
+    await panel(red).getByRole('button', { name: 'Fire at A4' }).click();
+    await expect(enemySquare(red, 'A4')).toHaveAttribute('data-result', 'HIT');
+});
+
+test('a sunk ship shows itself to everybody, a floating one to nobody else', async ({ as, page }) => {
+    for (const square of ['A4', 'B4', 'A1']) land(square, 'E2E Red Tide');
+
+    await open(page, BATTLE);
+    await expect(page.locator('[data-ship]')).toHaveCount(1);
+    await expect(page.getByText('3 of 4 ships afloat')).toBeVisible();
+    await expect(page.getByText('Raft sunk')).toBeVisible();
+
+    const blue = await as('blue');
+    await open(blue, BATTLE);
+    await expect(blue.locator('[data-sea="near"] [data-ship]')).toHaveCount(4);
+    await expect(blue.locator('[data-sea="far"] [data-ship]')).toHaveCount(0);
+});
+
+test('the last hit ends the battle, names the winner and shows both fleets', async ({ as }) => {
+    for (const square of ['A1', 'B1', 'C1', 'D1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3', 'A4']) land(square, 'E2E Red Tide');
+
+    const red = await as('red');
+    const host = await as('owner');
+
+    await open(red, BATTLE);
+    await claim(red, 'B4');
+    await open(host, BATTLE);
+    await host.getByRole('button', { name: 'Review claims' }).first().click();
+    await host.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
+    // The queue empties before the server has answered; the toast comes after.
+    await expect(host.getByText('Hit! Raft sunk').first()).toBeVisible();
+
+    const blue = await as('blue');
+    await open(blue, BATTLE);
+    await expect(blue.getByRole('heading', { name: 'E2E Red Tide' })).toBeVisible();
+    await expect(blue.locator('[data-sea="far"] [data-ship]')).toHaveCount(4);
+
+    await open(red, BATTLE);
+    await enemySquare(red, 'H8').click();
+    await expect(panel(red).getByRole('button', { name: 'Claim this task' })).toHaveCount(0);
+});
+
+test('a captain places, turns, moves and locks the fleet', async ({ as }) => {
+    const red = await as('red');
+
+    await open(red, SETUP);
+
+    const sea = red.locator('[data-fleet-placer]');
+    const ship = (name) => sea.locator(`[data-ship="${name}"]`);
+    const harbour = (name) => sea.locator(`[data-harbour="${name}"]`);
+    const place = (name) => sea.locator(`[data-place="${name}"]`);
+    const lock = sea.getByRole('button', { name: 'Lock fleet' });
+
+    await lock.click();
+    await expect(sea.getByRole('alert')).toContainText('Still to place: Sloop, Skiff, Longboat and Raft.');
+
+    await harbour('SLOOP').click();
+    await place('A1').click();
+    await expect(ship('SLOOP')).toHaveAttribute('aria-label', 'Sloop, At A1');
+
+    await sea.getByRole('button', { name: 'Move left' }).click({ force: true });
+    await expect(sea.getByRole('status')).toContainText('The Sloop would stick out of the sea there.');
+    await sea.getByRole('button', { name: 'Rotate' }).click();
+    const box = await ship('SLOOP').boundingBox();
+    expect(box.height).toBeGreaterThan(box.width * 3);
+
+    // Dragging one onto the other is refused, and says so.
+    await harbour('RAFT').dragTo(ship('SLOOP'));
+    await expect(sea.getByRole('status')).toContainText('The Raft would overlap the Sloop there.');
+    await harbour('RAFT').dragTo(place('E5'));
+    await expect(ship('RAFT')).toHaveCount(1);
+
+    await ship('RAFT').press('r');
+    await ship('RAFT').press('Delete');
+    await expect(ship('RAFT')).toHaveCount(0);
+    await sea.getByRole('button', { name: 'Undo' }).click();
+    await expect(ship('RAFT')).toHaveCount(1);
+
+    // Kept as a draft without anybody pressing save.
+    await expect(sea.getByText('Fleet saved')).toBeVisible();
+    await red.reload();
+    await hydrated(red);
+    await expect(sea.locator('[data-ship]')).toHaveCount(2);
+
+    await sea.getByRole('button', { name: 'Random' }).click();
+    await expect(sea.locator('[data-ship]')).toHaveCount(4);
+    await lock.click();
+    await expect(sea.getByRole('button', { name: 'Change fleet' })).toBeVisible();
+    await expect(red.getByText('Fleet ready')).toBeVisible();
+
+    const blue = await as('blue');
+    await open(blue, SETUP);
+    await expect(blue.locator('[data-ship]')).toHaveCount(0);
+    await expect(blue.getByText('Fleet ready')).toBeVisible();
+});
+
+test('at the start an unfinished fleet is completed and the tasks appear', async ({ as }) => {
+    run("UPDATE events SET start_date = datetime('now', '-1 minute') WHERE id = ?", [eventId(SETUP)]);
+    artisan('battleship:start-due');
+
+    const red = await as('red');
+    await open(red, SETUP);
+    await expect(red.locator('[data-sea="near"] [data-ship]')).toHaveCount(4);
+    await enemySquare(red, 'D5').click();
+    await expect(panel(red).getByText(/^Task \d+$/)).toBeVisible();
+});
+
+test('the task list finds a task, points at its square and puts squares beside a hit first', async ({ as }) => {
+    land('A1', 'E2E Red Tide');
+
+    const red = await as('red');
+    await open(red, BATTLE);
+    const list = red.locator('[data-task-list]');
+
+    await expect(list.getByRole('heading', { name: 'Next to a hit' })).toBeVisible();
+    await expect(list.locator('[data-task]').first()).toHaveAttribute('data-task', /^(A2|B1)$/);
+    await expect(list.locator('[data-task="A1"]')).toHaveCount(0);
+
+    await list.getByRole('searchbox').fill('h8');
+    await expect(list.locator('[data-task]')).toHaveCount(1);
+    await list.locator('[data-task="H8"]').click();
+    await expect(enemySquare(red, 'H8')).toHaveAttribute('aria-pressed', 'true');
+    await panel(red).getByRole('button', { name: 'All tasks' }).click();
+    await expect(list.getByRole('searchbox')).toHaveValue('h8');
+});
+
+test('on a phone the task opens under the sea, and the two seas are tabs', async ({ as }) => {
+    land('C1', 'E2E Blue Anchor');
+
+    const red = await as('red');
+    await red.setViewportSize({ width: 375, height: 740 });
+    await open(red, BATTLE);
+
+    await enemySquare(red, 'E8').click();
+    const button = panel(red).getByRole('button', { name: 'Claim this task' });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await expect(enemySquare(red, 'A1')).toBeInViewport();
+    const square = await enemySquare(red, 'E8').boundingBox();
+    const task = await panel(red).boundingBox();
+    expect(square.y + square.height).toBeLessThanOrEqual(task.y + 1);
+
+    await panel(red).getByRole('button', { name: 'All tasks' }).click();
+    await red.getByRole('button', { name: 'Your waters' }).click();
+    await expect(red.locator('[data-sea="near-tab"] [data-square="C1"]')).toHaveAttribute('data-result', 'HIT');
+    await expect(enemySquare(red, 'E8')).toBeHidden();
+});
+
+test('an admin creates a battle and fills it, and nobody else is offered the type', async ({ as }) => {
+    resetSettings();
+    const creator = await as('creator');
+    await creator.goto('/my-events');
+    await hydrated(creator);
+    await creator.getByRole('button', { name: 'Create Event' }).first().click();
+    await creator.getByRole('dialog').getByRole('button', { name: 'Start from scratch' }).click();
+    await expect(creator.getByRole('dialog').getByRole('button', { name: /^Bingo/ })).toBeVisible();
+    await expect(creator.getByRole('dialog').getByRole('button', { name: /^Battleship/ })).toHaveCount(0);
+
+    const admin = await as('admin');
+    await admin.goto('/my-events');
+    await hydrated(admin);
+    await admin.getByRole('button', { name: 'Create Event' }).first().click();
+    const dialog = admin.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Start from scratch' }).click();
+    await dialog.getByRole('button', { name: /^Battleship/ }).click();
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await dialog.getByRole('textbox', { name: 'Title' }).fill('E2E Made battle');
+    await expect(dialog.getByText('Captains place their fleet before the start')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await expect(dialog.getByText('Every team hides four ships')).toBeVisible();
+    await expect(dialog.getByText('Solo', { exact: true })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await expect(dialog.getByText('Host approves claims')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await expect(dialog.getByText('Pick the two teams that play.')).toBeVisible();
+    await dialog.locator('[data-team-place="1"]').getByRole('combobox').click();
+    await admin.getByRole('option', { name: /^E2E Blue Anchor/ }).click();
+    await expect(dialog.locator('[data-team-place="1"]')).toContainText('E2E Blue Anchor');
+    await dialog.locator('[data-team-place="2"]').getByRole('combobox').click();
+    await expect(admin.getByRole('option', { name: /^E2E Blue Anchor/ })).toHaveCount(0);
+    await admin.getByRole('option', { name: /^E2E Red Tide/ }).click();
+    await expect(dialog.getByText('Playing another clan?')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Remove E2E Blue Anchor' }).click();
+    await expect(dialog.locator('[data-team-place="1"]')).toContainText('E2E Red Tide');
+    await dialog.getByRole('button', { name: 'Create' }).click();
+
+    await expect(admin.getByRole('dialog', { name: 'Tasks on the sea' })).toBeVisible();
+    await admin.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+    await expect(admin.getByText('Fill the sea with tasks')).toBeVisible();
+    await expect(admin.getByText('Waiting for a second team')).toBeVisible();
+    await admin.getByRole('button', { name: 'Pick teams' }).click();
+    const second = admin.getByRole('dialog').locator('[data-team-place="2"]');
+    await second.getByRole('combobox').click();
+    await admin.getByRole('option', { name: /^E2E Blue Anchor/ }).click();
+    await expect(second).toContainText('E2E Blue Anchor');
+    expect(query("SELECT start_date > datetime('now') AS later FROM events WHERE title = 'E2E Made battle'")[0].later).toBe(1);
+
+    run("DELETE FROM events WHERE title = 'E2E Made battle'");
+});
+
+test.describe('live', () => {
+    test.use({ stream: 'live' });
+
+    test('a shot lands on the other side without a reload', async ({ as }) => {
+        const blue = await as('blue');
+        await open(blue, BATTLE);
+        await expect(ownSquare(blue, 'C1')).not.toHaveAttribute('data-result', /./);
+
+        const red = await as('red');
+        await open(red, BATTLE);
+        land('C1', 'E2E Red Tide');
+
+        await expect(ownSquare(blue, 'C1')).toHaveAttribute('data-result', 'HIT', { timeout: 15_000 });
+        await expect(enemySquare(red, 'C1')).toHaveAttribute('data-result', 'HIT', { timeout: 15_000 });
+    });
+});

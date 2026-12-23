@@ -23,6 +23,7 @@ class EventChannelResolver
         'SKILL_RACE' => MetricRaceChannel::class,
         'DROP_RACE' => MetricRaceChannel::class,
         'BINGO' => BingoChannel::class,
+        'BATTLESHIP' => BattleshipChannel::class,
     ];
 
     public function for(Event $event): ?EventChannel

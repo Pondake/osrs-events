@@ -1,15 +1,6 @@
 <template>
     <div class="space-y-5 py-2">
-        <!-- Solo vs teams, for EVERY event type.
-             This existed only inside the Snakes & Ladders block, so a bingo
-             card or a race could never be a team event — and the Teams step
-             it gates could therefore never appear. Reported as "there is
-             nowhere to choose individual progress or teams", and it was the
-             literal truth for three of the four types. Bingo and both race
-             types have scored per-team on the server the whole time
-             (BingoService::competitorFor branches on it); the form was
-             simply never able to say so. -->
-        <u-form-field :label="$t('admin.board_mode')" :description="$t('admin.board_mode_desc')">
+        <u-form-field v-if="!isBattleship" :label="$t('admin.board_mode')" :description="$t('admin.board_mode_desc')">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                     v-for="option in modeOptions"
@@ -28,13 +19,36 @@
             </div>
         </u-form-field>
 
+        <template v-if="isBattleship">
+            <div class="rounded-lg p-4 ring ring-default">
+                <p class="text-sm font-medium">{{ $t('battleship.format_fleet') }}</p>
+                <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <li v-for="ship in FLEET" :key="ship.name" class="flex flex-col gap-1.5">
+                        <pixel-art :ship="ship" class="h-4 w-auto self-start" />
+                        <span class="text-xs text-muted">{{ $t(`battleship.ship_${ship.name.toLowerCase()}`) }}, {{ $t('battleship.ship_length', { count: ship.length }) }}</span>
+                    </li>
+                </ul>
+                <p class="mt-3 text-sm text-muted">{{ $t('battleship.format_win_desc') }}</p>
+            </div>
+
+            <u-form-field :description="$t(seaIsDealt ? 'battleship.free_shots_locked' : 'battleship.free_shot_every_desc')" :error="form.errors.free_shot_every">
+                <div class="space-y-3">
+                    <u-switch v-model="freeShots" :disabled="seaIsDealt" :label="$t('battleship.free_shot_switch')" />
+                    <label v-if="freeShots" class="flex items-center gap-3 text-sm">
+                        <u-input v-model.number="form.free_shot_every" type="number" min="1" max="64" :disabled="seaIsDealt" class="w-24" />
+                        {{ $t('battleship.free_shot_every') }}
+                    </label>
+                </div>
+            </u-form-field>
+        </template>
+
         <!-- Whether every character on an account plays, or only its main.
              Locked from the start date: see Event::altsLocked(). -->
         <u-form-field :description="$t(form.alts_locked ? 'events.allow_alts_locked' : 'events.allow_alts_desc')">
             <u-switch v-model="form.allow_alts" :disabled="form.alts_locked" :label="$t('events.allow_alts')" />
         </u-form-field>
 
-        <u-separator />
+        <u-separator v-if="needsMetric || isBingo || hasBoard" />
 
         <!-- Only for types that race on a metric. Snakes & Ladders has none,
              and the server rejects one. -->
@@ -154,7 +168,7 @@
 
         <!-- Every type ends up here eventually; saying so is better than an
              empty panel that reads as a bug. -->
-        <p v-if="!needsMetric && !isBingo && !hasBoard" class="text-sm text-muted">
+        <p v-if="!needsMetric && !isBingo && !hasBoard && !isBattleship" class="text-sm text-muted">
             {{ $t('admin.format_no_extra_settings') }}
         </p>
     </div>
@@ -164,11 +178,13 @@
 import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import PixelArt from '@/Components/Battleship/PixelArt.vue';
 import MetricPicker from '@/Components/MetricPicker.vue';
 import { BOARD_SIZE_LABEL, BOARD_TILE_COUNT } from '@/Support/board';
 
 const props = defineProps({
     form: { type: Object, required: true },
+    board: { type: Object, default: null },
 });
 
 const site = computed(() => usePage().props?.site ?? {});
@@ -181,6 +197,19 @@ const metrics = computed(() => site.value.metricsByKind?.[metricKind.value] ?? [
 
 const hasBoard = computed(() => props.form.type === 'SNAKES_LADDERS');
 const isBingo = computed(() => props.form.type === 'BINGO');
+const isBattleship = computed(() => props.form.type === 'BATTLESHIP');
+const seaIsDealt = computed(() => Boolean(props.board?.sea?.dealt));
+const FLEET = [
+    { name: 'SLOOP', length: 4 },
+    { name: 'SKIFF', length: 3 },
+    { name: 'LONGBOAT', length: 3 },
+    { name: 'RAFT', length: 2 },
+];
+
+const freeShots = computed({
+    get: () => props.form.free_shot_every !== null && props.form.free_shot_every !== '',
+    set: (on) => (props.form.free_shot_every = on ? 10 : null),
+});
 const lockout = computed(() => Boolean(props.form.lockout));
 
 // The types with something to finish — mirrors Event::canBeFinished() on

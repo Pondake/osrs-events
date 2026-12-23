@@ -166,6 +166,9 @@
                         <u-input v-model.number="form.max_osrs_characters" type="number" min="1" max="20" class="w-24" />
                     </setting-field>
 
+                    <setting-field name="battleship_mode" section="boards" :error="form.errors.battleship_mode">
+                        <u-select v-model="form.battleship_mode" :items="battleshipModeOptions" class="w-full" />
+                    </setting-field>
                     <setting-field name="quick_fill_mode" section="boards" :error="form.errors.quick_fill_mode">
                         <u-select v-model="form.quick_fill_mode" :items="quickFillModeOptions" class="w-full" />
                     </setting-field>
@@ -324,6 +327,7 @@ const form = useForm({
     admin_lockdown_enabled: props.settings.admin_lockdown_enabled ?? false,
     runelite_plugin_mode: props.settings.runelite_plugin_mode ?? 'off',
     quick_fill_mode: props.settings.quick_fill_mode ?? 'admins',
+    battleship_mode: props.settings.battleship_mode ?? 'admins',
     // Always blank. The server sends null for this on purpose (the stored
     // value is a bcrypt hash) and reads a blank submission as "unchanged".
     site_lock_password: '',
@@ -342,6 +346,7 @@ const sections = computed(() => [
     { key: 'announcement', icon: 'i-lucide-megaphone', label: trans('admin.site_section_announcement') },
 ]);
 
+const battleshipModeOptions = ['off', 'admins', 'everyone'].map((value) => ({ value, label: trans(`admin.battleship_mode_${value}`) }));
 const quickFillModeOptions = ['off', 'admins', 'everyone'].map((value) => ({ value, label: trans(`admin.quick_fill_mode_${value}`) }));
 const pluginModeOptions = ['off', 'testing', 'live'].map((value) => ({ value, label: trans(`admin.plugin_mode_${value}`) }));
 

@@ -104,6 +104,10 @@
                                     <u-icon name="i-lucide-grid-3x3" class="size-3.5" />
                                     {{ $t('boards.bingo_card', { size: entry.board.bingo_size }) }}
                                 </span>
+                                <span v-else-if="entry.kind === 'battle'" class="inline-flex items-center gap-1">
+                                    <u-icon name="i-lucide-grid-3x3" class="size-3.5" />
+                                    {{ $t('battleship.size_meta', { size: entry.battle?.size ?? 8 }) }}
+                                </span>
                                 <span v-else-if="entry.kind === 'race'" class="inline-flex items-center gap-1">
                                     <u-icon name="i-lucide-trophy" class="size-3.5" />
                                     {{ rankedBy(entry.board) }}
@@ -212,6 +216,15 @@
 
                             <bingo-preview v-else-if="entry.kind === 'bingo' && entry.card" :size="entry.card.size" :completed="entry.card.completed" />
 
+                            <battle-sea
+                                v-else-if="entry.kind === 'battle' && entry.battle"
+                                :size="entry.battle.size"
+                                :shots="entry.battle.shots"
+                                :ships="entry.battle.ships"
+                                role="img"
+                                :aria-label="$t('battleship.preview_alt', { count: entry.battle.shots.length })"
+                            />
+
                             <race-preview v-else-if="entry.kind === 'race'" :standing="entry.standing" />
 
                             <!-- Only reachable if a BINGO event somehow has
@@ -261,6 +274,7 @@ import { computed, defineAsyncComponent, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
+import BattleSea from '@/Components/Battleship/BattleSea.vue';
 import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';

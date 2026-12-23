@@ -25,7 +25,7 @@
              still validates start_date and end_date separately. -->
         <u-form-field
             :label="$t('admin.event_window')"
-            :description="$t('admin.event_window_desc')"
+            :description="$t(form.type === 'BATTLESHIP' ? 'battleship.window_desc' : 'admin.event_window_desc')"
             :error="form.errors.start_date || form.errors.end_date"
             required
         >

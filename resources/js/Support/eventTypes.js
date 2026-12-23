@@ -19,6 +19,7 @@ const EVENT_TYPE_META = {
     SKILL_RACE: { icon: 'i-lucide-trophy', label: 'events.type_skill_race' },
     DROP_RACE: { icon: 'i-lucide-swords', label: 'events.type_drop_race' },
     BINGO: { icon: 'i-lucide-grid-3x3', label: 'events.type_bingo' },
+    BATTLESHIP: { icon: 'i-lucide-ship', label: 'events.type_battleship' },
 };
 
 /**

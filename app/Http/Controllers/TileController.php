@@ -146,6 +146,7 @@ class TileController extends Controller
 
         $inUse = $event->board?->tiles()->pluck('task_id')
             ?? $event->bingoCard?->squares()->pluck('task_id')
+            ?? $event->battleSea?->squares()->pluck('task_id')
             ?? collect();
 
         $ids = $picker->pickUnused(24, $inUse);
