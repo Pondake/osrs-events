@@ -112,6 +112,21 @@ class BoardFillTest extends TestCase
     }
 
     #[Test]
+    public function a_reroll_tile_stays_and_does_not_stop_the_snakes_and_ladders(): void
+    {
+        [$owner, $event] = $this->board();
+        $this->library(100);
+        Tile::create(['board_id' => $event->board->id, 'position' => 10, 'type' => 'REROLL']);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/tiles/fill");
+
+        $tiles = Tile::where('board_id', $event->board->id)->get();
+        $this->assertSame('REROLL', $tiles->firstWhere('position', 10)->type);
+        $this->assertNull($tiles->firstWhere('position', 10)->task_id);
+        $this->assertGreaterThan(0, $tiles->where('type', 'SNAKE')->count());
+    }
+
+    #[Test]
     public function no_jumps_appear_once_somebody_is_playing(): void
     {
         [$owner, $event] = $this->board('SIZE_5X5');

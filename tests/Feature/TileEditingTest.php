@@ -428,4 +428,40 @@ class TileEditingTest extends TestCase
 
         $this->assertNull(Tile::where('board_id', $event->board->id)->where('position', 3)->value('target_position'));
     }
+
+    #[Test]
+    public function a_reroll_tile_keeps_no_task_and_no_target(): void
+    {
+        [$owner, $event] = $this->board();
+        $task = Task::create(['title' => 'Kill 50 cows']);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/tiles", [
+            'position' => 3,
+            'task_id' => $task->id,
+            'title_override' => 'Cows',
+            'required_count' => 4,
+            'type' => 'REROLL',
+            'target_position' => 9,
+        ])->assertSessionHasNoErrors();
+
+        $tile = Tile::where('board_id', $event->board->id)->where('position', 3)->firstOrFail();
+
+        $this->assertSame(
+            ['REROLL', null, null, null, 1],
+            [$tile->type, $tile->task_id, $tile->title_override, $tile->target_position, $tile->required_count],
+        );
+    }
+
+    #[Test]
+    public function the_first_and_last_tile_cannot_be_a_reroll(): void
+    {
+        [$owner, $event] = $this->board();
+
+        foreach ([0, 24] as $position) {
+            $this->actingAs($owner)->post("/events/{$event->id}/tiles", ['position' => $position, 'type' => 'REROLL'])
+                ->assertSessionHasErrors('type');
+        }
+
+        $this->assertSame(0, Tile::where('board_id', $event->board->id)->count());
+    }
 }

@@ -186,12 +186,17 @@ export function claimAreaIsShown(event, claim, now = new Date()) {
 }
 
 /**
- * Whether a tile can be a snake or a ladder. Everybody starts on the first
+ * Whether a tile can be a snake, a ladder or a reroll. Everybody starts on the first
  * tile, so nobody lands on it, and the last one is the finish. Mirrors
  * Board::jumpError() on the server.
  */
 export function canHoldJump(position, total) {
     return position > 0 && position < total - 1;
+}
+
+/** A tile that sends the player somewhere else, as opposed to a reroll, which they stay on. */
+export function isJumpType(type) {
+    return type === 'SNAKE' || type === 'LADDER';
 }
 
 /** Where a snake (only down) or a ladder (only up) from this tile may lead. */

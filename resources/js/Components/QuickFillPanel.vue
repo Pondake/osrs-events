@@ -27,7 +27,7 @@
 
                 <div class="overflow-y-auto overscroll-contain p-4 space-y-4">
                     <!-- What the tile is. Snakes and ladders can also be dragged onto the board. -->
-                    <div v-if="jumpTypes.length" class="grid grid-cols-3 gap-2" role="group" :aria-label="$t('tile_editor.tile_type')">
+                    <div v-if="jumpTypes.length" class="grid grid-cols-4 gap-2" role="group" :aria-label="$t('tile_editor.tile_type')">
                         <button
                             type="button"
                             class="flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium cursor-pointer"
@@ -52,10 +52,22 @@
                             <jump-piece :type="type" class="quick-fill-piece__art size-8" />
                             {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
                         </button>
+                        <button
+                            type="button"
+                            class="flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium cursor-pointer"
+                            :class="kindClass('REROLL')"
+                            :aria-pressed="kind === 'REROLL'"
+                            @click="setReroll"
+                        >
+                            <u-icon name="i-lucide-dices" class="size-8 p-1 text-info" />
+                            {{ $t('tile_editor.type_reroll') }}
+                        </button>
                     </div>
 
                     <!-- What is on it now -->
-                    <div v-if="kind !== 'NORMAL'" class="flex items-center gap-3 min-h-11">
+                    <p v-if="kind === 'REROLL'" class="text-sm text-muted">{{ $t('tile_editor.reroll_has_no_task') }}</p>
+
+                    <div v-else-if="kind !== 'NORMAL'" class="flex items-center gap-3 min-h-11">
                         <jump-piece :type="draft.type" class="size-9 shrink-0" />
                         <p class="grow min-w-0 text-sm font-medium text-highlighted">{{ jumpSummary }}</p>
                         <u-button
@@ -335,7 +347,7 @@ const placing = computed(() => props.jumps?.active ?? null);
 const named = computed(() => Boolean(draft.value.task || draft.value.title));
 const jumping = computed(() => isJump(draft.value));
 const empty = computed(() => isEmptyDraft(draft.value));
-const kind = computed(() => (jumping.value && !lookingAtTasks.value ? draft.value.type : 'NORMAL'));
+const kind = computed(() => (jumping.value && lookingAtTasks.value ? 'NORMAL' : draft.value.type));
 
 const kindClass = (type) => (kind.value === type
     ? 'bg-primary/10 ring-2 ring-primary text-highlighted'
@@ -508,8 +520,19 @@ function findTask() {
 function showTask() {
     if (kind.value === 'NORMAL') return;
 
+    if (kind.value === 'REROLL') {
+        change({ type: 'NORMAL' });
+        if (named.value) return;
+    }
+
     lookingAtTasks.value = true;
     findTask();
+}
+
+/** The task stays in the draft, so choosing Task again brings it back. */
+function setReroll() {
+    change({ type: 'REROLL', target: null });
+    lookingAtTasks.value = false;
 }
 
 /** Back to the snake or ladder it still is, or on to choosing where one leads. */

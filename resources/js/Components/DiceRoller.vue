@@ -30,7 +30,8 @@
             <p v-else-if="!isLimited" class="text-muted text-sm">{{ $t('dice.roll') }}</p>
 
             <div v-if="rollLimit !== null" class="mt-1">
-                <u-badge :color="isLimited ? 'error' : 'neutral'" variant="subtle" size="sm">
+                <u-badge v-if="freeRoll" color="info" variant="subtle" size="sm" icon="i-lucide-dices" :label="$t('dice.free_roll')" />
+                <u-badge v-else :color="isLimited ? 'error' : 'neutral'" variant="subtle" size="sm">
                     <u-icon name="i-lucide-dice-6" class="size-3 mr-1" />
                     {{ $t('dice.rolls_today', { used: rollsToday, limit: rollLimit }) }}
                 </u-badge>
@@ -53,6 +54,8 @@ const props = defineProps({
     lastRoll: { type: Number, default: null },
     rollsToday: { type: Number, default: 0 },
     rollLimit: { type: Number, default: null },
+    // A roll that does not count towards the daily limit: the player is on a reroll tile.
+    freeRoll: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
 });
 
@@ -69,6 +72,6 @@ const DICE_FACES = {
 };
 
 const dots = computed(() => DICE_FACES[props.lastRoll ?? 1] ?? DICE_FACES[1]);
-const isLimited = computed(() => props.rollLimit !== null && props.rollsToday >= (props.rollLimit ?? Infinity));
+const isLimited = computed(() => !props.freeRoll && props.rollLimit !== null && props.rollsToday >= (props.rollLimit ?? Infinity));
 const canRoll = computed(() => !props.disabled && !props.rolling && !isLimited.value);
 </script>

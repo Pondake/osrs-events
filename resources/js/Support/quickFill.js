@@ -18,9 +18,11 @@ const atLeastOne = (value) => Math.max(1, Math.round(Number(value)) || 1);
 
 export const isJump = (draft) => draft.type === 'SNAKE' || draft.type === 'LADDER';
 
-/** What is stored for the counts: a jump or a free square asks for nothing. */
+const hasTask = (draft) => draft.type === 'NORMAL' && !draft.free;
+
+/** What is stored for the counts: a jump, a reroll or a free square asks for nothing. */
 function counts(draft) {
-    const asksNothing = isJump(draft) || draft.free;
+    const asksNothing = !hasTask(draft);
 
     return {
         count: asksNothing ? 1 : Math.min(atLeastOne(draft.count), 1000),
@@ -41,17 +43,17 @@ const board = {
     }),
     write(tile, draft) {
         const { count, min } = counts(draft);
-        const jump = isJump(draft);
+        const asks = hasTask(draft);
 
         return {
             ...tile,
-            task: jump ? null : draft.task,
-            task_id: jump ? null : (draft.task?.id ?? null),
-            title_override: jump ? null : (draft.title || null),
+            task: asks ? draft.task : null,
+            task_id: asks ? (draft.task?.id ?? null) : null,
+            title_override: asks ? (draft.title || null) : null,
             required_count: count,
             min_quantity: min,
             type: draft.type,
-            target_position: jump ? draft.target : null,
+            target_position: isJump(draft) ? draft.target : null,
         };
     },
     body(tile, draft) {

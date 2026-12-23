@@ -59,6 +59,33 @@ test('drags a ladder onto a higher tile, and refuses a lower one', async ({ as }
     await expect.poll(() => savedTile(12)).toMatchObject({ type: 'LADDER', target_position: 17 });
 });
 
+test('makes a tile a reroll tile, and gives the task back when it was a mistake', async ({ as }) => {
+    const page = await visit(as, BOARD);
+    const kind = (name) => page.getByRole('group', { name: 'Tile type' }).getByRole('button', { name });
+
+    await open(page, 6);
+    await searchFor(page, 'Bury bones');
+    await page.getByRole('option', { name: /Bury bones/ }).click();
+    await kind('Reroll').click();
+    await expect(page.getByText('Whoever lands here rolls again')).toBeVisible();
+    await expect(page.getByRole('combobox')).toHaveCount(0);
+
+    await kind('Task').click();
+    await expect(page.getByLabel('Title')).toHaveValue('Bury bones');
+
+    await kind('Reroll').click();
+    await save(page);
+    await expect.poll(() => savedTile(6)).toMatchObject({ type: 'REROLL', target_position: null, title_override: null });
+
+    await tile(page, 6).getByRole('button', { name: 'Edit tile 7' }).click();
+    await expect(kind('Reroll')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+
+    await open(page, 0);
+    await expect(page.getByRole('dialog', { name: 'Tile 1' })).toBeVisible();
+    await expect(kind('Reroll')).toHaveCount(0);
+});
+
 test('places a snake by picking it up first, over a filled tile, and undoes it', async ({ as }) => {
     const page = await visit(as, BOARD);
 

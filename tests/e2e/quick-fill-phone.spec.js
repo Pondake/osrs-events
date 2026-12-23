@@ -325,6 +325,8 @@ for (const width of [320, 375]) {
         await read('details');
         await button(page, 'Edit').tap();
         await read('ladder');
+        await kind(page, 'Reroll').tap();
+        await read('reroll');
 
         expect(problems).toEqual([]);
     });

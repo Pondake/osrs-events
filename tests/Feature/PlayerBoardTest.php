@@ -635,6 +635,92 @@ class PlayerBoardTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('playerBoard.dice_rolls_today', 0));
     }
 
+    // ------------------------------------------------------------- reroll tiles
+
+    /** A board where every tile a d6 can reach from the start is a reroll. */
+    private function rerollBoard(?int $limit): array
+    {
+        [$owner, $event] = $this->board(['board' => ['dice_roll_limit' => $limit]]);
+        $this->fillTiles($event->board);
+        Tile::where('board_id', $event->board->id)->whereBetween('position', [1, 6])->update(['type' => 'REROLL']);
+
+        return [$owner, $event];
+    }
+
+    #[Test]
+    public function a_reroll_tile_gives_one_roll_on_top_of_the_daily_limit(): void
+    {
+        [$owner, $event] = $this->rerollBoard(1);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")
+            ->assertSessionHas('board-save', fn ($message) => str_contains($message, trans('board.rolled_onto_reroll')));
+
+        // Off the reroll tiles, whatever the die says.
+        PlayerBoard::sole()->update(['current_position' => 6]);
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")->assertSessionMissing('board-save-error');
+
+        $piece = PlayerBoard::sole();
+        $this->assertGreaterThan(6, $piece->current_position);
+        $this->assertSame(1, $piece->dice_rolls_today);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")->assertSessionHas('board-save-error');
+        $this->assertSame($piece->current_position, PlayerBoard::sole()->current_position);
+    }
+
+    #[Test]
+    public function a_reroll_kept_overnight_comes_on_top_of_the_new_days_rolls(): void
+    {
+        [$owner, $event] = $this->rerollBoard(1);
+
+        PlayerBoard::create([
+            'user_id' => $owner->id,
+            'board_id' => $event->board->id,
+            'current_position' => 6,
+            'dice_rolls_today' => 1,
+            'last_roll_date' => now()->subDay(),
+        ]);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll");
+        $this->assertSame(0, PlayerBoard::sole()->dice_rolls_today);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")->assertSessionMissing('board-save-error');
+        $this->assertSame(1, PlayerBoard::sole()->dice_rolls_today);
+    }
+
+    #[Test]
+    public function a_ladder_onto_a_reroll_tile_gives_the_roll_too(): void
+    {
+        [$owner, $event] = $this->board(['board' => ['dice_roll_limit' => 1]]);
+        $this->fillTiles($event->board);
+        Tile::where('board_id', $event->board->id)->whereBetween('position', [1, 6])->update(['type' => 'LADDER', 'target_position' => 10]);
+        Tile::where('board_id', $event->board->id)->where('position', 10)->update(['type' => 'REROLL']);
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll");
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")->assertSessionMissing('board-save-error');
+
+        $this->assertGreaterThan(10, PlayerBoard::sole()->current_position);
+    }
+
+    #[Test]
+    public function the_events_page_offers_the_extra_roll(): void
+    {
+        [$owner, $event] = $this->rerollBoard(1);
+        $piece = PlayerBoard::create([
+            'user_id' => $owner->id,
+            'board_id' => $event->board->id,
+            'current_position' => 6,
+            'dice_rolls_today' => 1,
+            'last_roll_date' => now(),
+        ]);
+
+        $this->actingAs($owner)->get('/events')
+            ->assertInertia(fn ($page) => $page->where('yours.0.next', ['key' => 'rolls_left', 'count' => 1]));
+
+        $piece->update(['current_position' => 7]);
+        $this->actingAs($owner)->get('/events')
+            ->assertInertia(fn ($page) => $page->where('yours.0.next', ['key' => 'rolled_out']));
+    }
+
     // ------------------------------------------------------------ snakes/ladders
 
     #[Test]

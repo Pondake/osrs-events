@@ -299,11 +299,12 @@
                                              same roll. Where it goes, instead
                                              — the corner arrow already says
                                              which way. -->
+                                        <u-icon v-else-if="tile.type === 'REROLL'" name="i-lucide-dices" class="size-6 text-info shrink-0" />
                                         <template v-else-if="endOf(tile)">
                                             <u-icon name="i-lucide-flag" class="size-5 text-primary shrink-0" />
                                             <span v-if="!narrow || !playersOnTile(tile.position).length" class="text-[10px] sm:text-xs font-semibold leading-tight text-highlighted">{{ endName(tile) }}</span>
                                         </template>
-                                        <u-icon v-else-if="isTileEmpty(tile) && !isJumpTile(tile)" name="i-lucide-plus" class="size-5 text-muted/50 shrink-0" />
+                                        <u-icon v-else-if="isUnfilled(tile)" name="i-lucide-plus" class="size-5 text-muted/50 shrink-0" />
 
                                         <!-- A task with no icon of its own. Two
                                              clipped words ("Compl a...", "Comm
@@ -319,7 +320,7 @@
                                         />
 
                                         <p
-                                            v-if="!isJumpTile(tile) && !isTileEmpty(tile)"
+                                            v-if="tile.type === 'REROLL' || (!isJumpTile(tile) && !isTileEmpty(tile))"
                                             class="w-full text-xs font-medium text-center leading-tight text-default shrink-0 hidden"
                                             :class="tile.task?.icon_url ? 'sm:line-clamp-2' : 'sm:line-clamp-3'"
                                         >
@@ -389,7 +390,7 @@
                                 >{{ pendingOn(tile.position) }}</button>
                                 <template v-if="offersQuickFill && !jumps.active && quick.position === null">
                                     <button
-                                        v-if="!editMode && (!isTileEmpty(tile) || isJumpTile(tile))"
+                                        v-if="!editMode && !isUnfilled(tile)"
                                         type="button"
                                         class="quick-fill-handle right-1 size-7 bg-default ring ring-default shadow-sm"
                                         :class="pendingOn(tile.position) ? 'top-5' : 'top-1'"
@@ -399,7 +400,7 @@
                                     >
                                         <u-icon name="i-lucide-pencil" class="size-3.5" />
                                     </button>
-                                    <template v-else-if="isTileEmpty(tile) && !isJumpTile(tile) && canHoldJump(tile.position, tileCount)">
+                                    <template v-else-if="isUnfilled(tile) && canHoldJump(tile.position, tileCount)">
                                         <button
                                             v-for="type in ['SNAKE', 'LADDER']"
                                             :key="type"
@@ -532,8 +533,11 @@
                                  cannot offer a roll the server would refuse. -->
                             <dev-force-roll v-if="canForceRoll" :disabled="rolling" @roll="roll" />
 
+                            <p v-if="onReroll" class="mb-3 text-sm text-muted">{{ $t('board.reroll_here') }}</p>
+
                             <dice-roller
                                 v-if="canRoll"
+                                :free-roll="onReroll"
                                 :rolling="rolling"
                                 :last-roll="lastRoll"
                                 :rolls-today="playerBoard?.dice_rolls_today ?? 0"
@@ -590,7 +594,7 @@
                              roll. As two cards they were swapped twice, and
                              whichever came first, half the turn was out of
                              order. -->
-                        <u-card v-if="currentTile && !endOf(currentTile)">
+                        <u-card v-if="currentTile && !endOf(currentTile) && !onReroll">
                             <template #header>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="font-semibold">{{ turnCard ? $t('board.your_turn', { n: currentTile.position + 1 }) : $t('board.your_task') }}</span>
@@ -650,7 +654,7 @@
                                     <p v-if="currentTile.task?.description" class="text-xs text-muted mt-1 leading-relaxed">
                                         {{ currentTile.task.description }}
                                     </p>
-                                    <u-badge v-if="currentTile.type !== 'NORMAL'" :color="currentTile.type === 'SNAKE' ? 'error' : 'success'" size="sm" class="mt-1">
+                                    <u-badge v-if="isJumpTile(currentTile)" :color="currentTile.type === 'SNAKE' ? 'error' : 'success'" size="sm" class="mt-1">
                                         {{ currentTile.type === 'SNAKE' ? '🐍' : '🪜' }} → {{ $t('board.tile', { n: (currentTile.target_position ?? 0) + 1 }) }}
                                     </u-badge>
                                 </div>
@@ -775,6 +779,7 @@
                                     :alt="clickedTileTitle"
                                     class="size-10 object-contain shrink-0"
                                 />
+                                <u-icon v-else-if="clickedTile.type === 'REROLL'" name="i-lucide-dices" class="size-10 text-info shrink-0" />
                                 <u-icon v-else :name="endOf(clickedTile) ? 'i-lucide-flag' : 'i-lucide-scroll-text'" class="size-10 text-muted shrink-0" />
 
                                 <div class="flex-1 min-w-0">
@@ -795,10 +800,11 @@
                                     <p v-if="clickedTile.required_count > 1" class="text-xs text-muted mt-1">
                                         {{ $t('common.progress_notice', { done: progressOn(clickedTile), total: clickedTile.required_count }) }}
                                     </p>
+                                    <p v-if="clickedTile.type === 'REROLL'" class="text-xs text-muted mt-1 leading-relaxed">{{ $t('board.detail_reroll') }}</p>
                                     <p v-if="clickedTile.task?.description" class="text-xs text-muted mt-1 leading-relaxed">
                                         {{ clickedTile.task.description }}
                                     </p>
-                                    <u-badge v-if="clickedTile.type !== 'NORMAL'" :color="clickedTile.type === 'SNAKE' ? 'error' : 'success'" size="sm" class="mt-1">
+                                    <u-badge v-if="isJumpTile(clickedTile)" :color="clickedTile.type === 'SNAKE' ? 'error' : 'success'" size="sm" class="mt-1">
                                         {{ clickedTile.type === 'SNAKE' ? '🐍' : '🪜' }} → {{ $t('board.tile', { n: (clickedTile.target_position ?? 0) + 1 }) }}
                                     </u-badge>
                                 </div>
@@ -1127,7 +1133,7 @@ import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import TileSurface from '@/Components/TileSurface.vue';
 import JumpPiece from '@/Components/JumpPiece.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
-import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, openEnd, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
+import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, isJumpType, openEnd, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { moveFromStream } from '@/Support/boardRoute';
 import { DETAIL_CLOSES_IN, blankDraft } from '@/Support/quickFill';
@@ -1813,7 +1819,7 @@ const jumps = useJumpPlacement({
     },
 });
 
-const boardIsFull = computed(() => orderedTiles.value.every((t) => !isTileEmpty(t) || isJumpTile(t) || endOf(t)));
+const boardIsFull = computed(() => orderedTiles.value.every((t) => !isUnfilled(t) || endOf(t)));
 
 // Ported from the old Sidebar.vue's "your task" panel — shows the task
 // (icon/title/description) for whichever real tile the player is currently
@@ -1886,6 +1892,8 @@ function onViewClaim() {
 
     showClaimModal.value = true;
 }
+
+const onReroll = computed(() => currentTile.value?.type === 'REROLL');
 
 /**
  * Whether the square you are standing on actually asks for anything.
@@ -2041,7 +2049,7 @@ onMounted(() => {
     if (tab && props.canEdit) openSettingsTab(tab);
 });
 
-const clickedTileTitle = computed(() => clickedTile.value?.title_override ?? clickedTile.value?.task?.title ?? endName(clickedTile.value) ?? trans('tile_editor.no_task'));
+const clickedTileTitle = computed(() => (clickedTile.value && tileTitle(clickedTile.value)) ?? endName(clickedTile.value) ?? trans('tile_editor.no_task'));
 
 // Ported from useBoardPage's otherPlayerStates/boardPlayerStates split — "me"
 // is whichever row matches my user (SOLO) or my team (TEAM); everyone else
@@ -2672,7 +2680,12 @@ function isTileEmpty(tile) {
  * finished, and having no task is the whole point of it.
  */
 function isJumpTile(tile) {
-    return tile.type === 'SNAKE' || tile.type === 'LADDER';
+    return isJumpType(tile.type);
+}
+
+/** Still waiting for a host to put something on it. */
+function isUnfilled(tile) {
+    return isTileEmpty(tile) && !isJumpTile(tile) && tile.type !== 'REROLL';
 }
 
 /** See openEnd(). */
@@ -2687,6 +2700,8 @@ function endName(tile) {
 }
 
 function tileTitle(tile) {
+    if (tile.type === 'REROLL') return trans('tile_editor.type_reroll');
+
     return tile.title_override ?? tile.task?.title ?? null;
 }
 
@@ -2735,6 +2750,7 @@ function tileClasses(tile) {
 
     if (tile.type === 'SNAKE') classes.push('board-tile--snake');
     if (tile.type === 'LADDER') classes.push('board-tile--ladder');
+    if (tile.type === 'REROLL') classes.push('board-tile--reroll');
 
     if (current !== undefined && current !== null && tile.id !== null) {
         if (tile.position === current) classes.push('board-tile--current');
@@ -2766,7 +2782,7 @@ const offersQuickFill = computed(() => props.quickFill && !replay.active.value &
 
 /** An empty tile has nothing to show a host, so a click on one fills it. */
 function opensQuickFill(tile) {
-    return offersQuickFill.value && isTileEmpty(tile) && !isJumpTile(tile);
+    return offersQuickFill.value && isUnfilled(tile);
 }
 
 function onTileContextMenu(event, tile) {

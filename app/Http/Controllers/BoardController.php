@@ -184,6 +184,10 @@ class BoardController extends Controller
 
             $left = max(0, $limit - $pb->rollsToday());
 
+            if ($left === 0 && $event->board->tiles()->where('position', $pb->current_position)->where('type', 'REROLL')->exists()) {
+                $left = 1;
+            }
+
             return $left > 0 ? ['key' => 'rolls_left', 'count' => $left] : ['key' => 'rolled_out'];
         }
 

@@ -255,6 +255,10 @@ class RunelitePluginApiTest extends TestCase
         $piece = $this->standingOnATask(['dice_roll_limit' => 1], ['current_position' => 5, 'dice_rolls_today' => 1, 'last_roll_date' => now()]);
         $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', ['turn' => 2, 'team' => false, 'allowed' => false]);
 
+        $reroll = Tile::create(['board_id' => $piece->board_id, 'position' => 5, 'type' => 'REROLL']);
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll.allowed', true);
+        $reroll->delete();
+
         $piece->update(['current_position' => 3]);
         $this->api()->getJson('/api/plugin/v1/events')->assertJsonPath('events.0.roll', null);
 

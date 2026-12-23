@@ -29,9 +29,9 @@ const stubs = {
     },
 };
 
-function editor() {
+function editor(items = []) {
     return mount(TileListEditor, {
-        props: { open: true, eventId: 'event-1', type: 'SNAKES_LADDERS', items: [], total: 25 },
+        props: { open: true, eventId: 'event-1', type: 'SNAKES_LADDERS', items, total: 25 },
         global: {
             stubs,
             mocks: { $t: (key, replacements = {}) => `t:${key}${Object.values(replacements).join(':')}` },
@@ -103,5 +103,15 @@ describe('TileListEditor', () => {
         await rowButton(wrapper, 3).trigger('click');
 
         expect(wrapper.text()).not.toContain('t:tile_list.unsaved');
+    });
+
+    it('offers no task and no target on a reroll tile', async () => {
+        const wrapper = editor([{ id: 'tile-3', position: 2, type: 'REROLL', target_position: null }]);
+
+        await rowButton(wrapper, 3).trigger('click');
+
+        expect(wrapper.find('.picker').exists()).toBe(false);
+        expect(wrapper.text()).toContain('t:tile_editor.reroll_has_no_task');
+        expect(wrapper.text()).not.toContain('t:tile_list.ladder_to');
     });
 });
