@@ -66,4 +66,11 @@ return [
         'key' => env('INDEXNOW_KEY'),
     ],
 
+    // Umami counts page views without cookies. Production only, and off
+    // without a website id.
+    'umami' => [
+        'script' => env('UMAMI_SCRIPT_URL') ?: 'https://stats.absolit.nl/script.js',
+        'website_id' => env('UMAMI_WEBSITE_ID'),
+    ],
+
 ];

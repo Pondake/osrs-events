@@ -93,6 +93,14 @@
         @endisset
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        {{-- After app.js, which defines umamiBeforeSend (Support/umami.js). --}}
+        @if (app()->isProduction() && filled(config('services.umami.website_id')) && ! auth()->user()?->isAdmin())
+            <script defer src="{{ config('services.umami.script') }}"
+                data-website-id="{{ config('services.umami.website_id') }}"
+                data-exclude-search="true" data-exclude-hash="true"
+                data-before-send="umamiBeforeSend"></script>
+        @endif
     </head>
     <body class="antialiased">
         @inertia
