@@ -6,7 +6,7 @@
             <u-container class="py-8 sm:py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
-                <deleted-event-notice v-if="liveEvent.deleted_at" :deleted-at="liveEvent.deleted_at" class="mb-6" />
+                <deleted-event-notice v-if="liveEvent.deleted_at" :event="liveEvent" class="mb-6" />
 
                 <event-page-header>
                     <event-type-heading

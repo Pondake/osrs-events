@@ -168,7 +168,7 @@ export function addUser(username, nickname, { admin = false } = {}) {
 /** The event the admin list edits, back to its name and to running. */
 export function resetAdminEvent() {
     run(
-        `UPDATE events SET title = 'E2E Admin Event', deleted_at = NULL, paused_at = NULL, pause_reason = NULL
+        `UPDATE events SET title = 'E2E Admin Event', deleted_at = NULL, purge_at = NULL, paused_at = NULL, pause_reason = NULL
          WHERE title IN ('E2E Admin Event', 'E2E Admin Event, renamed')`,
     );
     run(

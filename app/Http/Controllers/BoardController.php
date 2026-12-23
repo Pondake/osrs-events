@@ -359,6 +359,11 @@ class BoardController extends Controller
 
         return Inertia::render('Boards/Mine', [
             'boards' => $entries,
+            // Only the owner's own, and not among what they play in.
+            'deleted' => $filter === 'playing' ? [] : Event::onlyTrashed()
+                ->whereHas('authors', fn ($a) => $a->where(['user_id' => $user->id, 'is_owner' => true]))
+                ->orderByDesc('deleted_at')
+                ->get(['id', 'title', 'deleted_at', 'purge_at']),
             'filter' => $filter,
             'counts' => [
                 'all' => Event::involving($user)->count(),
@@ -381,7 +386,7 @@ class BoardController extends Controller
     {
         $user = Auth::user();
 
-        abort_if($event->trashed() && ! $user?->isAdmin(), 404);
+        abort_if($event->trashed() && ! $access->canSeeDeleted($user, $event), 404);
 
         // Reading, not taking part — see BoardAccessService::canView(). A
         // listed event opens for anyone, including signed-out visitors, which
@@ -428,8 +433,8 @@ class BoardController extends Controller
         // is here to look. PlayerBoardService::find() types a real User,
         // so the guard is here rather than inside it — reading an event is
         // the only path that reaches these services without one.
-        // Null on a deleted event too: an admin reads it as a spectator, even
-        // one they used to play in.
+        // Null on a deleted event too: it is read as a spectator, even by
+        // somebody who used to play in it.
         $playerBoard = $user === null || $event->trashed() ? null : $playerBoards->find($event, $user)?->load([
             'completedTiles:id,player_board_id,tile_id,completed_via,plugin_completion_id,status,proof_url,note,review_note,reviewed_at,reviewed_by',
             'completedTiles.pluginCompletion',
@@ -1556,6 +1561,24 @@ class BoardController extends Controller
         return $asAdmin
             ? back()->with('board-save', $message)
             : redirect()->route('events.index')->with('board-save', $message);
+    }
+
+    /**
+     * Put a deleted event back, for its owner or an admin.
+     *
+     * Always announced: everybody who joined may have been told it was
+     * cancelled, and that would otherwise stay the last word.
+     */
+    public function restore(Event $event, BoardAccessService $access, EventNotificationService $notifier): RedirectResponse
+    {
+        abort_unless($event->trashed() && $access->canSeeDeleted(Auth::user(), $event), 404);
+
+        $event->restore();
+
+        AuditLog::record('event.restored', $event);
+        $notifier->announce($event, EventStatusChanged::RESTORED, Auth::user());
+
+        return back()->with('board-save', trans('admin.event_restored'));
     }
 
     /**

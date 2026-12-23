@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AuditLog;
+use App\Models\Event;
 use App\Models\PluginRequestStat;
 use App\Models\PushSubscription;
 use App\Models\UserNotification;
@@ -169,7 +170,7 @@ final class LegalPages
                         ['text' => '**Audit log entries**: '.AuditLog::retentionDays().' days.'],
                         ['text' => '**Plugin request counts**: '.PluginRequestStat::RETENTION_DAYS.' days.'],
                         ['text' => '**A device registered for notifications** stays until you remove it. Once its push service tells us it no longer exists, it is deleted within '.PushSubscription::EXPIRED_RETENTION_DAYS.' days.'],
-                        ['text' => '**A deleted event** is hidden rather than erased at once, so one deleted by mistake can be restored. Your own progress in it goes when your account does.'],
+                        ['text' => '**A deleted event** is hidden for '.Event::DELETED_RETENTION_DAYS.' days, so one deleted by mistake can be restored, and then erased for good. Your own progress in it goes when your account does.'],
                     ]]],
                     ['type' => 'prose', 'props' => ['text' => 'The database is also backed up, so a deleted record can survive in a backup until that backup is replaced.']],
                 ],

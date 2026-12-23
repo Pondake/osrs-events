@@ -38,7 +38,7 @@ class ParticipantController extends Controller
         // has been public on a listed event since 2026-08-31.
         $user = $request->user();
 
-        abort_if($event->trashed() && ! $user?->isAdmin(), 404);
+        abort_if($event->trashed() && ! $access->canSeeDeleted($user, $event), 404);
         abort_unless($access->canView($user, $event), 403);
 
         $canEdit = $user?->canEditEvent($event) ?? false;
@@ -65,7 +65,7 @@ class ParticipantController extends Controller
             || ($user !== null && $this->isParticipant($user, $userIds, $event));
 
         return Inertia::render('Events/Participants', [
-            'event' => $event->only(['id', 'title', 'type', 'mode', 'access_mode', 'start_date', 'end_date', 'deleted_at']),
+            'event' => $event->only(['id', 'title', 'type', 'mode', 'access_mode', 'start_date', 'end_date', 'deleted_at', 'purge_at']),
             'canEdit' => $canEdit,
             // Whether this viewer may see names at all. The page shows counts
             // either way, so it is never a blank wall.

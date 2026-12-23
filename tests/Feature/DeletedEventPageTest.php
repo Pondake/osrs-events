@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/** A deleted event stays readable for an admin, and gone for everybody else. */
+/** A deleted event stays readable for its owner and an admin until it is erased. */
 class DeletedEventPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -88,21 +88,62 @@ class DeletedEventPageTest extends TestCase
     }
 
     #[Test]
-    public function its_host_and_a_visitor_get_a_404(): void
+    public function the_owner_reads_and_restores_it(): void
     {
-        $host = User::factory()->create(['osrs_username' => 'The Host']);
-        $event = $this->deletedEvent('SNAKES_LADDERS', null, $host);
-        $urls = ["/events/{$event->id}", "/events/{$event->id}/participants"];
+        $owner = User::factory()->create(['osrs_username' => 'The Owner']);
+        $event = $this->deletedEvent('SNAKES_LADDERS', null, $owner, 'INVITE');
 
-        foreach ($urls as $url) {
-            $this->get($url)->assertNotFound();
+        $this->actingAs($owner)->get("/events/{$event->id}")->assertOk();
+        $this->get("/events/{$event->id}/participants")->assertOk();
+        $this->get('/my-events')->assertInertia(fn (AssertableInertia $inertia) => $inertia
+            ->has('boards', 0)
+            ->has('deleted', 1)
+            ->where('deleted.0.id', $event->id));
+
+        $this->post("/events/{$event->id}/restore")->assertRedirect();
+
+        $this->assertNull($event->fresh()->purge_at);
+        $this->assertNotSoftDeleted('events', ['id' => $event->id]);
+        $this->post("/events/{$event->id}/restore")->assertNotFound();
+    }
+
+    #[Test]
+    public function a_cohost_a_player_and_a_visitor_get_a_404(): void
+    {
+        $event = $this->deletedEvent('SNAKES_LADDERS', null, User::factory()->create());
+        $cohost = User::factory()->create(['osrs_username' => 'Co Host']);
+        $player = User::factory()->create(['osrs_username' => 'Player One']);
+        BoardAuthor::create(['id' => (string) str()->uuid(), 'event_id' => $event->id, 'user_id' => $cohost->id, 'is_owner' => false]);
+        EventParticipant::create(['event_id' => $event->id, 'user_id' => $player->id]);
+
+        foreach ([null, $cohost, $player] as $user) {
+            if ($user) {
+                $this->actingAs($user)->post("/events/{$event->id}/restore")->assertNotFound();
+                $this->get('/my-events')->assertInertia(fn (AssertableInertia $inertia) => $inertia->has('deleted', 0));
+            }
+
+            $this->get("/events/{$event->id}")->assertNotFound();
+            $this->get("/events/{$event->id}/participants")->assertNotFound();
         }
 
-        $this->actingAs($host);
+        $this->assertSoftDeleted('events', ['id' => $event->id]);
+    }
 
-        foreach ($urls as $url) {
-            $this->get($url)->assertNotFound();
-        }
+    #[Test]
+    public function it_is_erased_with_its_board_after_the_term_and_not_before(): void
+    {
+        $event = $this->deletedEvent('SNAKES_LADDERS', null, User::factory()->create());
+        $kept = Event::create(['title' => 'Still here', 'type' => 'BINGO', 'mode' => 'SOLO', 'access_mode' => 'OPEN']);
+
+        $this->travel(Event::DELETED_RETENTION_DAYS - 1)->days();
+        $this->artisan('model:prune', ['--model' => [Event::class]]);
+        $this->assertSoftDeleted('events', ['id' => $event->id]);
+
+        $this->travel(2)->days();
+        $this->artisan('model:prune', ['--model' => [Event::class]]);
+        $this->assertDatabaseMissing('events', ['id' => $event->id]);
+        $this->assertDatabaseMissing('boards', ['event_id' => $event->id]);
+        $this->assertDatabaseHas('events', ['id' => $kept->id]);
     }
 
     #[Test]

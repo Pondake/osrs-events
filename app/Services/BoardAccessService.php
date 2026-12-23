@@ -46,6 +46,12 @@ class BoardAccessService
         return $user->isAdmin() || $this->isAuthor($user, $event);
     }
 
+    /** Who may still read and restore a deleted event. A 404 for everybody else. */
+    public function canSeeDeleted(?User $user, Event $event): bool
+    {
+        return $user !== null && ($user->isAdmin() || $user->isEventOwner($event));
+    }
+
     /**
      * Whether this person is only looking because they are a site admin.
      *
@@ -61,7 +67,6 @@ class BoardAccessService
      */
     public function isAdminOnlyView(?User $user, Event $event): bool
     {
-        // A deleted event is only ever open to admins, and its own notice says so.
         if ($user === null || ! $user->isAdmin() || $event->access_mode === 'OPEN' || $event->trashed()) {
             return false;
         }

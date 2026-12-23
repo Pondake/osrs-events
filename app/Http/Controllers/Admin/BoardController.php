@@ -5,11 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\BoardController as EventController;
 use App\Http\Controllers\BoardInviteController;
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\BoardInvite;
 use App\Models\Event;
 use App\Models\Team;
-use App\Notifications\EventStatusChanged;
 use App\Services\BoardAccessService;
 use App\Services\EventFinishService;
 use App\Services\EventNotificationService;
@@ -129,35 +127,15 @@ class BoardController extends Controller
         return $events->destroy($request, $event, $notifier, asAdmin: true);
     }
 
-    /**
-     * Put a deleted event back.
-     *
-     * Admin-only and deliberately not offered to the host who deleted it:
-     * undo belongs to the person who can see the whole list, and a host who
-     * changes their mind an hour later is asking for something more than a
-     * button — they are asking somebody to check nothing has been rebuilt in
-     * the meantime.
-     *
-     * `withTrashed()` because the route binds by id and a trashed event is
-     * invisible to the default query — the whole point of the soft delete.
-     */
-    public function restore(string $eventId, EventNotificationService $notifier): RedirectResponse
-    {
+    public function restore(
+        Event $event,
+        BoardAccessService $access,
+        EventController $events,
+        EventNotificationService $notifier,
+    ): RedirectResponse {
         abort_unless(Auth::user()->isAdmin(), 403);
 
-        $event = Event::withTrashed()->whereKey($eventId)->firstOrFail();
-
-        $event->restore();
-
-        AuditLog::record('event.restored', $event);
-
-        // Always announced, and this one is not optional. Everybody who
-        // joined was told the event was cancelled; leaving them with that as
-        // the last word about an event that is running again is the one case
-        // where silence actively misinforms.
-        $notifier->announce($event, EventStatusChanged::RESTORED, Auth::user());
-
-        return back()->with('board-save', trans('admin.event_restored'));
+        return $events->restore($event, $access, $notifier);
     }
 
     // ------------------------------------------------------------ the teams

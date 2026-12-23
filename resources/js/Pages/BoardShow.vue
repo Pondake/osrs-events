@@ -6,7 +6,7 @@
             <u-container class="py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
-                <deleted-event-notice v-if="liveBoard.deleted_at" :deleted-at="liveBoard.deleted_at" class="mb-6" />
+                <deleted-event-notice v-if="liveBoard.deleted_at" :event="liveBoard" class="mb-6" />
 
                 <!-- u-page-header dropped entirely, not just its title slot:
                      it styles everything inside #title as a title, so the

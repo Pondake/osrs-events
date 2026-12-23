@@ -139,11 +139,11 @@ test('a deleted event disappears for visitors, stays findable here marked as del
     expect((await page.goto(`/events/${id}`)).status()).toBe(200);
 });
 
-test('an admin opens a deleted event from the list, under a warning and without anything to press', async ({ as }) => {
+test('an admin opens a deleted event from the list, under a warning, and restores it there', async ({ as }) => {
     const admin = await as('admin');
     const id = eventId(TITLE);
 
-    run("UPDATE events SET deleted_at = datetime('now') WHERE id = ?", [id]);
+    run("UPDATE events SET deleted_at = datetime('now'), purge_at = datetime('now', '+90 days') WHERE id = ?", [id]);
 
     await openList(admin);
     await row(admin).getByRole('link', { name: TITLE }).click();
@@ -156,6 +156,10 @@ test('an admin opens a deleted event from the list, under a warning and without 
     await admin.getByRole('link', { name: 'Participants' }).click();
     await expect(admin).toHaveURL(/participants$/);
     await expect(admin.getByText(/This event was deleted on/)).toBeVisible();
+
+    await admin.getByRole('button', { name: 'Restore event' }).click();
+    await expect(admin.getByText(/This event was deleted on/)).toHaveCount(0);
+    expect(query('SELECT deleted_at, purge_at FROM events WHERE id = ?', [id])[0]).toMatchObject({ deleted_at: null, purge_at: null });
 });
 
 test('the status filter tells paused from running', async ({ as }) => {
