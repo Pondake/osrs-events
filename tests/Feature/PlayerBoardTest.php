@@ -587,6 +587,23 @@ class PlayerBoardTest extends TestCase
         $this->assertSame(4, PlayerBoard::where('board_id', $event->board->id)->first()->dice_rolls_today);
     }
 
+    #[Test]
+    public function the_page_does_not_show_yesterdays_rolls_as_used_today(): void
+    {
+        [$owner, $event] = $this->board(['board' => ['dice_roll_limit' => 1]]);
+
+        PlayerBoard::create([
+            'user_id' => $owner->id,
+            'board_id' => $event->board->id,
+            'current_position' => 4,
+            'dice_rolls_today' => 1,
+            'last_roll_date' => now()->subDay(),
+        ]);
+
+        $this->actingAs($owner)->get("/events/{$event->id}")
+            ->assertInertia(fn ($page) => $page->where('playerBoard.dice_rolls_today', 0));
+    }
+
     // ------------------------------------------------------------ snakes/ladders
 
     #[Test]

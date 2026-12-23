@@ -181,8 +181,7 @@ class BoardController extends Controller
                 return ['key' => 'roll'];
             }
 
-            $used = $pb->last_roll_date?->isToday() ? $pb->dice_rolls_today : 0;
-            $left = max(0, $limit - $used);
+            $left = max(0, $limit - $pb->rollsToday());
 
             return $left > 0 ? ['key' => 'rolls_left', 'count' => $left] : ['key' => 'rolled_out'];
         }
@@ -509,7 +508,8 @@ class BoardController extends Controller
                 // cannot see which team is yours". Your own team on your own
                 // board is not a disclosure: it is the one identity on that
                 // list you already know.
-                ...$playerBoard->only(['id', 'team_id', 'current_position', 'dice_rolls_today']),
+                ...$playerBoard->only(['id', 'team_id', 'current_position']),
+                'dice_rolls_today' => $playerBoard->rollsToday(),
                 // Only APPROVED counts toward progress — a pending claim
                 // does not yet unlock the next roll. Same "only approved
                 // scores" rule bingo's standings enforce.
