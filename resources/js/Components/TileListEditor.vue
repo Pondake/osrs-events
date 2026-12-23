@@ -127,6 +127,7 @@
                                     class="size-5 text-success shrink-0"
                                 />
                                 <u-icon v-else-if="row.type === 'REROLL'" name="i-lucide-dices" class="size-5 text-info shrink-0" />
+                                <u-icon v-else-if="row.end" name="i-lucide-flag" class="size-5 text-primary shrink-0" />
                                 <u-icon v-else name="i-lucide-square-dashed" class="size-5 text-dimmed shrink-0" />
 
                                 <span class="flex-1 min-w-0 truncate text-sm" :class="rowLabel(row).muted ? 'text-dimmed italic' : ''">
@@ -187,6 +188,8 @@
                                 <p class="text-xs text-muted">{{ $t(isJumpType(draft.type) ? 'tile_editor.jump_has_no_task' : 'tile_editor.reroll_has_no_task') }}</p>
                             </template>
                             <template v-else>
+                                <p v-if="row.end" class="text-xs text-muted">{{ $t(`tile_editor.${row.end}_hint`) }}</p>
+
                                 <u-form-field :label="$t('tile_editor.task')">
                                     <task-picker
                                         :model-value="draft.task"
@@ -295,7 +298,7 @@ import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import TaskPicker from '@/Components/TaskPicker.vue';
-import { canHoldJump, isJumpType, jumpTargetPositions } from '@/Support/board';
+import { canHoldJump, isJumpType, openEnd, jumpTargetPositions } from '@/Support/board';
 import { countingFor } from '@/Support/taskKind';
 
 /**
@@ -399,6 +402,7 @@ const rows = computed(() => Array.from({ length: props.total }, (_, position) =>
         isWildcard: item?.isWildcard ?? false,
         type: item?.type ?? 'NORMAL',
         targetPosition: item?.target_position ?? null,
+        end: isBingo.value ? null : openEnd(item ?? { position }, props.total),
     };
 }));
 
@@ -422,21 +426,24 @@ function rowLabel(row) {
 
     if (row.type === 'REROLL') return { text: trans('tile_editor.type_reroll'), muted: false };
 
+    if (row.end) return { text: trans(`board.${row.end}`), muted: false };
+
     return { text: trans('tile_list.empty'), muted: true };
 }
 
 // A square counts as filled once it asks for something — a task, a wording
 // of its own, or the free-square flag. A snake or a ladder counts too: it is
 // finished the moment it has a type, and counting it as a hole would put a
-// fully built board at 90%.
-const filled = computed(() => rows.value.filter((r) => r.title || r.isWildcard || r.type !== 'NORMAL').length);
+// fully built board at 90%. So does an open Start or Finish.
+const isFilled = (row) => Boolean(row.title || row.isWildcard || row.type !== 'NORMAL' || row.end);
+const filled = computed(() => rows.value.filter(isFilled).length);
 const pct = computed(() => (rows.value.length ? Math.round((filled.value / rows.value.length) * 100) : 0));
 
 const onlyEmpty = ref(false);
 
 const visibleRows = computed(() => (
     onlyEmpty.value
-        ? rows.value.filter((r) => !r.title && !r.isWildcard && r.type === 'NORMAL')
+        ? rows.value.filter((r) => !isFilled(r))
         : rows.value
 ));
 

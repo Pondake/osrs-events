@@ -122,6 +122,7 @@
 
                     <!-- Finding a task -->
                     <div v-if="kind === 'NORMAL' && !draft.free" class="space-y-2">
+                        <p v-if="end" class="text-sm text-muted">{{ $t(`tile_editor.${end}_hint`) }}</p>
                         <u-input
                             ref="searchField"
                             v-model="search"
@@ -353,6 +354,8 @@ const kindClass = (type) => (kind.value === type
     : 'bg-elevated/60 hover:bg-elevated');
 const counting = computed(() => countingFor(draft.value.task));
 const next = computed(() => (isOpen.value ? props.quick.nextEmpty() : null));
+
+const end = computed(() => (isOpen.value && empty.value ? props.quick.endAt(props.quick.position) : null));
 
 const heading = computed(() => props.quick.nameOf(props.quick.position));
 

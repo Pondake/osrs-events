@@ -32,10 +32,8 @@ use Illuminate\Support\Facades\DB;
  * Two event types ask the question in two different vocabularies, so both ask
  * it here:
  *
- *  - **Snakes & Ladders** — the last tile of the board is ticked off and
- *    approved. Position on the track is not the test: a player can stand on
- *    the final tile for days without completing it, and standing there is not
- *    finishing.
+ *  - **Snakes & Ladders** — reaching the last tile, or, when the host gave
+ *    that tile a task, having it ticked off and approved.
  *  - **Bingo** — the card's own win condition, whatever the host set it to,
  *    via BingoService::hasWon().
  *
@@ -72,9 +70,8 @@ class EventFinishService
     /**
      * Has this Snakes & Ladders player finished — and record it either way.
      *
-     * Called after anything that can change the answer: ticking the last
-     * tile, a host ruling on it, and a snake eating it again on the next
-     * roll.
+     * Called after anything that can change the answer: a roll, ticking the
+     * last tile, and a host ruling on it.
      */
     public function evaluateSnakesLadders(Event $event, ?PlayerBoard $playerBoard): ?EventFinish
     {
@@ -82,13 +79,20 @@ class EventFinishService
             return null;
         }
 
-        $claim = $this->lastTileClaim($event, $playerBoard->id, 'APPROVED');
+        if ($event->board->finishIsOpen()) {
+            $finished = $playerBoard->current_position >= $event->board->tileCount() - 1;
+            $finishedAt = $finished ? $this->reachedCurrentTileAt($playerBoard) : null;
+        } else {
+            $claim = $this->lastTileClaim($event, $playerBoard->id, 'APPROVED');
+            $finished = $claim !== null;
+            $finishedAt = $claim?->completed_at;
+        }
 
         return $this->record(
             $event,
             userId: $event->mode === 'TEAM' ? null : $playerBoard->user_id,
             teamId: $event->mode === 'TEAM' ? $playerBoard->team_id : null,
-            finished: $claim !== null,
+            finished: $finished,
             displayName: $playerBoard->team?->name ?? $playerBoard->user?->displayName(),
             // **When they submitted it, not when it was approved.** Two
             // people finish within a minute of each other and both send a
@@ -99,8 +103,19 @@ class EventFinishService
             // order would produce a different result from the same evening.
             // The player finished when they did the thing and said so; the
             // host's job is to confirm it, not to time it.
-            finishedAt: $claim?->completed_at,
+            finishedAt: $finishedAt,
         );
+    }
+
+    /** Null for a move made before moves were recorded. */
+    private function reachedCurrentTileAt(PlayerBoard $playerBoard): ?Carbon
+    {
+        return $playerBoard->moves()
+            ->where('to_position', $playerBoard->current_position)
+            ->where('from_position', '!=', $playerBoard->current_position)
+            ->reorder('seq', 'desc')
+            ->first()
+            ?->created_at;
     }
 
     /**
@@ -366,6 +381,10 @@ class EventFinishService
     private function earliestContenderAt(Event $event): ?Carbon
     {
         if ($event->board !== null) {
+            if ($event->board->finishIsOpen()) {
+                return null;
+            }
+
             $lastPosition = max($event->board->tileCount() - 1, 0);
 
             $at = CompletedTile::query()

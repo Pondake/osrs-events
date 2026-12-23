@@ -16,6 +16,14 @@
                     />
                 </template>
                 <template v-else>
+                    <u-alert
+                        v-if="end"
+                        icon="i-lucide-flag"
+                        color="neutral"
+                        variant="subtle"
+                        :description="$t(`tile_editor.${end}_hint`)"
+                    />
+
                     <!-- Two sections, the same split BingoSquareModal makes:
                          what the tile asks for, and how what arrives gets
                          counted. -->
@@ -102,7 +110,7 @@ import { computed, ref, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import TaskPicker from '@/Components/TaskPicker.vue';
-import { canHoldJump, isJumpType } from '@/Support/board';
+import { canHoldJump, isJumpType, openEnd } from '@/Support/board';
 import { countingFor } from '@/Support/taskKind';
 
 const props = defineProps({
@@ -141,6 +149,8 @@ const targetMin = computed(() => (form.type === 'LADDER' ? props.position + 2 : 
 const targetMax = computed(() => (form.type === 'SNAKE' ? props.position : props.tileCount));
 
 const selectedTask = ref(null);
+
+const end = computed(() => openEnd({ position: props.position, task: selectedTask.value, title_override: form.title_override }, props.tileCount));
 
 const counting = computed(() => countingFor(selectedTask.value));
 

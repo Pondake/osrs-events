@@ -209,3 +209,15 @@ export function jumpTargetPositions(type, from, total) {
 export function hasSettledWinner(finishes) {
     return Boolean(finishes[0]) && !finishes[0].provisional;
 }
+
+/**
+ * 'start' or 'finish' for a first or last tile without a task: everyone rolls
+ * straight from the one, and landing on the other is finishing. Null for any
+ * other tile. Mirrors Board::finishIsOpen() on the server.
+ */
+export function openEnd(tile, total) {
+    if (tile.task || tile.task_id || tile.title_override) return null;
+    if (tile.position === 0) return 'start';
+
+    return tile.position === total - 1 ? 'finish' : null;
+}

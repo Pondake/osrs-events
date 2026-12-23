@@ -60,7 +60,7 @@ class BoardFillTest extends TestCase
         $this->actingAs($owner)->post("/events/{$event->id}/tiles/fill")->assertSessionHas('board-save');
 
         $tiles = Tile::where('board_id', $event->board->id)->get();
-        $this->assertCount($total, $tiles);
+        $this->assertSame(range(1, $total - 2), $tiles->pluck('position')->sort()->values()->all(), 'Start and Finish stay open');
 
         $normal = $tiles->where('type', 'NORMAL');
         $this->assertTrue($normal->every(fn (Tile $tile) => $tile->task_id !== null));
@@ -136,7 +136,7 @@ class BoardFillTest extends TestCase
         $this->actingAs($owner)->post("/events/{$event->id}/tiles/fill");
 
         $tiles = Tile::where('board_id', $event->board->id)->get();
-        $this->assertCount(25, $tiles);
+        $this->assertCount(23, $tiles);
         $this->assertTrue($tiles->every(fn (Tile $tile) => $tile->type === 'NORMAL' && $tile->task_id !== null));
     }
 
@@ -150,8 +150,8 @@ class BoardFillTest extends TestCase
 
         $normal = Tile::where('board_id', $event->board->id)->where('type', 'NORMAL')->get();
         $this->assertTrue($normal->every(fn (Tile $tile) => $tile->task_id !== null));
-        // Spread evenly: 21 tiles over 5 tasks is 4 or 5 each.
-        $this->assertLessThanOrEqual(5, $normal->countBy('task_id')->max());
+        // Spread evenly: 19 tiles over 5 tasks is 3 or 4 each.
+        $this->assertLessThanOrEqual(4, $normal->countBy('task_id')->max());
     }
 
     #[Test]
@@ -164,7 +164,7 @@ class BoardFillTest extends TestCase
 
         $log = AuditLog::where('action', 'board.auto_filled')->firstOrFail();
         $this->assertSame($event->id, $log->target_id);
-        $this->assertSame(['tasks' => 21, 'snakes' => 2, 'ladders' => 2], $log->metadata);
+        $this->assertSame(['tasks' => 19, 'snakes' => 2, 'ladders' => 2], $log->metadata);
     }
 
     #[Test]
