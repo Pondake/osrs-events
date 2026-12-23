@@ -124,7 +124,7 @@
                 <div class="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
                     <u-link
                         :to="featuredGuide.to"
-                        class="group relative flex flex-col rounded-xl bg-elevated/50 p-6 ring ring-default transition hover:ring-primary/50 lg:col-span-5"
+                        class="group relative flex flex-col rounded-none bg-elevated/50 p-6 ring ring-default transition hover:ring-primary/50 lg:col-span-5"
                     >
                         <span class="osrs-corners" aria-hidden="true" />
                         <div class="grid max-w-sm grid-cols-8 gap-1.5 sm:gap-2" aria-hidden="true">
@@ -157,7 +157,7 @@
 
         <section v-if="!locked">
             <u-container class="pb-20 sm:pb-28">
-                <div class="relative flex flex-col gap-6 rounded-xl bg-elevated/50 p-6 ring ring-default sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                <div class="relative flex flex-col gap-6 rounded-none bg-elevated/50 p-6 ring ring-default sm:flex-row sm:items-center sm:justify-between sm:p-8">
                     <span class="osrs-corners" aria-hidden="true" />
                     <p class="text-2xl text-highlighted osrs-font sm:text-3xl">{{ $t('home.closing_title') }}</p>
                     <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" class="max-sm:justify-center" />
