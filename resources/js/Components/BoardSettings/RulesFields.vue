@@ -3,25 +3,25 @@
         <!-- How claims are handled, apart from what the game is: the Format
              step had grown to a page and a half once lockout and reveal
              joined it. -->
-        <u-form-field :description="$t(`${namespace}.requires_approval_desc`)">
-            <u-switch v-model="form.requires_approval" :label="$t(`${namespace}.requires_approval`)" />
+        <u-form-field>
+            <u-switch v-model="form.requires_approval" :label="$t(`${namespace}.requires_approval`)" :description="$t(`${namespace}.requires_approval_desc`)" />
         </u-form-field>
 
-        <u-form-field v-if="form.requires_approval" :description="$t('board.trust_runelite_desc')">
-            <u-switch v-model="form.trust_runelite_completions" :label="$t('board.trust_runelite')" />
+        <u-form-field v-if="form.requires_approval">
+            <u-switch v-model="form.trust_runelite_completions" :label="$t('board.trust_runelite')" :description="$t('board.trust_runelite_desc')" />
         </u-form-field>
 
         <template v-if="isBingo">
             <u-separator />
 
             <!-- First player or team to a square keeps it. -->
-            <u-form-field :description="$t('bingo.lockout_desc')" :error="form.errors.lockout">
-                <u-switch v-model="form.lockout" :label="$t('bingo.lockout')" />
+            <u-form-field :error="form.errors.lockout">
+                <u-switch v-model="form.lockout" :label="$t('bingo.lockout')" :description="$t('bingo.lockout_desc')" />
             </u-form-field>
 
             <!-- Squares drawn one at a time, so nobody farms ahead. -->
-            <u-form-field :description="$t('bingo.reveal_desc')" :error="form.errors.reveal">
-                <u-switch v-model="form.reveal" :label="$t('bingo.reveal')" />
+            <u-form-field :error="form.errors.reveal">
+                <u-switch v-model="form.reveal" :label="$t('bingo.reveal')" :description="$t('bingo.reveal_desc')" />
             </u-form-field>
 
             <div v-if="form.reveal" class="grid grid-cols-1 sm:grid-cols-2 gap-4">

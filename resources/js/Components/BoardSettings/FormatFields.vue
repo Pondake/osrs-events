@@ -20,33 +20,42 @@
         </u-form-field>
 
         <template v-if="isBattleship">
-            <div class="rounded-lg p-4 ring ring-default">
-                <p class="text-sm font-medium">{{ $t('battleship.format_fleet') }}</p>
-                <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <li v-for="ship in FLEET" :key="ship.name" class="flex flex-col gap-1.5">
-                        <pixel-art :ship="ship" class="h-4 w-auto self-start" />
-                        <span class="text-xs text-muted">{{ $t(`battleship.ship_${ship.name.toLowerCase()}`) }}, {{ $t('battleship.ship_length', { count: ship.length }) }}</span>
-                    </li>
-                </ul>
-                <p class="mt-3 text-sm text-muted">{{ $t('battleship.format_win_desc') }}</p>
-            </div>
+            <u-form-field :label="$t('battleship.format_fleet')" :description="$t('battleship.format_win_desc')">
+                <fleet-strip />
+            </u-form-field>
 
-            <u-form-field :description="$t(seaIsDealt ? 'battleship.free_shots_locked' : 'battleship.free_shot_every_desc')" :error="form.errors.free_shot_every">
-                <div class="space-y-3">
-                    <u-switch v-model="freeShots" :disabled="seaIsDealt" :label="$t('battleship.free_shot_switch')" />
-                    <label v-if="freeShots" class="flex items-center gap-3 text-sm">
-                        <u-input v-model.number="form.free_shot_every" type="number" min="1" max="64" :disabled="seaIsDealt" class="w-24" />
-                        {{ $t('battleship.free_shot_every') }}
-                    </label>
+            <u-form-field
+                :label="$t('battleship.free_shot_switch')"
+                :description="$t(seaIsDealt ? 'battleship.free_shots_locked' : 'battleship.free_shot_every_desc')"
+                :error="form.errors.free_shot_every"
+            >
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" :aria-label="$t('battleship.free_shot_switch')">
+                    <button
+                        v-for="every in freeShotOptions"
+                        :key="every ?? 'none'"
+                        type="button"
+                        role="radio"
+                        :aria-checked="form.free_shot_every === every"
+                        :disabled="seaIsDealt"
+                        class="min-h-11 rounded-lg px-3 py-2 text-sm font-medium ring transition-colors"
+                        :class="[
+                            form.free_shot_every === every ? 'ring-primary bg-primary/5 text-highlighted' : 'ring-default text-muted',
+                            seaIsDealt ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:ring-primary/50',
+                        ]"
+                        @click="form.free_shot_every = every"
+                    >{{ every ? $t('battleship.free_shot_option', { count: every }) : $t('battleship.free_shot_none') }}</button>
                 </div>
             </u-form-field>
         </template>
 
         <!-- Whether every character on an account plays, or only its main.
              Locked from the start date: see Event::altsLocked(). -->
-        <u-form-field :description="$t(form.alts_locked ? 'events.allow_alts_locked' : 'events.allow_alts_desc')">
-            <u-switch v-model="form.allow_alts" :disabled="form.alts_locked" :label="$t('events.allow_alts')" />
-        </u-form-field>
+        <u-switch
+            v-model="form.allow_alts"
+            :disabled="form.alts_locked"
+            :label="$t('events.allow_alts')"
+            :description="$t(form.alts_locked ? 'events.allow_alts_locked' : isBattleship ? 'battleship.allow_alts_desc' : 'events.allow_alts_desc')"
+        />
 
         <u-separator v-if="needsMetric || isBingo || hasBoard" />
 
@@ -178,7 +187,7 @@
 import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import PixelArt from '@/Components/Battleship/PixelArt.vue';
+import FleetStrip from '@/Components/Battleship/FleetStrip.vue';
 import MetricPicker from '@/Components/MetricPicker.vue';
 import { BOARD_SIZE_LABEL, BOARD_TILE_COUNT } from '@/Support/board';
 
@@ -199,16 +208,11 @@ const hasBoard = computed(() => props.form.type === 'SNAKES_LADDERS');
 const isBingo = computed(() => props.form.type === 'BINGO');
 const isBattleship = computed(() => props.form.type === 'BATTLESHIP');
 const seaIsDealt = computed(() => Boolean(props.board?.sea?.dealt));
-const FLEET = [
-    { name: 'SLOOP', length: 4 },
-    { name: 'SKIFF', length: 3 },
-    { name: 'LONGBOAT', length: 3 },
-    { name: 'RAFT', length: 2 },
-];
 
-const freeShots = computed({
-    get: () => props.form.free_shot_every !== null && props.form.free_shot_every !== '',
-    set: (on) => (props.form.free_shot_every = on ? 10 : null),
+const freeShotOptions = computed(() => {
+    const own = props.form.free_shot_every;
+
+    return [null, ...[5, 10, 20, ...(own && ![5, 10, 20].includes(own) ? [own] : [])].sort((m, n) => m - n)];
 });
 const lockout = computed(() => Boolean(props.form.lockout));
 
