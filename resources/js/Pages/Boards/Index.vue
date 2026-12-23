@@ -131,7 +131,7 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, ref, onMounted } from 'vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
 import { eventStatus } from '@/Support/board';
@@ -161,6 +161,14 @@ const props = defineProps({
 
 const { canCreateBoards, isAuthenticated } = useAuth();
 const showCreateModal = ref(false);
+
+// `?create=1` lets a link elsewhere (the home page) open the create flow directly.
+onMounted(() => {
+    if (!canCreateBoards.value || new URLSearchParams(window.location.search).get('create') !== '1') return;
+
+    showCreateModal.value = true;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+});
 
 const status = ref('open');
 const sort = ref('popular');
