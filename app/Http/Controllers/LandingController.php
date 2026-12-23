@@ -244,23 +244,7 @@ class LandingController extends Controller
             'description' => trans("landing.snakes.size_{$n}_desc"),
         ])->all();
 
-        // Static on purpose, not CMS-editable — the guide pages used to read
-        // their FAQ from a `pages` row (Page::faqItems()) so an admin could
-        // edit it without a deploy. Dropped in the same pass that rebuilt
-        // these pages away from `u-page-section`'s landing-page spacing: the
-        // CMS abstraction was solving an editing-convenience problem while
-        // the actual problem was the layout, and it's easier to redesign a
-        // page you can just read top to bottom in one file. Revisit CMS
-        // editability later if it's still wanted once the layout is settled.
-        $faqs = [
-            ['question' => 'What is an OSRS Snakes and Ladders board?', 'answer' => 'A clan event board inspired by the classic board game. Tiles are OSRS tasks instead of squares, and snakes send you back down the board.'],
-            ['question' => 'Do I need Discord to play?', 'answer' => 'You need a Discord account to log in, since board membership and progress are tied to your Discord identity.'],
-            ['question' => 'Can I customise the tiles?', 'answer' => 'Yes, board owners can set a custom task, boss or drop requirement for every tile.'],
-            ['question' => 'How many players can join a board?', 'answer' => 'As many as your clan wants; boards support teams as well as individual players.'],
-            ['question' => 'Is it free to use?', 'answer' => 'Yes, OSRS Events is free for any clan to use.'],
-            ['question' => 'Can I run multiple boards at once?', 'answer' => 'Yes, you can create and manage several boards for different events at the same time.'],
-            ['question' => 'What happens when I land on a snake?', 'answer' => 'You slide back down to the tile at the bottom of that snake, same as the classic board game.'],
-        ];
+        $faqs = $this->faqs('snakes');
 
         // JSON-LD is deliberately NOT passed through Inertia's <Head> component
         // (see resources/js/Pages/SnakesAndLadders.vue's old v-html attempt).
@@ -344,10 +328,7 @@ class LandingController extends Controller
             ['icon' => 'i-lucide-shield-check', 'title' => trans('landing.bingo.modes_wildcard_title'), 'description' => trans('landing.bingo.modes_wildcard_desc')],
         ];
 
-        $faqs = collect(range(1, 4))->map(fn ($i) => [
-            'question' => trans("landing.bingo.faq_q{$i}"),
-            'answer' => trans("landing.bingo.faq_a{$i}"),
-        ])->all();
+        $faqs = $this->faqs('bingo');
 
         $this->shareFaqJsonLd($faqs);
 
@@ -390,10 +371,7 @@ class LandingController extends Controller
             ])->all(),
         ])->values()->all();
 
-        $faqs = collect(range(1, 4))->map(fn ($i) => [
-            'question' => trans("landing.tile_ideas.faq_q{$i}"),
-            'answer' => trans("landing.tile_ideas.faq_a{$i}"),
-        ])->all();
+        $faqs = $this->faqs('tile_ideas');
 
         $this->shareFaqJsonLd($faqs);
 
@@ -422,10 +400,7 @@ class LandingController extends Controller
             ['icon' => 'i-lucide-lock', 'title' => trans("landing.{$key}.modes_locked_title"), 'description' => trans("landing.{$key}.modes_locked_desc")],
         ];
 
-        $faqs = collect(range(1, 4))->map(fn ($i) => [
-            'question' => trans("landing.{$key}.faq_q{$i}"),
-            'answer' => trans("landing.{$key}.faq_a{$i}"),
-        ])->all();
+        $faqs = $this->faqs($key);
 
         $this->shareFaqJsonLd($faqs);
 
@@ -457,13 +432,7 @@ class LandingController extends Controller
 
     public function clanEvents(): Response
     {
-        $faqs = [
-            ['question' => 'Do I need to be a clan leader to run an event?', 'answer' => 'No. Anyone can create a board. If you lock it to a Discord server, players just need to be members of that server to join.'],
-            ['question' => 'Can we run more than one event at once?', 'answer' => 'Yes. There is no limit on boards, and each one has its own access rules, teams and leaderboard.'],
-            ['question' => 'Can two clans compete against each other?', 'answer' => 'Yes. Use a team board with one team per clan, or an open board that both rosters can join.'],
-            ['question' => 'What happens when an event ends?', 'answer' => 'The board stays available to read after its end date, so you keep the final standings and can look back at previous events.'],
-            ['question' => 'Is any of this paid?', 'answer' => 'No. Every feature is free, with no ads and no paid tier. Donations cover hosting.'],
-        ];
+        $faqs = $this->faqs('clan_events');
 
         $this->shareFaqJsonLd($faqs);
 
@@ -499,6 +468,31 @@ class LandingController extends Controller
         ])]);
 
         return Inertia::render('OsrsEventIdeas');
+    }
+
+    /**
+     * Questions per guide, as `landing.<key>.faq_{q,a}<n>`. Host questions are
+     * numbered first; a guide without that split has only `all`.
+     */
+    private const FAQS = [
+        'snakes' => ['host' => 6, 'player' => 6],
+        'bingo' => ['host' => 7, 'player' => 6],
+        'skill_race' => ['host' => 5, 'player' => 6],
+        'drop_race' => ['host' => 5, 'player' => 6],
+        'clan_events' => ['all' => 10],
+        'tile_ideas' => ['all' => 4],
+    ];
+
+    /** @return array<int, array{question: string, answer: string, group: string}> */
+    private function faqs(string $key): array
+    {
+        $groups = collect(self::FAQS[$key])->flatMap(fn (int $count, string $group) => array_fill(0, $count, $group));
+
+        return $groups->values()->map(fn (string $group, int $i) => [
+            'question' => trans("landing.{$key}.faq_q".($i + 1)),
+            'answer' => trans("landing.{$key}.faq_a".($i + 1)),
+            'group' => $group,
+        ])->all();
     }
 
     /** @param array<int, array{question: string, answer: string}> $faqs */
