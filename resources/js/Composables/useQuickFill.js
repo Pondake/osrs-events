@@ -1,0 +1,121 @@
+import { reactive, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { xsrfHeader } from '@/Support/csrf';
+import { isEmptyDraft, nextEmptyPosition, shapes } from '@/Support/quickFill';
+
+/**
+ * The state behind quick fill: which tile is open, and saving it.
+ *
+ * Saves show on the board at once and are sent one after another, so typing
+ * through a whole board never waits for the server and never arrives out of
+ * order.
+ *
+ * @param kind     'board' or 'bingo', see Support/quickFill
+ * @param eventId  getter
+ * @param records  the page's own list of tiles or squares, written to directly
+ * @param total    getter: how many positions the grid has
+ * @param reload   the props that depend on the tiles, refetched on close
+ */
+export function useQuickFill({ kind, eventId, records, total, reload }) {
+    const shape = shapes[kind];
+    const position = ref(null);
+    const revision = ref(0);
+
+    let queue = Promise.resolve();
+    let dirty = false;
+
+    const recordAt = (at) => records.value.find((record) => record.position === at)
+        ?? { id: null, position: at, type: 'NORMAL' };
+
+    const draftAt = (at) => shape.read(recordAt(at));
+    const isEmptyAt = (at) => isEmptyDraft(draftAt(at));
+
+    const nameOf = (at) => trans(kind === 'bingo' ? 'bingo.square_number' : 'board.tile', { n: at + 1 });
+
+    function put(record) {
+        const known = records.value.some((existing) => existing.position === record.position);
+
+        records.value = known
+            ? records.value.map((existing) => (existing.position === record.position ? record : existing))
+            : [...records.value, record];
+    }
+
+    async function send(record, draft) {
+        const [method, url] = kind === 'bingo'
+            ? ['PATCH', `/events/${eventId()}/bingo/squares/${record.id}`]
+            : ['POST', `/events/${eventId()}/tiles`];
+
+        const response = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...xsrfHeader() },
+            body: JSON.stringify(shape.body(record, draft)),
+        });
+
+        if (!response.ok) throw new Error(`saving position ${record.position} failed: ${response.status}`);
+
+        return response.json();
+    }
+
+    async function toast(options) {
+        const { useToast } = await import('@nuxt/ui/composables/useToast');
+
+        useToast().add(options);
+    }
+
+    function save(at, draft, { undoable = true } = {}) {
+        const record = recordAt(at);
+        const before = shape.read(record);
+
+        put(shape.write(record, draft));
+        dirty = true;
+
+        queue = queue.then(async () => {
+            try {
+                const { id } = await send(record, draft);
+                const current = recordAt(at);
+
+                if (current.id !== id) put({ ...current, id });
+            } catch (error) {
+                console.error(error);
+                put(shape.write(recordAt(at), before));
+                revision.value++;
+                toast({ id: 'quick-fill-error', color: 'error', title: trans('tile_editor.quick_save_failed', { name: nameOf(at) }) });
+            }
+        });
+
+        if (undoable && !isEmptyDraft(before)) {
+            toast({
+                id: 'quick-fill-undo',
+                color: 'neutral',
+                title: trans(isEmptyDraft(draft) ? 'tile_editor.quick_cleared' : 'tile_editor.quick_replaced', { name: nameOf(at) }),
+                actions: [{
+                    label: trans('common.undo'),
+                    color: 'neutral',
+                    variant: 'outline',
+                    onClick: () => {
+                        save(at, before, { undoable: false });
+                        revision.value++;
+                    },
+                }],
+            });
+        }
+    }
+
+    function open(at) {
+        position.value = at;
+    }
+
+    function close() {
+        position.value = null;
+
+        if (!dirty) return;
+
+        dirty = false;
+        queue.then(() => router.reload({ only: reload }));
+    }
+
+    const nextEmpty = () => nextEmptyPosition(position.value, total(), isEmptyAt);
+
+    return reactive({ kind, position, revision, open, close, save, draftAt, nameOf, nextEmpty, eventId, total });
+}

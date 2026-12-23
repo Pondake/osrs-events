@@ -1,0 +1,727 @@
+<template>
+    <teleport to="body">
+        <transition name="quick-fill-fade">
+            <div
+                v-if="isOpen && expanded && !placing"
+                class="fixed inset-0 z-[60] bg-elevated/75"
+                @click="collapse"
+                @wheel.prevent
+                @touchmove.prevent
+            />
+        </transition>
+
+        <transition name="quick-fill-fade">
+            <section
+                v-if="isOpen"
+                ref="panel"
+                role="dialog"
+                :aria-modal="expanded"
+                :aria-label="heading"
+                data-quick-fill
+                class="fixed z-[61] flex flex-col overflow-hidden bg-default ring ring-default shadow-xl rounded-xl max-sm:rounded-b-none"
+                :class="placing ? 'opacity-0 pointer-events-none' : ''"
+                :style="{ left: `${spot.left}px`, top: `${spot.top}px`, width: `${panelWidth}px`, maxHeight: `${maxHeight}px` }"
+                @keydown.tab="keepFocusInside"
+            >
+                <header class="flex items-center gap-2 shrink-0 pl-4 pr-1.5 py-1.5 border-b border-default">
+                    <h2 class="font-semibold text-highlighted">{{ heading }}</h2>
+                    <u-badge size="sm" color="primary" variant="subtle" :label="$t('tile_editor.quick_beta')" />
+                    <span class="grow" />
+                    <u-button
+                        :icon="expanded ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+                        color="neutral"
+                        variant="ghost"
+                        size="sm"
+                        :aria-label="expanded ? $t('tile_editor.quick_collapse') : $t('tile_editor.quick_expand')"
+                        :title="expanded ? $t('tile_editor.quick_collapse') : $t('tile_editor.quick_expand')"
+                        @click="expanded ? collapse() : expand()"
+                    />
+                    <u-button
+                        icon="i-lucide-x"
+                        color="neutral"
+                        variant="ghost"
+                        size="sm"
+                        :aria-label="$t('common.close')"
+                        @click="close"
+                    />
+                </header>
+
+                <div class="overflow-y-auto overscroll-contain p-4 grid gap-4" :class="expanded ? 'sm:grid-cols-2 sm:gap-6' : ''">
+                    <div class="space-y-4 min-w-0">
+                        <!-- What is on it now -->
+                        <div v-if="jumping || draft.free || (named && !searching)" class="flex items-center gap-3 min-h-11">
+                            <jump-piece v-if="jumping" :type="draft.type" class="size-9 shrink-0" />
+                            <u-icon v-else-if="draft.free" name="i-lucide-star" class="size-7 text-warning shrink-0" />
+                            <img v-else-if="draft.task?.icon_url" :src="draft.task.icon_url" alt="" class="size-9 object-contain shrink-0" />
+                            <u-icon v-else name="i-lucide-scroll-text" class="size-7 text-muted shrink-0" />
+
+                            <p class="grow min-w-0 text-sm font-medium text-highlighted line-clamp-2">{{ summary }}</p>
+
+                            <u-button
+                                v-if="!jumping && !draft.free"
+                                color="neutral"
+                                variant="outline"
+                                size="sm"
+                                :label="$t('tile_editor.quick_change')"
+                                @click="startSearching"
+                            />
+                        </div>
+
+                        <!-- Finding a task -->
+                        <div v-else class="space-y-2">
+                            <u-input
+                                ref="searchField"
+                                v-model="search"
+                                icon="i-lucide-search"
+                                class="w-full"
+                                role="combobox"
+                                aria-controls="quick-fill-results"
+                                :aria-expanded="options.length > 0"
+                                :aria-activedescendant="options.length ? `quick-fill-option-${highlighted}` : undefined"
+                                :aria-label="$t('tile_editor.search_wiki_placeholder')"
+                                :placeholder="$t('tile_editor.search_wiki_placeholder')"
+                                :loading="loading || importing"
+                                @update:model-value="onType"
+                                @keydown.down.prevent="move(1)"
+                                @keydown.up.prevent="move(-1)"
+                                @keydown.enter.prevent="onEnter"
+                            />
+
+                            <div
+                                v-if="search.trim()"
+                                id="quick-fill-results"
+                                role="listbox"
+                                class="overflow-y-auto -mx-1.5 px-1.5"
+                                :class="expanded ? 'max-h-72' : 'max-h-48'"
+                            >
+                                <button
+                                    v-for="(option, i) in options"
+                                    :id="`quick-fill-option-${i}`"
+                                    :key="option.key"
+                                    type="button"
+                                    role="option"
+                                    tabindex="-1"
+                                    :aria-selected="i === highlighted"
+                                    class="w-full flex items-center gap-3 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-sm cursor-pointer"
+                                    :class="i === highlighted ? 'bg-elevated text-highlighted' : ''"
+                                    :disabled="importing"
+                                    @pointermove="highlighted = i"
+                                    @click="choose(option)"
+                                >
+                                    <img v-if="option.icon" :src="option.icon" alt="" class="size-6 object-contain shrink-0" />
+                                    <u-icon v-else :name="option.result ? 'i-lucide-file-text' : 'i-lucide-pencil-line'" class="size-5 mx-0.5 text-muted shrink-0" />
+                                    <span class="truncate">{{ option.label }}</span>
+                                </button>
+                                <p v-if="failed" class="text-xs text-error px-2 pt-1">{{ $t('tile_editor.wiki_unavailable') }}</p>
+                            </div>
+
+                            <div v-else-if="shownSuggestions.length" class="space-y-1">
+                                <div class="grid grid-cols-2 gap-1">
+                                    <button
+                                        v-for="task in shownSuggestions"
+                                        :key="task.id"
+                                        type="button"
+                                        class="flex items-center gap-2 min-w-0 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-sm cursor-pointer hover:bg-elevated focus-visible:bg-elevated"
+                                        :title="task.title"
+                                        @click="setTask(task)"
+                                    >
+                                        <img :src="task.icon_url" alt="" class="size-6 object-contain shrink-0" loading="lazy" />
+                                        <span class="text-xs leading-tight line-clamp-2">{{ task.title }}</span>
+                                    </button>
+                                </div>
+                                <u-button
+                                    icon="i-lucide-dices"
+                                    color="neutral"
+                                    variant="ghost"
+                                    size="xs"
+                                    :label="$t('tile_editor.quick_other_ideas')"
+                                    @click="rollSuggestions"
+                                />
+                            </div>
+                        </div>
+
+                        <u-form-field v-if="named && !jumping && !draft.free && !searching" :label="$t(counting.countKey)" :ui="{ root: 'flex items-center justify-between gap-3', container: 'mt-0' }">
+                            <u-input-number
+                                ref="countField"
+                                v-model="draft.count"
+                                :min="1"
+                                :max="1000"
+                                class="w-32"
+                                @update:model-value="saveSoon"
+                                @keydown.enter.prevent="goNext"
+                            />
+                        </u-form-field>
+
+                        <!-- Snakes and ladders, to be dragged onto the board -->
+                        <div v-if="jumpTypes.length" class="border-t border-default pt-3">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button
+                                    v-for="type in jumpTypes"
+                                    :key="type"
+                                    type="button"
+                                    class="quick-fill-piece flex items-center justify-center gap-2 rounded-lg bg-elevated/60 hover:bg-elevated py-2 text-sm font-medium touch-none select-none cursor-grab active:cursor-grabbing"
+                                    @pointerdown="onGrab(type, $event)"
+                                    @click="onPick(type)"
+                                >
+                                    <jump-piece :type="type" class="quick-fill-piece__art size-10" />
+                                    {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
+                                </button>
+                            </div>
+                            <p class="text-xs text-muted text-center mt-2">{{ $t(jumping ? 'tile_editor.quick_drag_again' : 'tile_editor.quick_drag') }}</p>
+                        </div>
+
+                        <u-switch
+                            v-if="quick.kind === 'bingo'"
+                            v-model="draft.free"
+                            :label="$t('bingo.wildcard')"
+                            class="border-t border-default pt-3"
+                            @update:model-value="onFree"
+                        />
+                    </div>
+
+                    <!-- Everything the small panel leaves out -->
+                    <div v-if="expanded" class="quick-fill-extra space-y-4 min-w-0">
+                        <u-form-field
+                            v-if="jumping"
+                            :label="$t('tile_editor.target_tile')"
+                            :description="$t('tile_editor.target_tile_desc', targetRange)"
+                        >
+                            <u-input-number
+                                :model-value="draft.target + 1"
+                                :min="targetRange.min"
+                                :max="targetRange.max"
+                                class="w-full"
+                                @update:model-value="setTarget"
+                            />
+                        </u-form-field>
+
+                        <template v-else>
+                            <u-form-field :label="$t('tile_editor.quick_title')" :description="$t('tile_editor.title_override_desc')">
+                                <u-input v-model="draft.title" class="w-full" maxlength="255" :placeholder="draft.task?.title ?? ''" @update:model-value="saveSoon" />
+                            </u-form-field>
+
+                            <u-form-field
+                                v-if="named && !draft.free && counting.asksMinimum"
+                                :label="$t('tile_editor.min_quantity')"
+                                :description="$t('tile_editor.min_quantity_desc')"
+                            >
+                                <u-input-number v-model="draft.min" :min="1" :max="2147483647" class="w-full" @update:model-value="saveSoon" />
+                            </u-form-field>
+                        </template>
+
+                        <u-form-field v-if="quick.kind === 'bingo'" :label="$t('bingo.points_field')" :description="$t('bingo.points_desc')">
+                            <u-input-number v-model="draft.points" :min="0" :max="1000" class="w-full" @update:model-value="saveSoon" />
+                        </u-form-field>
+                    </div>
+                </div>
+
+                <footer class="flex items-center gap-2 shrink-0 px-2 py-2 border-t border-default">
+                    <u-button
+                        v-if="!empty"
+                        icon="i-lucide-eraser"
+                        color="neutral"
+                        variant="ghost"
+                        size="sm"
+                        :label="$t('common.clear')"
+                        @click="clear"
+                    />
+                    <u-button
+                        v-if="next !== null"
+                        trailing-icon="i-lucide-arrow-right"
+                        :color="empty ? 'neutral' : 'primary'"
+                        :variant="empty ? 'ghost' : 'solid'"
+                        size="sm"
+                        class="ml-auto"
+                        :label="$t(quick.kind === 'bingo' ? 'tile_editor.quick_next_square' : 'tile_editor.quick_next_tile')"
+                        @click="goNext"
+                    />
+                    <u-button v-else color="primary" size="sm" class="ml-auto" :label="$t('tile_list.done')" @click="close" />
+                </footer>
+            </section>
+        </transition>
+
+        <transition name="quick-fill-fade">
+            <div
+                v-if="placing"
+                class="fixed z-[61] inset-x-0 bottom-6 flex justify-center px-4 pointer-events-none"
+                role="status"
+            >
+                <div class="flex items-center gap-3 rounded-full bg-default ring ring-default shadow-xl pl-4 pr-1.5 py-1.5 text-sm font-medium">
+                    {{ $t(placing.type === 'SNAKE' ? 'tile_editor.quick_place_snake' : 'tile_editor.quick_place_ladder') }}
+                    <u-button
+                        color="neutral"
+                        variant="soft"
+                        size="sm"
+                        class="rounded-full pointer-events-auto"
+                        :label="$t('common.cancel')"
+                        @click="jumps.cancel()"
+                    />
+                </div>
+            </div>
+        </transition>
+    </teleport>
+</template>
+
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { trans } from 'laravel-vue-i18n';
+import JumpPiece from '@/Components/JumpPiece.vue';
+import { useWikiTasks } from '@/Composables/useWikiTasks';
+import { canHoldJump } from '@/Support/board';
+import { blankDraft, isEmptyDraft, isJump, placeBeside } from '@/Support/quickFill';
+import { countingFor } from '@/Support/taskKind';
+
+/**
+ * Fills a tile or a bingo square from beside it, saving as you go. Expanding
+ * grows the same panel into a dialog with the rest of the fields.
+ */
+const props = defineProps({
+    /** What useQuickFill() returned. */
+    quick: { type: Object, required: true },
+    /** What useJumpPlacement() returned, on a board that has snakes and ladders. */
+    jumps: { type: Object, default: null },
+});
+
+const PANEL_WIDTH = 340;
+const EXPANDED_WIDTH = 720;
+const PHONE = 640;
+
+const panel = ref(null);
+const searchField = ref(null);
+const countField = ref(null);
+const expanded = ref(false);
+const searching = ref(false);
+const highlighted = ref(0);
+const draft = ref(blankDraft());
+
+const isOpen = computed(() => props.quick.position !== null);
+const placing = computed(() => props.jumps?.active ?? null);
+
+const named = computed(() => Boolean(draft.value.task || draft.value.title));
+const jumping = computed(() => isJump(draft.value));
+const empty = computed(() => isEmptyDraft(draft.value));
+const counting = computed(() => countingFor(draft.value.task));
+const next = computed(() => (isOpen.value ? props.quick.nextEmpty() : null));
+
+const heading = computed(() => props.quick.nameOf(props.quick.position));
+
+const summary = computed(() => {
+    if (jumping.value) return trans(draft.value.type === 'SNAKE' ? 'tile_list.snake_to' : 'tile_list.ladder_to', { n: draft.value.target + 1 });
+
+    return draft.value.title || draft.value.task?.title || trans('bingo.wildcard');
+});
+
+const jumpTypes = computed(() => (props.jumps && canHoldJump(props.quick.position, props.quick.total()) ? ['SNAKE', 'LADDER'] : []));
+
+const targetRange = computed(() => (draft.value.type === 'SNAKE'
+    ? { min: 1, max: props.quick.position }
+    : { min: props.quick.position + 2, max: props.quick.total() }));
+
+// ------------------------------------------------------------------ saving
+
+let unsaved = null;
+let saveTimer;
+
+function flush() {
+    clearTimeout(saveTimer);
+
+    if (!unsaved) return;
+
+    const { position, draft: edited } = unsaved;
+
+    unsaved = null;
+    props.quick.save(position, edited, { undoable: false });
+}
+
+/** For the fields that change with every keystroke. */
+function saveSoon() {
+    clearTimeout(saveTimer);
+    unsaved = { position: props.quick.position, draft: { ...draft.value } };
+    saveTimer = setTimeout(flush, 500);
+}
+
+function saveNow(changes) {
+    flush();
+    draft.value = { ...draft.value, ...changes };
+    props.quick.save(props.quick.position, { ...draft.value });
+}
+
+// ----------------------------------------------------------------- filling
+
+const { search, results, loading, importing, failed, onSearch, importTask, reset } = useWikiTasks(() => props.quick.eventId());
+
+// Enter pressed before the wiki answered: takes the first result when it does.
+let enterWaiting = false;
+
+const options = computed(() => {
+    const term = search.value.trim();
+
+    return [
+        ...results.value.map((result) => ({ key: result.page_id, label: result.title, icon: result.icon_url, result })),
+        ...(term ? [{ key: 'own', label: trans('tile_editor.quick_own_words', { text: term }), text: term }] : []),
+    ];
+});
+
+function onType(value) {
+    enterWaiting = false;
+    highlighted.value = 0;
+    onSearch(value);
+}
+
+watch(loading, (busy) => {
+    if (busy || !enterWaiting) return;
+
+    enterWaiting = false;
+    if (results.value.length) choose(options.value[0]);
+});
+
+function move(step) {
+    const count = options.value.length;
+
+    if (!count) return;
+
+    highlighted.value = (highlighted.value + step + count) % count;
+    nextTick(() => document.getElementById(`quick-fill-option-${highlighted.value}`)?.scrollIntoView({ block: 'nearest' }));
+}
+
+function onEnter() {
+    if (!search.value.trim()) return;
+
+    if (loading.value) enterWaiting = true;
+    else choose(options.value[highlighted.value]);
+}
+
+async function choose(option) {
+    if (!option || importing.value) return;
+
+    if (option.text) {
+        fill({ task: null, title: option.text.slice(0, 255) });
+
+        return;
+    }
+
+    const position = props.quick.position;
+    const task = await importTask(option.result);
+
+    if (task && props.quick.position === position) setTask(task);
+}
+
+function setTask(task) {
+    suggestions.value = suggestions.value.filter((suggestion) => suggestion.id !== task.id);
+    fill({ task, title: '' });
+}
+
+function fill(what) {
+    saveNow({ ...what, count: 1, min: 1, type: 'NORMAL', target: null, free: false });
+    searching.value = false;
+    reset();
+    nextTick(() => focusOn(countField));
+}
+
+function startSearching() {
+    searching.value = true;
+    reset();
+    loadSuggestions();
+    nextTick(() => focusOn(searchField));
+}
+
+function clear() {
+    saveNow(blankDraft(draft.value));
+    startSearching();
+}
+
+function onFree(free) {
+    saveNow({ free, ...(free ? { task: null, count: 1, min: 1 } : {}) });
+    if (!free) startSearching();
+}
+
+function setTarget(printed) {
+    const { min, max } = targetRange.value;
+
+    if (!Number.isInteger(printed) || printed < min || printed > max) return;
+
+    draft.value.target = printed - 1;
+    saveSoon();
+}
+
+function goNext() {
+    flush();
+
+    if (next.value === null) close();
+    else props.quick.open(next.value);
+}
+
+// ------------------------------------------------------------- suggestions
+
+const suggestions = ref([]);
+let fetching = false;
+
+const shownSuggestions = computed(() => suggestions.value.slice(0, expanded.value ? 12 : 6));
+
+async function loadSuggestions() {
+    if (fetching || suggestions.value.length >= 6) return;
+
+    fetching = true;
+
+    try {
+        const response = await fetch(`/events/${props.quick.eventId()}/tasks/suggestions`, { headers: { Accept: 'application/json' } });
+
+        if (!response.ok) throw new Error(`task suggestions failed: ${response.status}`);
+
+        suggestions.value = (await response.json()).tasks;
+    } catch (error) {
+        console.error(error);
+    } finally {
+        fetching = false;
+    }
+}
+
+function rollSuggestions() {
+    suggestions.value = suggestions.value.slice(shownSuggestions.value.length);
+    loadSuggestions();
+}
+
+// ------------------------------------------------------ snakes and ladders
+
+function onGrab(type, event) {
+    flush();
+    props.jumps.grab(type, props.quick.position, event);
+}
+
+function onPick(type) {
+    flush();
+    props.jumps.pick(type, props.quick.position);
+    // The board is what needs the keyboard now.
+    if (panel.value?.contains(document.activeElement)) tileElement()?.querySelector('button')?.focus({ preventScroll: true });
+}
+
+// ------------------------------------------------------- position and size
+
+const spot = ref({ left: 0, top: 0 });
+const viewport = ref({ width: 1280, height: 800 });
+
+const isPhone = computed(() => viewport.value.width < PHONE);
+const panelWidth = computed(() => {
+    if (isPhone.value) return viewport.value.width;
+
+    return expanded.value ? Math.min(EXPANDED_WIDTH, viewport.value.width - 32) : PANEL_WIDTH;
+});
+const maxHeight = computed(() => viewport.value.height - (isPhone.value ? 48 : 20));
+
+const tileElement = () => document.querySelector(`[data-tile-position="${props.quick.position}"]`);
+
+function measure() {
+    // The visual viewport, so a phone's keyboard does not cover the panel.
+    const visual = window.visualViewport;
+
+    viewport.value = {
+        width: document.documentElement.clientWidth,
+        height: Math.round((visual?.height ?? window.innerHeight) + (visual?.offsetTop ?? 0)),
+    };
+}
+
+function settle() {
+    const el = panel.value;
+
+    if (!el) return;
+
+    const size = { width: panelWidth.value, height: el.offsetHeight };
+
+    if (isPhone.value) {
+        spot.value = { left: 0, top: viewport.value.height - size.height };
+    } else if (expanded.value) {
+        spot.value = { left: (viewport.value.width - size.width) / 2, top: Math.max(10, (viewport.value.height - size.height) / 2) };
+    } else {
+        const tile = tileElement()?.getBoundingClientRect();
+
+        if (tile) spot.value = placeBeside(tile, size, viewport.value);
+    }
+}
+
+function reposition() {
+    if (!isOpen.value) return;
+
+    measure();
+    nextTick(settle);
+}
+
+const stillMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Makes a change to the panel and glides it from where it was to where it ends up. */
+async function morph(change) {
+    const before = panel.value?.getBoundingClientRect();
+
+    change();
+    measure();
+    await nextTick();
+    settle();
+    await nextTick();
+
+    const el = panel.value;
+
+    if (!before || !el || stillMotion()) return;
+
+    const after = el.getBoundingClientRect();
+    const frame = (rect) => ({ left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+
+    el.animate([frame(before), frame(after)], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+}
+
+const expand = () => morph(() => {
+    expanded.value = true;
+});
+const collapse = () => morph(() => {
+    expanded.value = false;
+});
+
+let sizes;
+
+watch(panel, (el) => {
+    sizes?.disconnect();
+    if (!el) return;
+
+    sizes = new ResizeObserver(() => {
+        if (el.getAnimations().some((animation) => !(animation instanceof CSSTransition))) return;
+
+        settle();
+        // On a phone a taller panel climbs over the tile it is about.
+        if (isPhone.value && !expanded.value && !placing.value) showTile();
+    });
+    sizes.observe(el);
+});
+
+// ------------------------------------------------------ opening and closing
+
+const hasMouse = () => window.matchMedia('(hover: hover)').matches;
+
+/** Not on a touch screen, where focusing a field brings the keyboard up over the board. */
+function focusOn(field) {
+    if (!hasMouse()) return;
+
+    const el = field.value?.$el ?? field.value;
+    const input = el?.matches?.('input') ? el : el?.querySelector?.('input');
+
+    input?.focus({ preventScroll: true });
+    input?.select();
+}
+
+function showTile() {
+    const tile = tileElement();
+
+    if (!tile || !panel.value) return;
+
+    tile.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+
+    const rect = tile.getBoundingClientRect();
+    const header = 80;
+    const floor = isPhone.value ? spot.value.top - 12 : viewport.value.height - 12;
+
+    if (rect.bottom > floor) window.scrollBy({ top: rect.bottom - floor, behavior: 'instant' });
+    else if (rect.top < header) window.scrollBy({ top: rect.top - header, behavior: 'instant' });
+}
+
+function load() {
+    draft.value = props.quick.draftAt(props.quick.position);
+    searching.value = false;
+    highlighted.value = 0;
+    enterWaiting = false;
+    reset();
+
+    if (isEmptyDraft(draft.value)) loadSuggestions();
+}
+
+watch(() => props.quick.position, async (position, previous) => {
+    flush();
+
+    if (position === null) {
+        expanded.value = false;
+
+        return;
+    }
+
+    if (previous === null) {
+        load();
+        measure();
+        await nextTick();
+        settle();
+        showTile();
+        settle();
+    } else {
+        load();
+        await nextTick();
+        showTile();
+        // `before` has to be where the panel is now, so the tile scrolls first.
+        await morph(() => {});
+    }
+
+    const focusFirst = () => focusOn(empty.value ? searchField : countField);
+
+    focusFirst();
+    // Again after the context menu, which takes focus back as it closes.
+    setTimeout(() => {
+        if (isOpen.value && !panel.value?.contains(document.activeElement)) focusFirst();
+    }, 60);
+});
+
+// Undone, or refused by the server: the board has something else on it now.
+watch(() => props.quick.revision, () => {
+    if (isOpen.value) load();
+});
+
+function close() {
+    const tile = tileElement()?.querySelector('button');
+    const hadFocus = panel.value?.contains(document.activeElement);
+
+    flush();
+    props.quick.close();
+    if (hadFocus) tile?.focus({ preventScroll: true });
+}
+
+function onPointerDown(event) {
+    if (!isOpen.value || expanded.value || placing.value) return;
+    // A tile takes the panel over rather than closing it; a toast holds the undo.
+    if (event.target.closest?.('[data-quick-fill], [data-tile-position], [data-sonner-toast], [data-slot="viewport"], [role="menu"], li[role="alert"]')) return;
+
+    close();
+}
+
+function onKeydown(event) {
+    if (event.key !== 'Escape' || !isOpen.value || placing.value || event.defaultPrevented) return;
+
+    if (expanded.value) collapse();
+    else close();
+}
+
+function keepFocusInside(event) {
+    if (!expanded.value) return;
+
+    const stops = [...panel.value.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), a[href]')];
+    const [first, last] = [stops[0], stops.at(-1)];
+
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
+}
+
+onMounted(() => {
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeydown);
+    document.addEventListener('scroll', reposition, { capture: true, passive: true });
+    window.addEventListener('resize', reposition);
+    window.visualViewport?.addEventListener('resize', reposition);
+});
+
+onBeforeUnmount(() => {
+    flush();
+    sizes?.disconnect();
+    document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('scroll', reposition, true);
+    window.removeEventListener('resize', reposition);
+    window.visualViewport?.removeEventListener('resize', reposition);
+});
+</script>

@@ -159,7 +159,7 @@
                                  every connector landed up to ten pixels off its
                                  tile — worst at the edges, where a snake looked
                                  like it started outside the board. -->
-                            <div class="relative" :class="spotlight ? 'board-spotlight' : ''">
+                            <div ref="boardBox" class="relative" :class="[spotlight ? 'board-spotlight' : '', jumps.active ? 'board-placing' : '']">
                             <!-- Percentage coordinates, not pixels: the grid is
                                  fluid-width, so the overlay scales with it without a
                                  ResizeObserver. Geometry lives in
@@ -204,7 +204,7 @@
                                      creates that row. Caught by testing the actual
                                      cold-start flow through a real browser, not just
                                      curling a pre-seeded player's board. -->
-                                <div v-for="tile in orderedTiles" :key="tile.position" class="relative min-w-0" :data-tile-position="tile.position">
+                                <div v-for="tile in orderedTiles" :key="tile.position" class="group relative min-w-0" :data-tile-position="tile.position">
                                 <button
                                     type="button"
                                     class="@container block w-full aspect-square rounded-md relative cursor-pointer overflow-hidden"
@@ -212,7 +212,7 @@
                                     :title="tileHint(tile)"
                                     :aria-label="tileHint(tile)"
                                     @click="handleTileClick(tile)"
-                                    @contextmenu="tileMenuTarget = tile"
+                                    @contextmenu="onTileContextMenu($event, tile)"
                                     @pointerenter="$event.pointerType === 'mouse' && highlightConnector(tile)"
                                     @pointerleave="clearConnector"
                                     @focus="$event.target.matches(':focus-visible') && highlightConnector(tile)"
@@ -352,11 +352,42 @@
                                     :title="$tChoice('board.review_square', pendingOn(tile.position), { count: pendingOn(tile.position) })"
                                     @click="reviewPosition(tile.position)"
                                 >{{ pendingOn(tile.position) }}</button>
+                                <template v-if="offersQuickFill && !jumps.active">
+                                    <button
+                                        v-if="!editMode && (!isTileEmpty(tile) || isJumpTile(tile))"
+                                        type="button"
+                                        class="quick-fill-handle right-1 size-7 bg-default ring ring-default shadow-sm"
+                                        :class="pendingOn(tile.position) ? 'top-5' : 'top-1'"
+                                        :aria-label="$t('tile_editor.quick_edit_n', { n: tile.position + 1 })"
+                                        :title="$t('board.menu_edit_tile')"
+                                        @click="quick.open(tile.position)"
+                                    >
+                                        <u-icon name="i-lucide-pencil" class="size-3.5" />
+                                    </button>
+                                    <template v-else-if="isTileEmpty(tile) && !isJumpTile(tile) && canHoldJump(tile.position, tileCount)">
+                                        <button
+                                            v-for="type in ['SNAKE', 'LADDER']"
+                                            :key="type"
+                                            type="button"
+                                            tabindex="-1"
+                                            class="quick-fill-handle quick-fill-piece bottom-0.5 size-[34%] max-h-9 max-w-9 touch-none cursor-grab"
+                                            :class="type === 'SNAKE' ? 'left-0.5' : 'right-0.5'"
+                                            :aria-label="$t(type === 'SNAKE' ? 'tile_editor.quick_snake_from' : 'tile_editor.quick_ladder_from', { n: tile.position + 1 })"
+                                            :title="$t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder')"
+                                            @pointerdown="jumps.grab(type, tile.position, $event)"
+                                            @click="jumps.pick(type, tile.position)"
+                                        >
+                                            <jump-piece :type="type" class="quick-fill-piece__art size-full" />
+                                        </button>
+                                    </template>
+                                </template>
                                 </div>
                             </div>
                             </component>
 
                             <board-connectors v-if="!narrow" :connections="snakeLadderConnections" :active-key="activeConnector" :passed-position="playerBoard?.current_position ?? null" clip-ends />
+
+                            <board-connectors v-if="jumps.preview" :connections="[jumps.preview]" />
 
                             <replay-trails v-if="replay.active.value" :trails="replayTrails" :cols="cols" :active-id="replay.current.value?.playerId ?? null" />
 
@@ -1009,9 +1040,10 @@
                     v-model:open="tileEditOpen"
                     :event-id="liveBoard.id"
                     :position="editingTile?.position ?? 0"
-                    :tile-count="tiles.length"
+                    :tile-count="tileCount"
                     :tile="editingTile?.id ? editingTile : null"
                 />
+                <quick-fill-panel v-if="quickFill" :quick="quick" :jumps="jumps" />
             </template>
             <team-entry-modal v-model:open="showTeamEntry" :event-id="liveBoard.id" :teams="teamOptions" />
             <!-- The tapped tile, on a width where the sidebar card that
@@ -1079,12 +1111,16 @@ import EventManageMenu from '@/Components/EventManageMenu.vue';
 import EventMoreMenu from '@/Components/EventMoreMenu.vue';
 import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import TileSurface from '@/Components/TileSurface.vue';
+import JumpPiece from '@/Components/JumpPiece.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
-import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, claimAreaIsShown, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace } from '@/Support/board';
+import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { moveFromStream } from '@/Support/boardRoute';
-import { bridgeParts, connection, endTiles, isSameRow, ladderParts, snakeParts, tileCenter, travelPath } from '@/Support/snakesLadders';
+import { blankDraft } from '@/Support/quickFill';
+import { connection, endTiles, isSameRow, jumpParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
+import { useJumpPlacement } from '@/Composables/useJumpPlacement';
+import { useQuickFill } from '@/Composables/useQuickFill';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import { useReplay } from '@/Composables/useReplay';
 
@@ -1092,6 +1128,7 @@ const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/Board
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
 const TileEditModal = defineAsyncComponent(() => import('@/Components/TileEditModal.vue'));
+const QuickFillPanel = defineAsyncComponent(() => import('@/Components/QuickFillPanel.vue'));
 const TileClaimModal = defineAsyncComponent(() => import('@/Components/TileClaimModal.vue'));
 const TileReviewModal = defineAsyncComponent(() => import('@/Components/TileReviewModal.vue'));
 
@@ -1123,6 +1160,8 @@ const props = defineProps({
     // TeamEntryModal. Empty for everyone with nothing to offer.
     teamOptions: { type: Array, default: () => [] },
     canEdit: { type: Boolean, default: false },
+    // The beta way of filling tiles, on the board itself.
+    quickFill: { type: Boolean, default: false },
     shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
     // invited to — the heading says so rather than letting it be silent.
@@ -1733,6 +1772,27 @@ const minWidthClass = computed(() => BOARD_MIN_WIDTH[liveBoard.value.size] ?? BO
 
 const cols = computed(() => ({ SIZE_5X5: 5, SIZE_7X7: 7, SIZE_9X9: 9 }[liveBoard.value.size] ?? 7));
 const tileCount = computed(() => BOARD_TILE_COUNT[liveBoard.value.size] ?? 49);
+
+const quick = useQuickFill({
+    kind: 'board',
+    eventId: () => liveBoard.value.id,
+    records: liveTiles,
+    total: () => tileCount.value,
+    reload: ['tiles', 'launchpad'],
+});
+
+const boardBox = ref(null);
+
+const jumps = useJumpPlacement({
+    box: boardBox,
+    cols,
+    total: tileCount,
+    place(from, type, target) {
+        quick.save(from, { ...blankDraft(), type, target });
+        quick.close();
+    },
+});
+
 const boardIsFull = computed(() => props.tiles.filter((t) => t.task_id || t.title_override || t.type !== 'NORMAL').length >= tileCount.value);
 
 // Ported from the old Sidebar.vue's "your task" panel — shows the task
@@ -2466,6 +2526,8 @@ const snakeLadderConnections = computed(() => {
 
     return liveTiles.value
         .filter((t) => (t.type === 'SNAKE' || t.type === 'LADDER') && t.target_position !== null)
+        // Being moved: the preview stands in for it.
+        .filter((t) => t.position !== jumps.active?.from)
         .map((t) => {
             // Null for a tile pointing at itself — bad data rather than a
             // connector, and there is no shape to draw for it.
@@ -2482,11 +2544,7 @@ const snakeLadderConnections = computed(() => {
                 type: t.type,
                 // A jump along a row gets a bridge instead of a ladder —
                 // see isSameRow() for why that case is different in kind.
-                parts: t.type === 'SNAKE'
-                    ? snakeParts(conn)
-                    : isSameRow(t.position, t.target_position, n)
-                        ? bridgeParts(conn)
-                        : ladderParts(conn),
+                parts: jumpParts(t.type, conn, isSameRow(t.position, t.target_position, n)),
                 // The two tiles this connector belongs to. The top pass clips
                 // itself to them, which is what lets its ends come out over
                 // the grid while the rest of it stays behind.
@@ -2619,11 +2677,40 @@ function tileClasses(tile) {
 
     if (spotlight.value?.position === tile.position) classes.push('board-tile--spotlit');
 
+    if (jumps.canLand(tile.position)) classes.push('board-tile--landable');
+
+    if ([quick.position, jumps.active?.from, jumps.active?.over].includes(tile.position)) classes.push('board-tile--filling');
+
     return classes;
+}
+
+const offersQuickFill = computed(() => props.quickFill && !replay.active.value && !isEnded.value);
+
+/** An empty tile has nothing to show a host, so a click on one fills it. */
+function opensQuickFill(tile) {
+    return offersQuickFill.value && isTileEmpty(tile) && !isJumpTile(tile);
+}
+
+function onTileContextMenu(event, tile) {
+    if (!opensQuickFill(tile)) {
+        tileMenuTarget.value = tile;
+
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    quick.open(tile.position);
 }
 
 /** The one way into the tile editor: the board, and the tile's own menu. */
 function openTileEditor(tile) {
+    if (props.quickFill) {
+        quick.open(tile.position);
+
+        return;
+    }
+
     editingTile.value = tile;
     tileEditOpen.value = true;
 }
@@ -2634,6 +2721,18 @@ function openTileEditor(tile) {
 // preview. It does NOT toggle completion — see the clickedTile declaration
 // above for why that's deliberate, not a missing feature.
 function handleTileClick(tile) {
+    if (jumps.active) {
+        jumps.choose(tile.position);
+
+        return;
+    }
+
+    if (quick.position !== null || opensQuickFill(tile)) {
+        quick.open(tile.position);
+
+        return;
+    }
+
     if (editMode.value) {
         if (!props.canEdit) return;
         openTileEditor(tile);

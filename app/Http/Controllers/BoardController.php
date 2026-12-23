@@ -573,6 +573,7 @@ class BoardController extends Controller
             'teamOptions' => $user === null ? [] : app(EventParticipationService::class)->enterableTeams($user, $event),
             'joined' => $user !== null && ! $event->trashed() && app(EventParticipationService::class)->has($user, $event),
             'canEdit' => $canEdit,
+            'quickFill' => $canEdit && $user->hasQuickFill(),
             'shareVisits' => $canEdit ? $event->share_visits : null,
             // Only to somebody who may edit the event. A webhook URL is a
             // capability, not a setting: anyone holding it can post into that
@@ -830,6 +831,7 @@ class BoardController extends Controller
             // judging to judge it.
             'pending' => $canEdit ? $bingo->pendingQueue($card) : [],
             'canEdit' => $canEdit,
+            'quickFill' => $canEdit && $user->hasQuickFill(),
             'shareVisits' => $canEdit ? $event->share_visits : null,
             'webhookUrl' => $canEdit ? $event->discord_webhook_url : null,
             // Withheld the same way, for a plainer reason than the URL: this

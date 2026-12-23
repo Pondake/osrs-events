@@ -818,3 +818,83 @@ html:not(.dark) .landing-panel {
         linear-gradient(to left, rgb(0 0 0 / 0.3), transparent) left center / calc(50% - 34px) 2px no-repeat,
         linear-gradient(to right, rgb(0 0 0 / 0.3), transparent) right center / calc(50% - 34px) 2px no-repeat;
 }
+
+/* Quick fill: a tile that is open in the panel, and the tiles a dragged snake
+   or ladder may land on. */
+.board-tile--filling {
+    outline: 2px solid var(--ui-color-primary-500, #d4a33e);
+}
+.board-placing .board-tile:not(.board-tile--landable, .board-tile--filling) {
+    opacity: 0.35;
+}
+.board-placing .board-tile--landable {
+    cursor: grabbing;
+}
+
+/* Controls on a tile that only exist for a pointer that can hover; the click
+   on the tile and the panel offer the same things to everybody else. */
+.quick-fill-handle {
+    display: none;
+}
+@media (hover: hover) and (min-width: 640px) {
+    .quick-fill-handle {
+        position: absolute;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.375rem;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+    .group:hover > .quick-fill-handle,
+    .quick-fill-handle:focus-visible {
+        opacity: 1;
+    }
+}
+
+.quick-fill-piece__art {
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.quick-fill-piece:hover .quick-fill-piece__art,
+.quick-fill-piece:focus-visible .quick-fill-piece__art {
+    transform: translateY(-3px) scale(1.25) rotate(-6deg);
+}
+
+[data-quick-fill] {
+    transition: opacity 0.15s ease;
+}
+.quick-fill-fade-enter-active,
+.quick-fill-fade-leave-active {
+    transition:
+        opacity 0.16s ease,
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.quick-fill-fade-enter-from,
+.quick-fill-fade-leave-to {
+    opacity: 0;
+}
+[data-quick-fill].quick-fill-fade-enter-from {
+    transform: scale(0.96);
+}
+.quick-fill-extra {
+    animation: quick-fill-in 0.3s 0.12s ease backwards;
+}
+@keyframes quick-fill-in {
+    from {
+        opacity: 0;
+        transform: translateX(-8px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quick-fill-piece__art,
+    .quick-fill-fade-enter-active,
+    .quick-fill-fade-leave-active {
+        transition: none;
+    }
+    .quick-fill-extra {
+        animation: none;
+    }
+}

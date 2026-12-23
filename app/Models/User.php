@@ -262,6 +262,16 @@ class User extends Authenticatable
         return $this->hasRole('ADMIN');
     }
 
+    /** Whether this account gets the quick-fill beta on events it may edit. */
+    public function hasQuickFill(): bool
+    {
+        return match (Setting::get('quick_fill_mode')) {
+            'everyone' => true,
+            'admins' => $this->isAdmin(),
+            default => false,
+        };
+    }
+
     /**
      * A chosen die, for working on the board's movement locally. Never on
      * another environment, where it would be cheating, and never for a
