@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use App\Models\Page;
 use App\Models\Supporter;
 use Illuminate\Support\Facades\View;
@@ -76,7 +77,33 @@ class LandingController extends Controller
                 'subtitle' => $page->subtitle,
                 'blocks' => $page->blocks ?? [],
             ],
+            'running' => $this->runningEvents(),
         ]);
+    }
+
+    /** Listed events that are live right now, busiest first, for the bottom of home. */
+    private function runningEvents(): array
+    {
+        $now = now();
+
+        return Event::where('is_listed', true)
+            ->whereNull('closed_at')
+            ->whereNull('paused_at')
+            ->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', $now))
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>', $now))
+            ->withCount('participants')
+            ->orderByDesc('participants_count')
+            ->orderByDesc('start_date')
+            ->limit(4)
+            ->get(['id', 'title', 'type', 'end_date'])
+            ->map(fn (Event $event) => [
+                'id' => $event->id,
+                'title' => $event->title,
+                'type' => $event->type,
+                'participants' => $event->participants_count,
+                'end_date' => $event->end_date?->toIso8601String(),
+            ])
+            ->all();
     }
 
     /**
