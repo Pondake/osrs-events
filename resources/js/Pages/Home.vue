@@ -105,7 +105,6 @@
                     <p class="mt-4 max-w-md text-muted text-pretty">{{ $t('home.plugin_demo_subtitle') }}</p>
                 </div>
                 <div class="relative isolate max-sm:-mx-4 lg:col-span-7">
-                    <loot-beam class="absolute inset-x-0 bottom-full -z-10 h-40 w-full" />
                     <plugin-demo-video caption-class="max-sm:px-4 sm:text-sm" poster-small="/videos/plugin-demo-poster-960-af428597.webp" />
                 </div>
             </u-container>
@@ -189,7 +188,6 @@ import SeoHead from '@/Components/SeoHead.vue';
 import PageRenderer from '@/Components/Cms/PageRenderer.vue';
 import PluginDemoVideo from '@/Components/PluginDemoVideo.vue';
 import PixelFire from '@/Components/PixelFire.vue';
-import LootBeam from '@/Components/LootBeam.vue';
 import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import { useAuth } from '@/Composables/useAuth';
