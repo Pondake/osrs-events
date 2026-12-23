@@ -40,6 +40,26 @@ function fit(ctx, text, max) {
     return `${cut}…`;
 }
 
+// One line, shrinking from 64px to 50px; past that two balanced lines at 44px.
+function nameLines(ctx, text, max) {
+    for (let size = 64; size >= 50; size -= 2) {
+        ctx.font = `900 ${size}px ${SERIF}`;
+        if (ctx.measureText(text).width <= max) return { size, lines: [text] };
+    }
+
+    ctx.font = `900 44px ${SERIF}`;
+    const words = text.split(' ');
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+        const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+        const widest = Math.max(...lines.map((line) => ctx.measureText(line).width));
+        if (!best || widest < best.widest) best = { lines, widest };
+    }
+    if (!best) return { size: 50, lines: [fit(ctx, text, max)] };
+
+    return { size: 44, lines: best.lines.map((line) => fit(ctx, line, max)) };
+}
+
 function initials(label) {
     return label.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
 }
@@ -160,27 +180,32 @@ async function draw(canvas, { eventTitle, places, finishedAt, team }, withPictur
     const pw = W - 128;
     const ph = 360;
     frame(ctx, px, py, pw, ph);
-    [[px + 520, py + 50, 9], [px + 820, py + 70, 12], [px + 980, py + 250, 8], [px + 690, py + 300, 7]].forEach(([x, y, r]) => sparkle(ctx, x, y, r));
 
     const winner = places[0];
+    const tx = px + 300;
+    const tw = pw - 300 - 40;
+    const name = nameLines(ctx, winner.label, tw);
+    const twoLines = name.lines.length > 1;
+    [[px + 520, py + (twoLines ? 34 : 50), 9], [px + 820, py + (twoLines ? 54 : 70), 12], [px + 980, py + 250, 8], [px + 690, py + 300, 7]].forEach(([x, y, r]) => sparkle(ctx, x, y, r));
+
     slot(ctx, px + 40, py + 70, 220);
     avatar(ctx, pictures[0], winner.label, px + 66, py + 96, 168, RING[1]);
 
-    const tx = px + 300;
-    const tw = pw - 300 - 40;
     ctx.textAlign = 'left';
     ctx.font = `48px ${GAME}`;
-    shadowText(ctx, trans('events.winner_congrats'), tx, py + 100, '#fbbf24');
+    shadowText(ctx, trans('events.winner_congrats'), tx, py + (twoLines ? 88 : 100), '#fbbf24');
 
-    ctx.font = `900 64px ${SERIF}`;
-    shadowText(ctx, fit(ctx, winner.label, tw), tx, py + 178, '#ffffff', 3);
+    ctx.font = `900 ${name.size}px ${SERIF}`;
+    name.lines.forEach((line, index) => {
+        shadowText(ctx, line, tx, py + (twoLines ? 144 + index * 48 : 178), '#ffffff', 3);
+    });
 
     ctx.font = `500 26px ${SANS}`;
     ctx.fillStyle = '#d6d3d1';
     const when = toMoment(finishedAt);
     const parts = [trans(team ? 'events.winner_eyebrow_team' : 'events.winner_eyebrow')];
     if (when) parts.push(formatShort(when));
-    ctx.fillText(fit(ctx, parts.join('  ·  '), tw), tx, py + 224);
+    ctx.fillText(fit(ctx, parts.join('  ·  '), tw), tx, py + (twoLines ? 232 : 224));
 
     const runners = places.slice(1, 3);
     let rx = tx;
