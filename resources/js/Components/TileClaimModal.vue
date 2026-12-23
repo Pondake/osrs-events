@@ -18,6 +18,15 @@
                 :description="$t(tile.type === 'SNAKE' ? 'board.detail_snake_to' : 'board.detail_ladder_to', { n: jumpTarget })"
             />
 
+            <u-alert
+                v-if="isReroll"
+                class="mb-3"
+                variant="subtle"
+                color="info"
+                icon="i-lucide-dices"
+                :description="$t('board.detail_reroll')"
+            />
+
             <!-- What the tile is asking for. The desktop sidebar has carried
                  this card all along and the dialog had none of it, so on a
                  phone — where the sidebar sits far below the board — tapping
@@ -66,6 +75,7 @@
 
             <!-- Who has it and who is on the way — see TargetHolderList. -->
             <target-holder-list
+                v-if="!isReroll"
                 class="py-4 border-b border-default"
                 :holders="detail?.holders ?? []"
                 :in-progress="detail?.inProgress ?? []"
@@ -143,6 +153,8 @@
                  on a phone this dialog is the only place the task is
                  written out. What it does not get is a form the server
                  would refuse. -->
+            <template v-else-if="isReroll" />
+
             <p v-else-if="cannotActReason" class="text-sm text-muted py-2">{{ cannotActReason }}</p>
 
             <div v-else class="space-y-4 py-2">
@@ -183,7 +195,7 @@
                 <u-button
                     color="neutral"
                     variant="ghost"
-                    :label="$t((claim ? !canWithdraw : cannotActReason) ? 'common.close' : 'common.cancel')"
+                    :label="$t((claim ? !canWithdraw : cannotActReason || isReroll) ? 'common.close' : 'common.cancel')"
                     @click="isOpen = false"
                 />
 
@@ -197,7 +209,7 @@
                 />
 
                 <u-button
-                    v-if="!claim && !cannotActReason"
+                    v-if="!claim && !cannotActReason && !isReroll"
                     color="primary"
                     :disabled="!form.proof_url.trim()"
                     :loading="form.processing"
@@ -272,6 +284,8 @@ const jumpTarget = computed(() => (
         ? null
         : props.tile.target_position + 1
 ));
+
+const isReroll = computed(() => props.tile?.type === 'REROLL');
 
 const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 

@@ -89,6 +89,10 @@ class PlayerBoardService
     {
         $standingOn = $event->board?->tiles()->where('position', $playerBoard?->current_position ?? 0)->first();
 
+        if ($standingOn?->type === 'REROLL') {
+            return null;
+        }
+
         if ($standingOn && ($standingOn->task_id || $standingOn->title_override)) {
             $claim = $playerBoard === null ? null : CompletedTile::where('player_board_id', $playerBoard->id)
                 ->where('tile_id', $standingOn->id)

@@ -7,12 +7,12 @@
                      The fields are not disabled but gone: a greyed-out task
                      picker still reads as "a task belongs here, just not
                      yet". -->
-                <template v-if="isJump">
+                <template v-if="!hasTask">
                     <u-alert
                         icon="i-lucide-info"
                         color="neutral"
                         variant="subtle"
-                        :description="$t('tile_editor.jump_has_no_task')"
+                        :description="$t(isJump ? 'tile_editor.jump_has_no_task' : 'tile_editor.reroll_has_no_task')"
                     />
                 </template>
                 <template v-else>
@@ -68,7 +68,7 @@
                          Reported as "the editor said target tile 9 while the
                          arrow pointed somewhere else". It did. -->
                     <u-form-field
-                        v-if="form.type !== 'NORMAL'"
+                        v-if="isJump"
                         :label="$t('tile_editor.target_tile')"
                         :description="$t('tile_editor.target_tile_desc', { min: targetMin, max: targetMax })"
                         :error="form.errors.target_position"
@@ -102,7 +102,7 @@ import { computed, ref, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import TaskPicker from '@/Components/TaskPicker.vue';
-import { canHoldJump } from '@/Support/board';
+import { canHoldJump, isJumpType } from '@/Support/board';
 import { countingFor } from '@/Support/taskKind';
 
 const props = defineProps({
@@ -130,6 +130,7 @@ const typeOptions = computed(() => [
         ? [
             { label: trans('tile_editor.type_snake_full'), value: 'SNAKE' },
             { label: trans('tile_editor.type_ladder_full'), value: 'LADDER' },
+            { label: trans('tile_editor.type_reroll_full'), value: 'REROLL' },
         ]
         : []),
 ]);
@@ -144,7 +145,9 @@ const selectedTask = ref(null);
 const counting = computed(() => countingFor(selectedTask.value));
 
 /** Snake and ladder are the same case everywhere below: a move, not a task. */
-const isJump = computed(() => form.type !== 'NORMAL');
+const isJump = computed(() => isJumpType(form.type));
+
+const hasTask = computed(() => form.type === 'NORMAL');
 
 /**
  * The board stores positions from zero and prints them from one. Everything
@@ -196,12 +199,13 @@ function submit() {
     form.transform((data) => ({
         ...data,
         position: props.position,
-        task_id: isJump.value ? null : (selectedTask.value?.id ?? null),
-        title_override: isJump.value ? '' : data.title_override,
+        task_id: hasTask.value ? (selectedTask.value?.id ?? null) : null,
+        title_override: hasTask.value ? data.title_override : '',
         // A cleared number field is '' rather than 1, and a jump asks for
         // nothing at all — same reason its task and title go above.
-        min_quantity: isJump.value || !counting.value.asksMinimum ? 1 : (Number(data.min_quantity) || 1),
-        required_count: isJump.value ? 1 : (Number(data.required_count) || 1),
+        min_quantity: !hasTask.value || !counting.value.asksMinimum ? 1 : (Number(data.min_quantity) || 1),
+        required_count: hasTask.value ? (Number(data.required_count) || 1) : 1,
+        target_position: isJump.value ? data.target_position : null,
     })).post(`/events/${props.eventId}/tiles`, { onSuccess: () => (isOpen.value = false) });
 }
 

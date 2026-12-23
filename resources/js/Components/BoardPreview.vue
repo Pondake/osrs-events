@@ -10,6 +10,9 @@
                 <span class="absolute top-0.5 left-1 text-[8px] font-bold text-muted leading-none">{{ tile.position + 1 }}</span>
                 <span v-if="tile.type === 'SNAKE'" class="absolute inset-0 flex items-center justify-center text-error text-xs">🐍</span>
                 <span v-else-if="tile.type === 'LADDER'" class="absolute inset-0 flex items-center justify-center text-success text-xs">🪜</span>
+                <span v-else-if="tile.type === 'REROLL' && !tile.isPlayer" class="absolute inset-0 flex items-center justify-center text-info">
+                    <u-icon name="i-lucide-dices" class="size-3" />
+                </span>
                 <span v-else-if="tile.isPlayer" class="absolute inset-0 flex items-center justify-center">
                     <u-icon name="i-lucide-user" class="size-3 text-primary" />
                 </span>
@@ -96,6 +99,7 @@ function tileClasses(tile) {
 
     if (tile.type === 'SNAKE') classes.push('board-tile--snake');
     else if (tile.type === 'LADDER') classes.push('board-tile--ladder');
+    else if (tile.type === 'REROLL') classes.push('board-tile--reroll');
 
     // Current position wins over "already passed": both are true of the tile
     // you're standing on, and where you ARE is the more useful of the two.

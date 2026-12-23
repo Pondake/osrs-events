@@ -245,6 +245,9 @@ h3,
 .board-tile--ladder {
     outline: 1px solid color-mix(in srgb, var(--ui-color-success-500, #22c55e) 55%, transparent);
 }
+.board-tile--reroll {
+    outline: 1px solid color-mix(in srgb, var(--ui-color-info-500, #3b82f6) 55%, transparent);
+}
 .board-tile--current {
     outline: 2px solid var(--ui-color-primary-500, #d4a33e);
 }

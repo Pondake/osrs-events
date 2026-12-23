@@ -29,6 +29,10 @@ class PlayerBoardController extends Controller
      * board's daily roll limit. Landing on a snake un-completes every tile
      * between the snake's head and its target — same as the old
      * rollDice()'s "slide back down" behavior.
+     *
+     * A roll from a reroll tile does not count towards the daily limit.
+     * Spending it on the way out rather than granting it on landing keeps it
+     * valid past midnight.
      */
     public function roll(Request $request, Event $event, BoardAccessService $access, PlayerBoardService $playerBoards, EventFinishService $finishes, TargetProgressService $progress): RedirectResponse
     {
@@ -116,13 +120,16 @@ class PlayerBoardController extends Controller
             }
         }
 
-        $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles, $rolled, $progress) {
+        $isFreeRoll = $tiles->firstWhere('position', $previousPosition)?->type === 'REROLL';
+        $landedOnReroll = $tiles->firstWhere('position', $newPosition)?->type === 'REROLL';
+
+        $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles, $rolled, $progress, $isFreeRoll) {
             // Only if nobody moved this board since it was read: two team
             // members rolling at once would otherwise both roll from the same
             // tile, and the second write would overwrite the first.
             $updated = PlayerBoard::whereKey($playerBoard->id)->where('move_seq', $playerBoard->move_seq ?? 0)->update([
                 'current_position' => $newPosition,
-                'dice_rolls_today' => $playerBoard->rollsToday() + 1,
+                'dice_rolls_today' => $playerBoard->rollsToday() + ($isFreeRoll ? 0 : 1),
                 'last_roll_date' => now(),
                 // The move itself, for the live stream. The sequence number is
                 // what lets a viewer tell a new move from the same state
@@ -185,9 +192,12 @@ class PlayerBoardController extends Controller
         // raw number to pick which face to render, not a pre-formatted
         // sentence to parse back apart.
         return back()
-            ->with('board-save', $jump
-                ? trans('board.rolled_with_jump', ['n' => $rolled, 'jump' => $jump])
-                : trans('board.rolled', ['n' => $rolled]))
+            ->with('board-save', implode(' ', array_filter([
+                $jump
+                    ? trans('board.rolled_with_jump', ['n' => $rolled, 'jump' => $jump])
+                    : trans('board.rolled', ['n' => $rolled]),
+                $landedOnReroll ? trans('board.rolled_onto_reroll') : null,
+            ])))
             ->with('last-roll', $rolled)
             ->with('last-move', [
                 'from' => $previousPosition,

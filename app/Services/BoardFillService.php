@@ -66,7 +66,7 @@ class BoardFillService
      */
     private function shouldPlaceJumps(Board $board, Collection $tiles): bool
     {
-        return $tiles->doesntContain(fn (Tile $tile) => $tile->type !== 'NORMAL')
+        return $tiles->doesntContain(fn (Tile $tile) => in_array($tile->type, ['SNAKE', 'LADDER'], true))
             && ! $board->playerBoards()->where('current_position', '>', 0)->exists();
     }
 

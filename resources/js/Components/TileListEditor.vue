@@ -126,6 +126,7 @@
                                     name="i-lucide-move-up"
                                     class="size-5 text-success shrink-0"
                                 />
+                                <u-icon v-else-if="row.type === 'REROLL'" name="i-lucide-dices" class="size-5 text-info shrink-0" />
                                 <u-icon v-else name="i-lucide-square-dashed" class="size-5 text-dimmed shrink-0" />
 
                                 <span class="flex-1 min-w-0 truncate text-sm" :class="rowLabel(row).muted ? 'text-dimmed italic' : ''">
@@ -144,7 +145,7 @@
                                 />
 
                                 <u-badge
-                                    v-if="row.type && row.type !== 'NORMAL'"
+                                    v-if="isJumpType(row.type)"
                                     :label="row.type === 'SNAKE'
                                         ? $t('tile_list.snake_to', { n: (row.targetPosition ?? 0) + 1 })
                                         : $t('tile_list.ladder_to', { n: (row.targetPosition ?? 0) + 1 })"
@@ -182,8 +183,8 @@
                                  ladder — see TileEditModal for the same call.
                                  Nobody ever stands on one, so a task on it is
                                  a task that cannot be done. -->
-                            <template v-if="draftIsJump">
-                                <p class="text-xs text-muted">{{ $t('tile_editor.jump_has_no_task') }}</p>
+                            <template v-if="!draftHasTask">
+                                <p class="text-xs text-muted">{{ $t(isJumpType(draft.type) ? 'tile_editor.jump_has_no_task' : 'tile_editor.reroll_has_no_task') }}</p>
                             </template>
                             <template v-else>
                                 <u-form-field :label="$t('tile_editor.task')">
@@ -239,7 +240,7 @@
                                      board's own zero-based indexing; this
                                      lists the tiles by the number printed on
                                      them. -->
-                                <u-form-field v-if="draft.type !== 'NORMAL'" :label="$t('tile_editor.target_tile')" :error="saveErrors.target_position">
+                                <u-form-field v-if="isJumpType(draft.type)" :label="$t('tile_editor.target_tile')" :error="saveErrors.target_position">
                                     <u-select v-model="draft.targetPosition" :items="targetOptions(row.position)" class="w-full" />
                                 </u-form-field>
                             </div>
@@ -294,7 +295,7 @@ import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import TaskPicker from '@/Components/TaskPicker.vue';
-import { canHoldJump, jumpTargetPositions } from '@/Support/board';
+import { canHoldJump, isJumpType, jumpTargetPositions } from '@/Support/board';
 import { countingFor } from '@/Support/taskKind';
 
 /**
@@ -401,8 +402,7 @@ const rows = computed(() => Array.from({ length: props.total }, (_, position) =>
     };
 }));
 
-/** Snake and ladder are the same case throughout: a move, not a task. */
-const draftIsJump = computed(() => !isBingo.value && draft.value?.type !== 'NORMAL');
+const draftHasTask = computed(() => isBingo.value || draft.value?.type === 'NORMAL');
 
 /**
  * What the row says about itself when it has no task title.
@@ -419,6 +419,8 @@ function rowLabel(row) {
     if (row.type === 'SNAKE') return { text: trans('tile_editor.type_snake_full'), muted: false };
 
     if (row.type === 'LADDER') return { text: trans('tile_editor.type_ladder_full'), muted: false };
+
+    if (row.type === 'REROLL') return { text: trans('tile_editor.type_reroll'), muted: false };
 
     return { text: trans('tile_list.empty'), muted: true };
 }
@@ -519,6 +521,7 @@ function tileTypeOptions(position) {
         normal,
         { label: trans('tile_editor.type_snake_full'), value: 'SNAKE' },
         { label: trans('tile_editor.type_ladder_full'), value: 'LADDER' },
+        { label: trans('tile_editor.type_reroll_full'), value: 'REROLL' },
     ];
 }
 
@@ -573,12 +576,12 @@ function save(row) {
 
     router.post(`/events/${props.eventId}/tiles`, {
         position: row.position,
-        task_id: draftIsJump.value ? null : (d.task?.id ?? null),
-        title_override: draftIsJump.value ? null : (d.titleOverride || null),
-        min_quantity: draftIsJump.value || !countingFor(d.task).asksMinimum ? 1 : (Number(d.minQuantity) || 1),
-        required_count: draftIsJump.value ? 1 : (Number(d.requiredCount) || 1),
+        task_id: draftHasTask.value ? (d.task?.id ?? null) : null,
+        title_override: draftHasTask.value ? (d.titleOverride || null) : null,
+        min_quantity: !draftHasTask.value || !countingFor(d.task).asksMinimum ? 1 : (Number(d.minQuantity) || 1),
+        required_count: draftHasTask.value ? (Number(d.requiredCount) || 1) : 1,
         type: d.type,
-        target_position: draftIsJump.value ? d.targetPosition : null,
+        target_position: isJumpType(d.type) ? d.targetPosition : null,
     }, done);
 }
 

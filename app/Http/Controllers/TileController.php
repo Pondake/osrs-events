@@ -52,7 +52,7 @@ class TileController extends Controller
             // "Do this N times." See BingoController::updateSquare for the
             // same bound and the same reason.
             'required_count' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'type' => ['required', 'in:NORMAL,SNAKE,LADDER'],
+            'type' => ['required', 'in:NORMAL,SNAKE,LADDER,REROLL'],
             // Same bound: a snake pointing off the end of the board sends a
             // player somewhere that does not exist.
             'target_position' => ['nullable', 'integer', 'min:0', "max:{$lastPosition}"],
@@ -61,7 +61,7 @@ class TileController extends Controller
         $jumpError = $board->jumpError($data['type'], $data['position'], $data['target_position'] ?? null);
 
         if ($jumpError !== null) {
-            throw ValidationException::withMessages(['target_position' => $jumpError]);
+            throw ValidationException::withMessages([$data['type'] === 'REROLL' ? 'type' : 'target_position' => $jumpError]);
         }
 
         // A snake or a ladder is a move, not a thing to do. Landing on one
@@ -71,7 +71,9 @@ class TileController extends Controller
         // saying the tile sends you away. The editors hide the fields; this
         // is what makes it true of the row, including for a tile that was
         // given a task while it was still NORMAL.
-        $isJump = $data['type'] !== 'NORMAL';
+        // A reroll tile asks for nothing either.
+        $hasTask = $data['type'] === 'NORMAL';
+        $isJump = in_array($data['type'], ['SNAKE', 'LADDER'], true);
 
         $tile = Tile::updateOrCreate(
             // A tile belongs to the BOARD — `tiles` has no event_id column
@@ -79,12 +81,12 @@ class TileController extends Controller
             ['board_id' => $board->id, 'position' => $data['position']],
             [
                 'id' => (string) str()->uuid(),
-                'task_id' => $isJump ? null : ($data['task_id'] ?? null),
-                'title_override' => $isJump ? null : ($data['title_override'] ?? null),
+                'task_id' => $hasTask ? ($data['task_id'] ?? null) : null,
+                'title_override' => $hasTask ? ($data['title_override'] ?? null) : null,
                 // A jump asks for nothing, so it can hold no threshold either
                 // — same reason its task and title are dropped above.
-                'min_quantity' => $isJump ? 1 : ($data['min_quantity'] ?? 1),
-                'required_count' => $isJump ? 1 : ($data['required_count'] ?? 1),
+                'min_quantity' => $hasTask ? ($data['min_quantity'] ?? 1) : 1,
+                'required_count' => $hasTask ? ($data['required_count'] ?? 1) : 1,
                 'type' => $data['type'],
                 'target_position' => $isJump ? $data['target_position'] : null,
             ],

@@ -16,6 +16,15 @@ describe('board tiles', () => {
         });
     });
 
+    it('drops the task and the target of a reroll tile', () => {
+        const draft = { ...blankDraft(), task: cow, title: 'Moo', count: 5, type: 'REROLL', target: 9 };
+
+        expect(isEmptyDraft(draft)).toBe(false);
+        expect(shapes.board.body({ position: 3 }, draft)).toEqual({
+            position: 3, task_id: null, title_override: null, required_count: 1, min_quantity: 1, type: 'REROLL', target_position: null,
+        });
+    });
+
     it('keeps no target on an ordinary tile, nor a minimum on a monster', () => {
         const body = shapes.board.body({ position: 3 }, { ...blankDraft(), task: cow, count: 5, min: 25, target: 9 });
 

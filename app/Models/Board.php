@@ -41,7 +41,7 @@ class Board extends Model
     }
 
     /**
-     * Why a snake or ladder at this spot would not work, or null if it does.
+     * Why a tile of this type at this spot would not work, or null if it does.
      *
      * The first tile is where everybody starts, so nobody lands on it; a jump
      * on the last tile would turn the finish into a move. A target is
@@ -55,6 +55,10 @@ class Board extends Model
         }
 
         $last = $this->tileCount() - 1;
+
+        if ($type === 'REROLL') {
+            return in_array($position, [0, $last], true) ? trans('validation.reroll_on_edge_tile') : null;
+        }
 
         return match (true) {
             $position === 0 => trans('validation.jump_on_first_tile'),
