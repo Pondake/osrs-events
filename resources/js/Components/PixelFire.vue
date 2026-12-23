@@ -52,6 +52,11 @@ onMounted(() => {
     let card = null;
     const wide = window.matchMedia('(min-width: 640px)');
 
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // 0 to 1 while the fire catches: it lights at the bottom of the card,
+    // climbs the sides and only then reaches the top, like the login braziers.
+    let lit = still ? 1 : 0;
+
     const ignite = (x, y, strength) => {
         heat[y * cols + x] = Math.round(MAX * strength);
     };
@@ -85,13 +90,14 @@ onMounted(() => {
         // as a few stray pixels in the bottom corners.
         for (let y = top; y <= bottom && wide.matches; y++) {
             const rise = (y - top) / Math.max(1, bottom - top);
-            ignite(left, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2));
-            ignite(right, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2));
+            if (rise < 1 - lit * 1.4) continue;
+            ignite(left, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2) * Math.min(1, lit * 1.5));
+            ignite(right, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2) * Math.min(1, lit * 1.5));
         }
         // Along the top the heat wanders, so it burns in tongues instead of one even band.
         for (let x = left + 1; x < right; x++) {
             const wave = (Math.sin(x * 0.09 + t * 0.05) + Math.sin(x * 0.09 - t * 0.05)) / 2;
-            ignite(x, top, Math.max(0, 0.25 + 0.5 * wave));
+            ignite(x, top, Math.max(0, 0.25 + 0.5 * wave) * Math.max(0, (lit - 0.6) / 0.4));
         }
     };
 
@@ -120,8 +126,7 @@ onMounted(() => {
             top: Math.round(props.pad.top / props.cell),
             bottom: rows - Math.round(props.pad.bottom / props.cell) - 1,
         };
-        // Warm it up so the first frame is already a fire.
-        for (let i = 0; i < rows; i++) step();
+        if (lit === 1) for (let i = 0; i < rows; i++) step();
         paint();
     };
 
@@ -131,7 +136,7 @@ onMounted(() => {
     });
     resizer.observe(el);
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (still) return;
 
     let visible = false;
     let last = 0;
@@ -140,6 +145,7 @@ onMounted(() => {
         frame = requestAnimationFrame(tick);
         if (now - last < 1000 / props.fps) return;
         last = now;
+        lit = Math.min(1, lit + 1 / (props.fps * 2));
         step();
         paint();
     };
