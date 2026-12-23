@@ -5,7 +5,7 @@
     <figure class="space-y-2.5">
         <div class="relative">
         <span v-if="corners" class="osrs-corners max-sm:hidden" aria-hidden="true" />
-        <div class="relative overflow-hidden rounded-xl border border-default shadow-2xl ring-1 ring-default">
+        <div class="relative overflow-hidden border border-default shadow-2xl ring-1 ring-default" :class="corners ? 'rounded-xl sm:rounded-none' : 'rounded-xl'">
             <video
                 ref="video"
                 :width="width"
