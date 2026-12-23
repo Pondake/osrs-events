@@ -14,11 +14,19 @@
                 </details>
             </div>
         </div>
+        <p v-if="supportUrl" class="mt-8 flex flex-wrap items-center gap-x-2 text-highlighted">
+            {{ $t('landing.faq_more') }}
+            <a :href="supportUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline max-sm:min-h-11">
+                <u-icon name="i-simple-icons-discord" class="size-4 shrink-0" />
+                {{ $t('landing.faq_more_link') }}
+            </a>
+        </p>
     </section>
 </template>
 
 <script setup>
 import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { GUIDE_PROSE } from '@/Support/guides';
 
@@ -28,6 +36,8 @@ const props = defineProps({
 });
 
 const prose = GUIDE_PROSE;
+const page = usePage();
+const supportUrl = computed(() => page.props?.site?.discordSupportUrl ?? null);
 
 const columns = computed(() => {
     const host = props.faqs.filter((faq) => faq.group === 'host');
