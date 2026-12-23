@@ -141,3 +141,54 @@ test('leaves the board as it was for a host outside the beta', async ({ as }) =>
     await open(page, 5);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 375, height: 740 } });
+
+    test('shows where a ladder will go before placing it', async ({ as }) => {
+        const page = await visit(as, BOARD);
+
+        await open(page, 8);
+        await page.getByRole('dialog').getByRole('button', { name: 'Ladder' }).click();
+
+        const place = page.getByRole('button', { name: 'Place ladder' });
+
+        await expect(place).toBeDisabled();
+        await open(page, 15);
+        await expect(page.getByText('Ladder from 9 to 16')).toBeVisible();
+        await open(page, 20);
+        await expect(page.getByText('Ladder from 9 to 21')).toBeVisible();
+        expect(savedTile(8)).toBeUndefined();
+
+        await place.click();
+        await expect.poll(() => savedTile(8)).toMatchObject({ type: 'LADDER', target_position: 20 });
+    });
+
+    test('edits a filled tile from its details', async ({ as }) => {
+        const page = await visit(as, BOARD);
+
+        await open(page, 8);
+        await searchFor(page, 'Bury bones');
+        await page.getByRole('option', { name: /Bury bones/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await open(page, 8);
+        await page.getByRole('dialog', { name: 'Bury bones' }).getByRole('button', { name: 'Edit' }).click();
+        await expect(page.getByRole('dialog', { name: 'Tile 9' })).toBeVisible();
+    });
+
+    test('edits a filled square from its details', async ({ as }) => {
+        const page = await visit(as, CARD);
+
+        await open(page, 4);
+        await searchFor(page, 'Bury bones');
+        await page.getByRole('option', { name: /Bury bones/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await open(page, 4);
+        await page.getByRole('dialog', { name: 'Bury bones' }).getByRole('button', { name: 'Edit' }).click();
+        await expect(page.getByRole('dialog', { name: 'Square 5' })).toBeVisible();
+    });
+});

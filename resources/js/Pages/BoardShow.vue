@@ -388,6 +388,8 @@
                             <board-connectors v-if="!narrow" :connections="snakeLadderConnections" :active-key="activeConnector" :passed-position="playerBoard?.current_position ?? null" clip-ends />
 
                             <board-connectors v-if="jumps.preview" :connections="[jumps.preview]" />
+                            <!-- The one a phone does show: that of the tile being looked at. -->
+                            <board-connectors v-else-if="narrow && openConnector" :connections="[openConnector]" />
 
                             <replay-trails v-if="replay.active.value" :trails="replayTrails" :cols="cols" :active-id="replay.current.value?.playerId ?? null" />
 
@@ -1053,6 +1055,8 @@
             <tile-claim-modal
                 v-if="detailTile"
                 v-model:open="showDetailModal"
+                :can-edit="offersEditing"
+                @edit="editFromDetail(detailTile)"
                 :event-id="liveBoard.id"
                 :tile="detailTile"
                 :tile-title="tileTitle(detailTile) ?? trans('board.tile', { n: detailTile.position + 1 })"
@@ -1070,6 +1074,8 @@
             <tile-claim-modal
                 v-if="currentTile"
                 v-model:open="showClaimModal"
+                :can-edit="offersEditing"
+                @edit="editFromDetail(currentTile)"
                 :event-id="liveBoard.id"
                 :tile="currentTile"
                 :tile-title="currentTileTitle"
@@ -1120,6 +1126,7 @@ import { blankDraft } from '@/Support/quickFill';
 import { connection, endTiles, isSameRow, jumpParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useJumpPlacement } from '@/Composables/useJumpPlacement';
+import { usePhone } from '@/Composables/usePhone';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import { useReplay } from '@/Composables/useReplay';
@@ -1783,13 +1790,21 @@ const quick = useQuickFill({
 
 const boardBox = ref(null);
 
+const isPhone = usePhone();
+const justPlaced = ref(null);
+let justPlacedTimer;
+
 const jumps = useJumpPlacement({
     box: boardBox,
     cols,
     total: tileCount,
+    confirms: isPhone,
     place(from, type, target) {
         quick.save(from, { ...blankDraft(), type, target });
         quick.close();
+        justPlaced.value = from;
+        clearTimeout(justPlacedTimer);
+        justPlacedTimer = setTimeout(() => (justPlaced.value = null), 3000);
     },
 });
 
@@ -2684,6 +2699,14 @@ function tileClasses(tile) {
     return classes;
 }
 
+const offersEditing = computed(() => props.canEdit && !replay.active.value && !isEnded.value);
+
+const openConnector = computed(() => {
+    const position = quick.position ?? (showDetailModal.value ? detailTile.value?.position : justPlaced.value);
+
+    return snakeLadderConnections.value.find((connector) => connector.from === position) ?? null;
+});
+
 const offersQuickFill = computed(() => props.quickFill && !replay.active.value && !isEnded.value);
 
 /** An empty tile has nothing to show a host, so a click on one fills it. */
@@ -2713,6 +2736,14 @@ function openTileEditor(tile) {
 
     editingTile.value = tile;
     tileEditOpen.value = true;
+}
+
+function editFromDetail(tile) {
+    showDetailModal.value = false;
+    showClaimModal.value = false;
+    // Safari scrolls the page back as the drawer closes, which would undo the
+    // editor's own scroll to the tile.
+    setTimeout(() => openTileEditor(tile), 50);
 }
 
 // Ported from useBoardPage's handleTileClick: in edit mode a click opens the

@@ -1,7 +1,7 @@
 <template>
     <!-- Dismissible until there is something to lose — see TileClaimModal
          for the reasoning; the same dialog, the same one form in it. -->
-    <u-modal v-model:open="isOpen" :title="modalTitle" :dismissible="!hasTypedInput">
+    <detail-dialog v-model:open="isOpen" :title="modalTitle" :dismissible="!hasTypedInput">
         <template #body>
             <!-- What the square is asking for — the same icon/description a
                  tile carries elsewhere (see BoardShow's task card), plus a
@@ -210,12 +210,21 @@
 
         <template #footer>
             <div class="flex items-center justify-end gap-2 w-full">
+                <u-button
+                    v-if="canEdit"
+                    icon="i-lucide-pencil"
+                    color="neutral"
+                    variant="ghost"
+                    class="me-auto"
+                    :label="$t('common.edit')"
+                    @click="emit('edit')"
+                />
                 <!-- Nothing left to do but read it, so the way out stops
                      being a "cancel". -->
                 <u-button
                     color="neutral"
                     variant="ghost"
-                    :label="$t((claim && !canWithdraw) || (!claim && lockedBy) ? 'common.close' : 'common.cancel')"
+                    :label="$t((claim ? !canWithdraw : lockedBy || !canClaim) ? 'common.close' : 'common.cancel')"
                     @click="isOpen = false"
                 />
 
@@ -242,12 +251,13 @@
                 />
             </div>
         </template>
-    </u-modal>
+    </detail-dialog>
 </template>
 
 <script setup>
 import ClaimCharacterField from '@/Components/ClaimCharacterField.vue';
 import ClaimSourceBadge from '@/Components/ClaimSourceBadge.vue';
+import DetailDialog from '@/Components/DetailDialog.vue';
 import OsrsProofNotice from '@/Components/OsrsProofNotice.vue';
 import RuneliteContextCard from '@/Components/RuneliteContextCard.vue';
 import TargetHolderList from '@/Components/TargetHolderList.vue';
@@ -295,9 +305,10 @@ const props = defineProps({
     lockedBy: { type: String, default: null },
     // Whether the event counts alts — see ClaimCharacterField.
     allowAlts: { type: Boolean, default: true },
+    canEdit: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['update:open']);
+const emit = defineEmits(['update:open', 'edit']);
 
 const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 

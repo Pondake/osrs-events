@@ -25,7 +25,7 @@
                     size="xs"
                     color="neutral"
                     variant="solid"
-                    class="rounded-full shrink-0"
+                    class="relative rounded-full shrink-0 max-sm:min-h-0 max-sm:before:absolute max-sm:before:-inset-y-2.5 max-sm:before:inset-x-0"
                     icon="i-lucide-check"
                     :label="$t('common.done_editing')"
                     @click="emit('done')"

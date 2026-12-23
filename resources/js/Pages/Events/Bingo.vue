@@ -290,7 +290,7 @@
                                 type="button"
                                 class="@container relative w-full aspect-square overflow-hidden min-w-0 rounded-md p-1.5 sm:p-2 flex flex-col items-center justify-center text-center gap-1 sm:gap-2 transition-all duration-150"
                                 :class="[squareClass(square), hasRequirement(square) ? 'pb-3.5 sm:pb-5' : '']"
-                                :disabled="!opensQuickFill(square) && ((!canPlay && !editing) || (square.isWildcard && !editing) || (square.hidden && !canEdit))"
+                                :disabled="!opensQuickFill(square) && ((!canPlay && !canEdit) || (square.isWildcard && !editing) || (square.hidden && !canEdit))"
                                 :title="squareTitle(square)"
                                 :aria-label="squareTitle(square)"
                                 @click="onSquareClick(square)"
@@ -639,6 +639,8 @@
             <bingo-claim-modal
                 v-if="claimingSquare"
                 v-model:open="claimModalOpen"
+                :can-edit="canEdit && !replay.active.value && status !== 'ended'"
+                @edit="editFromDetail(claimingSquare)"
                 :event-id="liveEvent.id"
                 :square="claimingSquare"
                 :claim="claims[claimingSquare.position] ?? null"
@@ -1424,9 +1426,9 @@ const quick = useQuickFill({
 
 const offersQuickFill = computed(() => props.quickFill && !replay.active.value && status.value !== 'ended');
 
-/** An empty square has nothing to show a host, so a click on one fills it. */
+/** An empty or a free square has nothing to show a host, so a click on one edits it. */
 function opensQuickFill(square) {
-    return quick.position !== null || (offersQuickFill.value && isSquareEmpty(square));
+    return quick.position !== null || (offersQuickFill.value && (isSquareEmpty(square) || square.isWildcard));
 }
 
 function onSquareContextMenu(event, square) {
@@ -1518,16 +1520,27 @@ function reviewPosition(position) {
     squareReviewModalOpen.value = true;
 }
 
-function onSquareClick(square) {
-    if (opensQuickFill(square) || (editing.value && props.quickFill)) {
+function openSquareEditor(square) {
+    if (props.quickFill) {
         quick.open(square.position);
 
         return;
     }
 
-    if (editing.value) {
-        editingSquare.value = square;
-        squareModalOpen.value = true;
+    editingSquare.value = square;
+    squareModalOpen.value = true;
+}
+
+function editFromDetail(square) {
+    claimModalOpen.value = false;
+    // Safari scrolls the page back as the drawer closes, which would undo the
+    // editor's own scroll to the square.
+    setTimeout(() => openSquareEditor(square), 50);
+}
+
+function onSquareClick(square) {
+    if (opensQuickFill(square) || editing.value) {
+        openSquareEditor(square);
 
         return;
     }

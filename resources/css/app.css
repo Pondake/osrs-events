@@ -831,7 +831,19 @@ html:not(.dark) .landing-panel {
 }
 
 [data-quick-fill] {
-    transition: opacity 0.15s ease;
+    transition:
+        opacity 0.15s ease,
+        translate 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.quick-fill-sheet-enter-active {
+    transition: translate 0.3s 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.quick-fill-sheet-leave-active {
+    transition: translate 0.18s ease-in;
+}
+.quick-fill-sheet-enter-from,
+.quick-fill-sheet-leave-to {
+    translate: 0 100%;
 }
 .quick-fill-fade-enter-active,
 .quick-fill-fade-leave-active {
@@ -857,6 +869,7 @@ html:not(.dark) .landing-panel {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    [data-quick-fill],
     .quick-fill-piece__art,
     .quick-fill-fade-enter-active,
     .quick-fill-fade-leave-active {
