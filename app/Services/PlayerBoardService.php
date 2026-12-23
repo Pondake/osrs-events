@@ -100,9 +100,8 @@ class PlayerBoardService
         }
 
         $limit = $event->board?->dice_roll_limit;
-        $rollsToday = $playerBoard?->last_roll_date?->isToday() ? $playerBoard->dice_rolls_today : 0;
 
-        return $limit !== null && $rollsToday >= $limit ? ['board.roll_limit_reached', ['limit' => $limit]] : null;
+        return $limit !== null && ($playerBoard?->rollsToday() ?? 0) >= $limit ? ['board.roll_limit_reached', ['limit' => $limit]] : null;
     }
 
     /** Which of the board's assigned teams (if any) the user belongs to. */

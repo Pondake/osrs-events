@@ -117,14 +117,12 @@ class PlayerBoardController extends Controller
         }
 
         $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles, $rolled, $progress) {
-            $isToday = $playerBoard->last_roll_date?->isToday() ?? false;
-
             // Only if nobody moved this board since it was read: two team
             // members rolling at once would otherwise both roll from the same
             // tile, and the second write would overwrite the first.
             $updated = PlayerBoard::whereKey($playerBoard->id)->where('move_seq', $playerBoard->move_seq ?? 0)->update([
                 'current_position' => $newPosition,
-                'dice_rolls_today' => $isToday ? $playerBoard->dice_rolls_today + 1 : 1,
+                'dice_rolls_today' => $playerBoard->rollsToday() + 1,
                 'last_roll_date' => now(),
                 // The move itself, for the live stream. The sequence number is
                 // what lets a viewer tell a new move from the same state
