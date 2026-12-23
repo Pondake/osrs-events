@@ -168,11 +168,17 @@ async function draw(canvas, { eventTitle, places, finishedAt, team }, withPictur
     ctx.textAlign = 'left';
     ctx.font = `36px ${GAME}`;
     shadowText(ctx, 'OSRS Events', 136, 88, '#ffffff');
+    const headerMiddle = 88 - ctx.measureText('OSRS Events').actualBoundingBoxAscent / 2;
 
+    // The title shrinks before it is cut, and sits on the wordmark's optical middle.
     ctx.textAlign = 'right';
-    ctx.font = `600 26px ${SERIF}`;
+    let titleSize = 26;
+    ctx.font = `600 ${titleSize}px ${SERIF}`;
+    while (titleSize > 20 && ctx.measureText(eventTitle).width > 720) ctx.font = `600 ${--titleSize}px ${SERIF}`;
+    const title = fit(ctx, eventTitle, 720);
+    const titleBox = ctx.measureText(title);
     ctx.fillStyle = '#d6d3d1';
-    ctx.fillText(fit(ctx, eventTitle, 560), W - 56, 84);
+    ctx.fillText(title, W - 56, headerMiddle + (titleBox.actualBoundingBoxAscent - titleBox.actualBoundingBoxDescent) / 2);
 
     // The panel.
     const px = 64;
