@@ -26,6 +26,7 @@
                         <u-badge v-if="!blueprint.is_active" color="warning" variant="subtle" size="sm" :label="$t('admin.blueprint_hidden')" />
                     </div>
                     <p v-if="blueprint.description" class="text-xs text-muted truncate mt-0.5">{{ blueprint.description }}</p>
+                    <blueprint-source :blueprint="blueprint" class="mt-1.5" />
                 </div>
 
                 <div class="flex items-center gap-1 shrink-0">
@@ -48,6 +49,7 @@ import { defineAsyncComponent, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
+import BlueprintSource from '@/Components/BlueprintSource.vue';
 import AdminLayout from '@/Components/AdminLayout.vue';
 import { metricKindFor, metricLabel } from '@/Support/metrics';
 

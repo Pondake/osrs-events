@@ -448,13 +448,12 @@ class PermissionMatrixTest extends TestCase
     }
 
     /**
-     * Except the two pages that are not about being an admin at all. Tasks
-     * needs `canCreateTiles` and blueprints needs `canCreateBoards`, which is
-     * why the sidebar filters per item rather than hiding everything behind
-     * one role.
+     * Except the one page that is not about being an admin at all: Tasks needs
+     * `canCreateTiles`, which is why the sidebar filters per item rather than
+     * hiding everything behind one role.
      */
     #[Test]
-    public function an_editor_reaches_the_two_pages_their_permission_is_for(): void
+    public function an_editor_reaches_the_page_their_permission_is_for(): void
     {
         $editor = $this->player('Editor');
         $editor->givePermissionTo(Permission::findOrCreate('canCreateTiles', 'web'));
@@ -462,7 +461,8 @@ class PermissionMatrixTest extends TestCase
         $this->actingAs($editor)->get('/admin/tasks')->assertOk();
         $this->actingAs($editor)->get('/admin')->assertForbidden();
 
-        $this->actingAs($this->creator())->get('/admin/blueprints')->assertOk();
+        $this->actingAs($editor)->get('/admin/blueprints')->assertForbidden();
+        $this->actingAs($this->creator())->get('/admin/blueprints')->assertForbidden();
     }
 
     // ------------------------------------------------------------- own settings

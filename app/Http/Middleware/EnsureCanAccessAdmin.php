@@ -12,8 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Gate for the whole /admin area.
  *
  * Deliberately broader than isAdmin(): an EDITOR with `canCreateTiles` needs
- * the Tasks page and nothing else there, and someone with `canCreateBoards`
- * needs Blueprints. This middleware only decides who may see the area at
+ * the Tasks page and nothing else there. This middleware only decides who may see the area at
  * all — each controller still makes its own finer check, so that EDITOR gets
  * 200 on tasks and 403 on everything else.
  *
@@ -27,13 +26,9 @@ class EnsureCanAccessAdmin
     {
         $user = $request->user();
 
-        // canCreateBoards joins the list for the same reason canCreateTiles
-        // is on it: event blueprints are managed in here and are the board
-        // creators' own reference data, not an admin setting.
         abort_unless($user && (
             $user->isAdmin()
             || $user->hasPermission('canCreateTiles')
-            || $user->hasPermission('canCreateBoards')
         ), 403);
 
         // What the search box in the admin navbar searches. Labels only,

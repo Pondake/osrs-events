@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventBlueprint;
 use App\Models\Permission;
@@ -15,7 +16,7 @@ use Tests\TestCase;
 /**
  * Event blueprints — the reusable formats the create form suggests.
  *
- * The rules worth holding: only board creators manage them, only active ones
+ * The rules worth holding: only admins manage them, only active ones
  * are suggested, and a blueprint can never carry a type/metric pairing the
  * create form would then reject — because that would look like the blueprint
  * broke the form.
@@ -31,6 +32,14 @@ class EventBlueprintTest extends TestCase
         $role = Role::findOrCreate('EDITOR', 'web');
         $role->givePermissionTo(Permission::findOrCreate('canCreateBoards', 'web'));
         $user->assignRole($role);
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        $user = User::factory()->create(['osrs_username' => 'TheAdmin']);
+        $user->assignRole(Role::findOrCreate('ADMIN', 'web'));
 
         return $user;
     }
@@ -99,24 +108,72 @@ class EventBlueprintTest extends TestCase
     }
 
     /**
-     * Gated on canCreateBoards rather than isAdmin: the people who run
-     * events are the people who know which formats get reused, and making
-     * this admin-only means the list goes stale.
+     * Every new account may create events, so that permission must not reach
+     * the list the whole site is offered.
      */
     #[Test]
-    public function a_board_creator_can_manage_them_without_being_an_admin(): void
+    public function a_host_can_neither_open_nor_change_the_sitewide_list(): void
     {
-        $creator = $this->creator();
+        $host = $this->creator();
+        $blueprint = EventBlueprint::create(['title' => 'Skill of the Week']);
 
-        $this->actingAs($creator)->get('/admin/blueprints')->assertOk();
+        $this->actingAs($host)->get('/admin/blueprints')->assertForbidden();
+        $this->actingAs($host)->post('/admin/blueprints', ['title' => 'Spam'])->assertForbidden();
+        $this->actingAs($host)->patch("/admin/blueprints/{$blueprint->id}", ['title' => 'Spam'])->assertForbidden();
+        $this->actingAs($host)->delete("/admin/blueprints/{$blueprint->id}")->assertForbidden();
 
-        $this->actingAs($creator)->post('/admin/blueprints', [
+        $this->assertSame(['Skill of the Week'], EventBlueprint::pluck('title')->all());
+    }
+
+    #[Test]
+    public function an_admin_manages_the_sitewide_list(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/blueprints')->assertOk();
+        $this->actingAs($admin)->post('/admin/blueprints', [
             'title' => 'Skill of the Week',
             'type' => 'SKILL_RACE',
             'metric' => 'overall',
         ])->assertRedirect();
 
-        $this->assertSame(1, EventBlueprint::where('title', 'Skill of the Week')->count());
+        $this->assertTrue(EventBlueprint::where('title', 'Skill of the Week')->sole()->isGlobal());
+    }
+
+    /** A host's own format of the same name is theirs, not the seeder's. */
+    #[Test]
+    public function the_seeder_leaves_a_hosts_format_of_the_same_name_alone(): void
+    {
+        $mine = EventBlueprint::create(['title' => 'Boss of the Week', 'type' => 'BINGO', 'created_by' => $this->creator()->id]);
+
+        $this->seed(EventBlueprintSeeder::class);
+
+        $this->assertSame('BINGO', $mine->fresh()->type);
+        $this->assertSame(2, EventBlueprint::where('title', 'Boss of the Week')->count());
+    }
+
+    #[Test]
+    public function the_migration_gives_a_host_back_what_they_published(): void
+    {
+        $host = $this->creator();
+        $admin = $this->admin();
+
+        $rows = [];
+        foreach (['host' => $host->id, 'admin' => $admin->id, 'gone' => null] as $name => $actorId) {
+            $rows[$name] = EventBlueprint::create(['title' => $name, 'is_active' => true]);
+            AuditLog::create([
+                'actor_id' => $actorId, 'actor_label' => $name, 'action' => 'blueprint.created',
+                'target_type' => 'EventBlueprint', 'target_id' => $rows[$name]->id,
+            ]);
+        }
+        $rows['seeded'] = EventBlueprint::create(['title' => 'seeded', 'is_active' => true]);
+
+        (require database_path('migrations/2026_12_23_230000_give_host_made_blueprints_their_owner.php'))->up();
+
+        $this->assertSame($host->id, $rows['host']->fresh()->created_by);
+        $this->assertTrue($rows['admin']->fresh()->isGlobal());
+        $this->assertFalse($rows['gone']->fresh()->is_active);
+        $this->assertTrue($rows['seeded']->fresh()->is_active);
     }
 
     // ---------------------------------------------------------- validation
@@ -128,7 +185,7 @@ class EventBlueprintTest extends TestCase
     #[Test]
     public function a_metric_the_event_form_would_reject_is_refused(): void
     {
-        $this->actingAs($this->creator())->post('/admin/blueprints', [
+        $this->actingAs($this->admin())->post('/admin/blueprints', [
             'title' => 'Nonsense',
             'type' => 'SKILL_RACE',
             'metric' => 'not-a-real-metric',
@@ -138,7 +195,7 @@ class EventBlueprintTest extends TestCase
     #[Test]
     public function an_unavailable_type_is_refused(): void
     {
-        $this->actingAs($this->creator())->post('/admin/blueprints', [
+        $this->actingAs($this->admin())->post('/admin/blueprints', [
             'title' => 'Quiz night',
             'type' => 'QUIZ',
         ])->assertSessionHasErrors('type');
@@ -148,7 +205,7 @@ class EventBlueprintTest extends TestCase
     #[Test]
     public function a_blueprint_may_carry_nothing_but_a_title(): void
     {
-        $this->actingAs($this->creator())
+        $this->actingAs($this->admin())
             ->post('/admin/blueprints', ['title' => 'Summer Event'])
             ->assertSessionHasNoErrors();
 
@@ -162,7 +219,7 @@ class EventBlueprintTest extends TestCase
     #[Test]
     public function a_title_is_required(): void
     {
-        $this->actingAs($this->creator())
+        $this->actingAs($this->admin())
             ->post('/admin/blueprints', ['type' => 'BINGO'])
             ->assertSessionHasErrors('title');
     }
@@ -174,7 +231,7 @@ class EventBlueprintTest extends TestCase
     {
         $blueprint = EventBlueprint::create(['title' => 'Skill of the Week', 'type' => 'SKILL_RACE', 'metric' => 'mining']);
 
-        $this->actingAs($this->creator())->patch("/admin/blueprints/{$blueprint->id}", [
+        $this->actingAs($this->admin())->patch("/admin/blueprints/{$blueprint->id}", [
             'title' => 'Skill of the Fortnight',
             'type' => 'SKILL_RACE',
             'metric' => 'slayer',
@@ -193,7 +250,7 @@ class EventBlueprintTest extends TestCase
     {
         $blueprint = EventBlueprint::create(['title' => 'Skill of the Week']);
 
-        $this->actingAs($this->creator())->delete("/admin/blueprints/{$blueprint->id}")->assertRedirect();
+        $this->actingAs($this->admin())->delete("/admin/blueprints/{$blueprint->id}")->assertRedirect();
 
         $this->assertNull(EventBlueprint::find($blueprint->id));
     }

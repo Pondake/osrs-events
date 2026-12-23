@@ -7,6 +7,7 @@ use App\Models\BingoCompletion;
 use App\Models\BoardAuthor;
 use App\Models\BoardInvite;
 use App\Models\Event;
+use App\Models\EventBlueprint;
 use App\Models\EventParticipant;
 use App\Models\EventStanding;
 use App\Models\PlayerBoard;
@@ -448,5 +449,10 @@ class AccountDeletionService
         // delete outright — see the migration. An invite outliving its author
         // is also simply true: a host can still see the link was handed out.
         BoardInvite::where('created_by', $user->id)->update(['created_by' => null]);
+
+        // A format only this person could see has nobody left to see it, and
+        // without an owner it would be offered to the whole site. One shared
+        // with a server stays with that server.
+        EventBlueprint::where('created_by', $user->id)->whereNull('guild_id')->delete();
     }
 }

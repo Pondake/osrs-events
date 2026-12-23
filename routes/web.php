@@ -542,7 +542,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         Route::post('/boss-icons/{metric}/approve', [BossIconController::class, 'approve'])->name('boss-icons.approve');
         Route::post('/boss-icons/{metric}/dismiss', [BossIconController::class, 'dismiss'])->name('boss-icons.dismiss');
 
-        // Gated on canCreateBoards, not isAdmin — see the controller.
+        // Admin-only: these are offered to the whole site.
         Route::get('/blueprints', [AdminEventBlueprintController::class, 'index'])->name('blueprints');
         Route::post('/blueprints', [AdminEventBlueprintController::class, 'store'])->name('blueprints.store');
         Route::patch('/blueprints/{blueprint}', [AdminEventBlueprintController::class, 'update'])->name('blueprints.update');

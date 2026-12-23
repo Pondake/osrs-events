@@ -803,10 +803,10 @@ class StagingFeedbackTest extends TestCase
     #[Test]
     public function a_blueprint_cannot_be_saved_with_a_metric_the_event_form_would_reject(): void
     {
-        $creator = $this->player('Host');
-        $creator->assignRole($this->boardCreatorRole());
+        $admin = $this->player('TheAdmin');
+        $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
 
-        $this->actingAs($creator)->post('/admin/blueprints', [
+        $this->actingAs($admin)->post('/admin/blueprints', [
             'title' => 'Nonsense',
             'type' => 'SKILL_RACE',
             'metric' => 'not-a-real-metric',
