@@ -2,6 +2,8 @@ export const uiConfig = {
     colors: {
         primary: 'amber',
         neutral: 'stone',
+        // A quieter red than Tailwind's, defined in app.css.
+        error: 'brick',
     },
     button: {
         slots: {
