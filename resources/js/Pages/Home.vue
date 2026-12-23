@@ -155,13 +155,34 @@
             </u-container>
         </section>
 
-        <section v-if="!locked">
-            <u-container class="pb-20 sm:pb-28">
-                <div class="relative flex flex-col gap-6 rounded-none bg-elevated/50 p-6 ring ring-default sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <section v-if="!locked && running.length">
+            <u-container class="grid gap-8 pb-20 sm:pb-28 lg:grid-cols-12 lg:gap-12">
+                <div class="space-y-3 lg:col-span-4 lg:self-center">
+                    <h2 class="text-3xl text-highlighted osrs-font sm:text-4xl">{{ $t('home.running_title') }}</h2>
+                    <u-link href="/events" class="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:underline">
+                        {{ $t('home.running_all') }}
+                        <u-icon name="i-lucide-arrow-right" class="size-4" />
+                    </u-link>
+                </div>
+
+                <div class="relative bg-elevated/50 ring ring-default lg:col-span-8">
                     <span class="osrs-corners" aria-hidden="true" />
-                    <p class="text-2xl text-highlighted osrs-font sm:text-3xl">{{ $t('home.closing_title') }}</p>
-                    <u-button v-if="isAuthenticated" href="/events" trailing-icon="i-lucide-arrow-right" size="xl" color="primary" :label="$t('home.cta_boards')" class="max-sm:justify-center" />
-                    <u-button v-else href="/login" size="xl" icon="i-lucide-plus" color="primary" :label="$t('landing.cta_create')" class="max-sm:justify-center" />
+                    <ul class="divide-y divide-default">
+                        <li v-for="event in running" :key="event.id">
+                            <u-link :href="`/events/${event.id}`" class="flex items-center gap-4 px-5 py-4 transition hover:bg-elevated">
+                                <u-icon :name="eventTypeMeta(event.type)?.icon ?? 'i-lucide-calendar'" class="size-5 shrink-0 text-primary" />
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate font-semibold text-highlighted">{{ event.title }}</span>
+                                    <span class="block text-sm text-muted">
+                                        {{ eventTypeMeta(event.type)?.label }}<template v-if="event.participants"> · {{ transChoice('home.running_players', event.participants, { count: event.participants }) }}</template>
+                                    </span>
+                                </span>
+                                <span v-if="event.end_date" class="shrink-0 text-sm text-muted max-sm:hidden">
+                                    {{ $t('home.running_ends') }} <event-time :at="event.end_date" relative />
+                                </span>
+                            </u-link>
+                        </li>
+                    </ul>
                 </div>
             </u-container>
         </section>
@@ -185,13 +206,15 @@
 
 <script setup>
 import { computed } from 'vue';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import PageRenderer from '@/Components/Cms/PageRenderer.vue';
 import PluginDemoVideo from '@/Components/PluginDemoVideo.vue';
 import PixelFire from '@/Components/PixelFire.vue';
 import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
+import EventTime from '@/Components/EventTime.vue';
+import { eventTypeMeta } from '@/Support/eventTypes';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
 import { useCurrentPage } from '@/Support/pageState';
@@ -199,6 +222,7 @@ import { GUIDE_LINKS } from '@/Support/guides';
 
 const props = defineProps({
     page: { type: Object, default: null },
+    running: { type: Array, default: () => [] },
 });
 
 const { isAuthenticated, isAdmin } = useAuth();
