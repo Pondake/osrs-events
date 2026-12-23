@@ -7,6 +7,9 @@ import { ZiggyVue } from 'ziggy-js';
 import { i18nVue, loadLanguageAsync } from 'laravel-vue-i18n';
 import ui from '@nuxt/ui/vue-plugin';
 import AppRoot from './AppRoot.vue';
+import { installUmami } from './Support/umami';
+
+installUmami();
 
 createInertiaApp({
     // No title template here — see Composables/useSeo.js for why the suffix

@@ -93,6 +93,7 @@ documented there, but the ones that matter first:
 | `WOM_USER_AGENT` | Identifies this app to Wise Old Man. Put a contact address in it. |
 | `APP_ICON_FLAVOR` | Leave unset. The home-screen icon follows `APP_ENV`: only `production` gets the clean brand mark, staging and local get the amber "under construction" one so two installs of the PWA are told apart. Set to `production` only to override that on a production-like host. |
 | `VAPID_SUBJECT` / `_PUBLIC_KEY` / `_PRIVATE_KEY` | Web push. Generate **one pair per environment** with `php artisan webpush:vapid`. Unset is a valid state — notifications simply report themselves unconfigured instead of failing. See [Notifications](#notifications). |
+| `UMAMI_WEBSITE_ID` / `UMAMI_SCRIPT_URL` | Cookieless visit counter. Empty means off, and it never loads outside production. If you switch it on, or run your own copy without it, check that `/privacy` still describes what you do. |
 | `MAIL_*` | Password-reset mail. Ships as `log`, which *reports success and delivers nothing* — see [Mail](#mail). |
 
 ---
