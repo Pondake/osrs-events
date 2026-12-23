@@ -770,3 +770,23 @@ html:not(.dark) .landing-panel {
         display: none;
     }
 }
+
+/* Four pixel corners just outside a block, like the bracket around a
+   selected item: the quiet mark for anything that is not the page's lead.
+   Eight gradients because each corner is two bars. */
+.osrs-corners {
+    position: absolute;
+    inset: -6px;
+    pointer-events: none;
+    --corner: var(--ui-primary);
+    background:
+        linear-gradient(var(--corner), var(--corner)) top left / 16px 4px,
+        linear-gradient(var(--corner), var(--corner)) top left / 4px 16px,
+        linear-gradient(var(--corner), var(--corner)) top right / 16px 4px,
+        linear-gradient(var(--corner), var(--corner)) top right / 4px 16px,
+        linear-gradient(var(--corner), var(--corner)) bottom left / 16px 4px,
+        linear-gradient(var(--corner), var(--corner)) bottom left / 4px 16px,
+        linear-gradient(var(--corner), var(--corner)) bottom right / 16px 4px,
+        linear-gradient(var(--corner), var(--corner)) bottom right / 4px 16px;
+    background-repeat: no-repeat;
+}
