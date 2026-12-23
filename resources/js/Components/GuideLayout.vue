@@ -13,7 +13,7 @@
                 <!-- prose-width article column, not the full grid width — a
                      line of text stretched to 1440px is what made the old
                      u-page-section version unreadable in the first place. -->
-                <article class="max-w-3xl min-w-0">
+                <article class="guide-article max-w-3xl min-w-0">
                     <slot />
                 </article>
 

@@ -25,7 +25,7 @@ export const GUIDE_PROSE = {
     // mt-12 on every section's heading, not just the page's opening one.
     // (Exactly what shipped here initially, and why the first release of
     // this layout had every heading hugging the paragraph above it.)
-    h2: 'text-2xl font-bold text-highlighted mt-12 mb-4 pb-2 border-b border-default',
+    h2: 'text-2xl font-bold text-highlighted mt-10 mb-4',
     h3: 'text-lg font-semibold text-highlighted mt-8 mb-2',
     p: 'text-muted leading-relaxed mb-4',
     list: 'mb-4 space-y-1',
