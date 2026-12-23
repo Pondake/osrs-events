@@ -2,7 +2,9 @@
     <!-- Self-hosted on purpose: an embed would set third-party cookies the
          privacy page promises not to. Click to play, nothing downloads until
          then. Sound plays with it unless `audio` is off (a silent file). -->
-    <figure class="space-y-2">
+    <figure class="space-y-2.5">
+        <div class="relative">
+        <span v-if="corners" class="osrs-corners max-sm:hidden" aria-hidden="true" />
         <div class="relative overflow-hidden rounded-xl border border-default shadow-2xl ring-1 ring-default">
             <video
                 ref="video"
@@ -55,6 +57,7 @@
                 <u-icon name="i-lucide-maximize-2" class="size-5" />
             </button>
         </div>
+        </div>
         <video-lightbox
             :open="large"
             :sources="sources"
@@ -79,6 +82,8 @@ import { seekVideo } from '@/Support/video';
 
 defineProps({
     captionClass: { type: String, default: '' },
+    // Pixel corners outside the card, for a video that is not the page's main one.
+    corners: { type: Boolean, default: false },
     sources: { type: Array, default: () => ['/videos/plugin-demo-8b787fa2.webm', '/videos/plugin-demo-ac0c77c4.mp4'] },
     poster: { type: String, default: '/videos/plugin-demo-poster-aa2ae22a.webp' },
     // A 960px-wide copy of `poster`. No default: a caller that swaps the
