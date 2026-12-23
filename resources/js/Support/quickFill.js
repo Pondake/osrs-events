@@ -96,7 +96,16 @@ const bingo = {
     },
 };
 
-export const shapes = { board, bingo };
+const battleship = {
+    ...bingo,
+    body(square, draft) {
+        const { task_id, title_override, required_count, min_quantity } = bingo.body(square, draft);
+
+        return { task_id, title_override, required_count, min_quantity };
+    },
+};
+
+export const shapes = { board, bingo, battleship };
 
 export function blankDraft(draft = {}) {
     return { ...board.read(null), points: draft.points ?? 1 };

@@ -928,6 +928,7 @@ class BoardController extends Controller
             'myTeamId' => $team?->id,
             'isCaptain' => $team !== null && $battleship->isCaptain($team, $user),
             'fleet' => $team === null ? null : $battleship->fleetFor($sea, $team),
+            'taskIcons' => $team === null ? [] : $battleship->taskIcons($sea),
             'claims' => (object) ($team === null ? [] : $battleship->claimsFor($sea, $team, $user)),
             'progress' => (object) app(TargetProgressService::class)->forSea($sea, $team),
             'finishes' => $finishes->places($event, $namesArePublic),

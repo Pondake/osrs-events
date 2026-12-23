@@ -14,6 +14,7 @@ use App\Services\BattleshipNotifier;
 use App\Services\BattleshipService;
 use App\Services\BoardAccessService;
 use App\Services\EventFinishService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -155,7 +156,7 @@ class BattleshipController extends Controller
     }
 
     /** What a square asks for. Both teams play it, so it is fixed once either has fired at it. */
-    public function updateSquare(Request $request, Event $event, BattleSquare $square): RedirectResponse
+    public function updateSquare(Request $request, Event $event, BattleSquare $square): RedirectResponse|JsonResponse
     {
         $this->sea($event, $square);
         $this->assertCanEditEvent($request->user(), $event);
@@ -168,7 +169,9 @@ class BattleshipController extends Controller
         ]);
 
         if ($square->shots()->whereIn('status', ['PENDING', 'APPROVED'])->exists()) {
-            return back()->with('board-save-error', trans('battleship.square_in_play'));
+            return $request->expectsJson()
+                ? response()->json(['message' => trans('battleship.square_in_play')], 409)
+                : back()->with('board-save-error', trans('battleship.square_in_play'));
         }
 
         $square->update([
@@ -178,7 +181,9 @@ class BattleshipController extends Controller
             'required_count' => $data['required_count'] ?? 1,
         ]);
 
-        return back()->with('board-save', trans('bingo.square_saved'));
+        return $request->expectsJson()
+            ? response()->json(['id' => $square->id])
+            : back()->with('board-save', trans('bingo.square_saved'));
     }
 
     public function fill(Request $request, Event $event): RedirectResponse

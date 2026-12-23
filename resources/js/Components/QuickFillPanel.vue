@@ -232,7 +232,7 @@
                         :variant="empty ? 'ghost' : 'solid'"
                         size="sm"
                         class="ml-auto"
-                        :label="$t(quick.kind === 'bingo' ? 'tile_editor.quick_next_square' : 'tile_editor.quick_next_tile')"
+                        :label="$t(quick.kind === 'board' ? 'tile_editor.quick_next_tile' : 'tile_editor.quick_next_square')"
                         @click="goNext"
                     />
                     <u-button v-else color="primary" size="sm" class="ml-auto" :label="$t('tile_list.done')" @click="close" />
@@ -669,7 +669,7 @@ watch(() => props.quick.revision, () => {
 });
 
 function close() {
-    const tile = tileElement()?.querySelector('button');
+    const tile = tileElement()?.querySelector('button') ?? tileElement();
     const hadFocus = panel.value?.contains(document.activeElement);
 
     flush();

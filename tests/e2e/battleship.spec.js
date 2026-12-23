@@ -222,6 +222,36 @@ test('a captain places, turns, moves and locks the fleet', async ({ as }) => {
     await expect(blue.getByText('Fleet ready')).toBeVisible();
 });
 
+test('a host who plays along has the tasks beside the fleet', async ({ as }) => {
+    const id = eventId(SETUP);
+    const [{ team }] = query("SELECT id AS team FROM teams WHERE name = 'E2E Red Tide'");
+    const [{ owner }] = query("SELECT id AS owner FROM users WHERE discord_username = 'e2e_owner'");
+    const square = '(SELECT s.id FROM battle_squares s JOIN battle_seas b ON b.id = s.battle_sea_id WHERE b.event_id = ? AND s.position = 2)';
+    run("INSERT INTO team_members (id, team_id, user_id, role) VALUES ('e2e-playing-host', ?, ?, 'MANAGER')", [team, owner]);
+    run(`UPDATE battle_squares SET title_override = NULL WHERE id = ${square}`, [id]);
+
+    try {
+        const host = await as('owner');
+        await open(host, SETUP);
+
+        const board = host.locator('[data-task-board]');
+        await expect(board.getByText('63 of 64 tasks')).toBeVisible();
+        await board.getByRole('button', { name: 'Task 3: No task' }).click();
+        await host.getByRole('dialog', { name: 'Task 3' }).getByRole('combobox').fill('Bake a cake');
+        await host.getByRole('option', { name: /Bake a cake/ }).last().click();
+        await expect(board.getByText('64 of 64 tasks')).toBeVisible();
+        await host.getByRole('dialog', { name: 'Task 3' }).getByRole('button', { name: 'Done' }).click();
+        await expect.poll(() => query(`SELECT title_override AS title FROM battle_squares WHERE id = ${square}`, [id])[0].title).toBe('Bake a cake');
+
+        await host.getByRole('button', { name: 'Your fleet' }).click();
+        await expect(host.locator('[data-fleet-placer]')).toBeVisible();
+        await expect(board).toHaveCount(0);
+    } finally {
+        run("DELETE FROM team_members WHERE id = 'e2e-playing-host'");
+        run(`UPDATE battle_squares SET title_override = 'Task 3' WHERE id = ${square}`, [id]);
+    }
+});
+
 test('at the start an unfinished fleet is completed and the tasks appear', async ({ as }) => {
     run("UPDATE events SET start_date = datetime('now', '-1 minute') WHERE id = ?", [eventId(SETUP)]);
     artisan('battleship:start-due');

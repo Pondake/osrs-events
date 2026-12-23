@@ -75,35 +75,35 @@
                     class="mb-6"
                 />
 
-                <div
-                    v-if="canEdit && !battle.dealtAt && status !== 'ended'"
-                    class="mb-6 flex flex-col gap-3 rounded-lg p-4 ring sm:flex-row sm:items-center"
-                    :class="emptySquares ? 'ring-primary/60 bg-primary/5' : 'ring-default bg-default'"
-                >
-                    <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-highlighted">
-                            {{ emptySquares === squares.length ? $t('battleship.setup_title') : $t('battleship.setup_progress', { filled: squares.length - emptySquares, total: squares.length }) }}
-                        </p>
-                        <p class="text-sm text-muted">{{ $t('battleship.setup_desc', { total: squares.length }) }}</p>
-                    </div>
-                    <div class="flex shrink-0 flex-wrap gap-2">
-                        <u-button
-                            v-if="emptySquares"
-                            icon="i-lucide-dices"
-                            :loading="filling"
-                            :label="emptySquares === squares.length ? $t('battleship.fill_random') : $t('tile_list.fill_empty')"
-                            @click="fillTasks"
-                        />
-                        <u-button color="neutral" variant="outline" icon="i-lucide-list-ordered" :label="$t('battleship.tasks_open')" @click="showTasks = true" />
-                    </div>
-                </div>
-
                 <section class="space-y-4 sm:space-y-6" data-battle>
                     <battle-score :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" />
 
                     <client-only v-if="!battle.dealtAt">
+                        <div v-if="setsUp && fleet" class="grid grid-cols-2 gap-2 sm:inline-grid" role="group" :aria-label="$t('battleship.setup_tabs')">
+                            <u-button
+                                v-for="side in ['tasks', 'fleet']"
+                                :key="side"
+                                class="justify-center"
+                                color="neutral"
+                                :icon="side === 'tasks' ? 'i-lucide-list-checks' : 'i-lucide-ship'"
+                                :variant="setupTab === side ? 'solid' : 'outline'"
+                                :aria-pressed="setupTab === side"
+                                :label="$t(side === 'tasks' ? 'battleship.tasks_title' : 'battleship.your_fleet')"
+                                @click="setupTab = side"
+                            />
+                        </div>
+                        <task-board
+                            v-if="setsUp && (!fleet || setupTab === 'tasks')"
+                            :size="size"
+                            :squares="squares"
+                            :quick="quick"
+                            :filling="filling"
+                            @fill="fillTasks"
+                            @list="showTasks = true"
+                        />
                         <fleet-placer
-                            v-if="fleet && status !== 'ended'"
+                            v-else-if="fleet && status !== 'ended'"
+                            :task-icons="taskIcons"
                             :event-id="liveEvent.id"
                             :size="size"
                             :saved="fleet"
@@ -194,7 +194,7 @@
                     </div>
                 </section>
 
-                <p v-if="!battle.dealtAt && status !== 'ended' && !notice" class="mt-4 text-sm text-muted">{{ $t('battleship.starts_when') }}</p>
+                <p v-if="!battle.dealtAt && status !== 'ended' && !notice && !fleet && !setsUp" class="mt-4 text-sm text-muted">{{ $t('battleship.starts_when') }}</p>
                 <ul v-else-if="battle.dealtAt && status !== 'ended'" class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted" :aria-label="$t('board.information')">
                     <li v-for="fact in facts" :key="fact.icon" class="flex items-start gap-2">
                         <u-icon :name="fact.icon" class="mt-0.5 size-4 shrink-0" />
@@ -240,6 +240,7 @@ import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { eventStatus } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { cellsOf, coordinate, squaresNearHits } from '@/Support/battleship';
+import { useQuickFill } from '@/Composables/useQuickFill';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import BattleScore from '@/Components/Battleship/BattleScore.vue';
@@ -247,6 +248,7 @@ import BattleSea from '@/Components/Battleship/BattleSea.vue';
 import FleetPlacer from '@/Components/Battleship/FleetPlacer.vue';
 import ShipLog from '@/Components/Battleship/ShipLog.vue';
 import SquarePanel from '@/Components/Battleship/SquarePanel.vue';
+import TaskBoard from '@/Components/Battleship/TaskBoard.vue';
 import TaskList from '@/Components/Battleship/TaskList.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventManageMenu from '@/Components/EventManageMenu.vue';
@@ -275,6 +277,7 @@ const props = defineProps({
     isCaptain: { type: Boolean, default: false },
     // This viewer's own ships, and what their team claimed by position.
     fleet: { type: Array, default: null },
+    taskIcons: { type: Array, default: () => [] },
     claims: { type: Object, default: () => ({}) },
     progress: { type: Object, default: () => ({}) },
     finishes: { type: Array, default: () => [] },
@@ -455,6 +458,17 @@ watch(() => liveFinishes.value[0], (now, before) => {
 // ------------------------------------------------------------- host side
 
 const emptySquares = computed(() => squares.value.filter((square) => !square.label).length);
+const setsUp = computed(() => props.canEdit && !battle.value.dealtAt && status.value !== 'ended');
+const setupTab = ref(emptySquares.value ? 'tasks' : 'fleet');
+
+const quick = useQuickFill({
+    kind: 'battleship',
+    eventId: () => liveEvent.value.id,
+    records: squares,
+    total: () => squares.value.length,
+    reload: ['battle', 'squares', 'taskIcons', 'launchpad'],
+});
+
 const filling = ref(false);
 const reviewingFill = ref(false);
 const showTasks = ref(false);

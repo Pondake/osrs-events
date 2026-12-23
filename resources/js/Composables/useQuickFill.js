@@ -4,6 +4,8 @@ import { trans } from 'laravel-vue-i18n';
 import { xsrfHeader } from '@/Support/csrf';
 import { isEmptyDraft, nextEmptyPosition, shapes } from '@/Support/quickFill';
 
+const NAMES = { board: 'board.tile', bingo: 'bingo.square_number', battleship: 'battleship.task_n' };
+
 /**
  * The state behind quick fill: which tile is open, and saving it.
  *
@@ -11,7 +13,7 @@ import { isEmptyDraft, nextEmptyPosition, shapes } from '@/Support/quickFill';
  * through a whole board never waits for the server and never arrives out of
  * order.
  *
- * @param kind     'board' or 'bingo', see Support/quickFill
+ * @param kind     'board', 'bingo' or 'battleship', see Support/quickFill
  * @param eventId  getter
  * @param records  the page's own list of tiles or squares, written to directly
  * @param total    getter: how many positions the grid has
@@ -31,7 +33,7 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
     const draftAt = (at) => shape.read(recordAt(at));
     const isEmptyAt = (at) => isEmptyDraft(draftAt(at));
 
-    const nameOf = (at) => trans(kind === 'bingo' ? 'bingo.square_number' : 'board.tile', { n: at + 1 });
+    const nameOf = (at) => trans(NAMES[kind], { n: at + 1 });
 
     function put(record) {
         const known = records.value.some((existing) => existing.position === record.position);
@@ -42,9 +44,9 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
     }
 
     async function send(record, draft) {
-        const [method, url] = kind === 'bingo'
-            ? ['PATCH', `/events/${eventId()}/bingo/squares/${record.id}`]
-            : ['POST', `/events/${eventId()}/tiles`];
+        const [method, url] = kind === 'board'
+            ? ['POST', `/events/${eventId()}/tiles`]
+            : ['PATCH', `/events/${eventId()}/${kind}/squares/${record.id}`];
 
         const response = await fetch(url, {
             method,

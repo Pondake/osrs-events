@@ -79,7 +79,10 @@ export function drawBall(g) {
     ]) block(g, color, x, y, w, h);
 }
 
-export function drawWater(g, width, height) {
+const DRIFT = [0, 1, 2, 3, 4, 3, 2, 1];
+
+/** `frame` rocks every wave along by a pixel, each in its own rhythm. */
+export function drawWater(g, width, height, frame = 0) {
     g.clearRect(0, 0, width, height);
 
     for (let y = 0; y < height; y += 7) {
@@ -88,8 +91,11 @@ export function drawWater(g, width, height) {
             if (hash >= 3) continue;
 
             const dy = (hash * 2) % 6;
-            block(g, '#3b82a0', x, y + dy, 5, 1);
-            block(g, '#174b62', x + 1, y + 1 + dy, 4, 1);
+            const beat = (frame + x + y) % DRIFT.length;
+            const left = x + DRIFT[beat];
+            const length = beat === 0 ? 3 : 5;
+            block(g, '#3b82a0', left, y + dy, length, 1);
+            block(g, '#174b62', left + 1, y + 1 + dy, length - 1, 1);
         }
     }
 }

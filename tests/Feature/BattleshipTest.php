@@ -348,7 +348,32 @@ class BattleshipTest extends TestCase
 
         $this->start();
         $this->actingAs($this->redCaptain)->get("/events/{$this->event->id}")
-            ->assertInertia(fn (AssertableInertia $page) => $page->has('squares', 64));
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('squares', 64)->has('taskIcons', 0));
+    }
+
+    #[Test]
+    public function players_see_which_tasks_are_in_play_but_not_where(): void
+    {
+        $squares = $this->event->battleSea->squares()->orderBy('position')->get();
+        foreach (['/z.png', '/a.png'] as $i => $icon) {
+            $squares[$i]->update(['task_id' => Task::create(['title' => "Icon {$i}", 'icon_url' => $icon])->id, 'title_override' => null]);
+        }
+
+        $this->actingAs($this->redCaptain)->get("/events/{$this->event->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('taskIcons', ['/a.png', '/z.png']));
+        $this->actingAs(User::factory()->create())->get("/events/{$this->event->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('taskIcons', 0));
+    }
+
+    #[Test]
+    public function a_square_saved_from_the_board_answers_json(): void
+    {
+        $square = $this->event->battleSea->squares()->first();
+
+        $this->actingAs($this->host)
+            ->patchJson("/events/{$this->event->id}/battleship/squares/{$square->id}", ['title_override' => 'Own words'])
+            ->assertOk()->assertJson(['id' => $square->id]);
+        $this->assertSame('Own words', $square->fresh()->title_override);
     }
 
     // --------------------------------------------------------------- firing

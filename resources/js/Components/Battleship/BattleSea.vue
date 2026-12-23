@@ -19,6 +19,7 @@
                 :class="cell.classes"
                 :data-square="cell.coordinate"
                 :data-result="cell.result"
+                :data-tile-position="editing ? cell.position : undefined"
                 :aria-label="squares.length ? cell.title : undefined"
                 :aria-pressed="squares.length ? cell.position === selected : undefined"
                 @click="squares.length && emit('select', cell.position)"
@@ -27,11 +28,11 @@
             >
                 <template v-if="cell.square && !cell.mark && !cell.result">
                     <img v-if="cell.square.iconUrl" :src="cell.square.iconUrl" alt="" class="absolute inset-[21%] size-[58%] object-contain [image-rendering:pixelated]" draggable="false" />
-                    <u-icon v-else name="i-lucide-scroll-text" class="size-[42%] text-[#cfe6ef]" />
+                    <u-icon v-else :name="editing && !cell.square.label ? 'i-lucide-plus' : 'i-lucide-scroll-text'" class="text-[#cfe6ef]" :class="editing && !cell.square.label ? 'size-[34%] opacity-60' : 'size-[42%]'" />
                 </template>
                 <pixel-art v-if="cell.mark" :kind="cell.mark" class="absolute inset-0 size-full pointer-events-none" />
                 <span
-                    v-if="squares.length"
+                    v-if="squares.length && !editing"
                     class="absolute left-1 top-0.5 text-[11px] font-semibold leading-tight text-[#e3f1f6] sm:text-xs"
                     :class="cell.position === selected ? '' : 'max-sm:hidden'"
                     aria-hidden="true"
@@ -57,6 +58,8 @@ const props = defineProps({
     // With tasks every square is a button.
     squares: { type: Array, default: () => [] },
     selected: { type: Number, default: null },
+    // Before the start: the squares are a list of tasks to fill, without a place of their own yet.
+    editing: { type: Boolean, default: false },
     // The square pointed at in the task list.
     hovered: { type: Number, default: null },
     near: { type: Set, default: () => new Set() },
@@ -96,7 +99,7 @@ const cells = computed(() => Array.from({ length: props.size * props.size }, (_,
         // A ship that can be seen burns by itself.
         mark: state === 'hit' && covered.value.has(position) ? null : state,
         title: [
-            `${name}: ${square?.label ?? trans('battleship.square_empty')}`,
+            `${props.editing ? trans('battleship.task_n', { n: position + 1 }) : name}: ${square?.label ?? trans('battleship.square_empty')}`,
             state === 'pending' ? trans('battleship.square_pending') : state ? trans(`battleship.square_taken_${state}`) : null,
         ].filter(Boolean).join('. '),
         classes: [
