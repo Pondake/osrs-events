@@ -330,6 +330,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::get('/events/{event}/teams', [BoardController::class, 'teamsIndex'])->name('events.teams.index');
     Route::post('/events/{event}/teams', [BoardController::class, 'addTeam'])->name('events.teams.add');
     Route::delete('/events/{event}/teams/{team}', [BoardController::class, 'removeTeam'])->name('events.teams.remove');
+    Route::get('/events/{event}/tasks/suggestions', [TileController::class, 'suggestTasks'])->name('events.tasks.suggestions');
     Route::get('/tasks/search', [TileController::class, 'searchTasks'])->name('tasks.search');
 
     // The OSRS Wiki picker behind the tile and bingo-square editors. Scoped

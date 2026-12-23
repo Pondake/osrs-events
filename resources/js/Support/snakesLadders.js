@@ -65,13 +65,11 @@ function axis(a, b) {
  * their middle. Null for a tile pointing at itself.
  */
 export function connection(from, to, cols) {
-    if (from === to) {
-        return null;
-    }
+    return from === to ? null : connectionBetween(tileCenter(from, cols), tileCenter(to, cols), 100 / cols);
+}
 
-    const cell = 100 / cols;
-    const A = tileCenter(from, cols);
-    const B = tileCenter(to, cols);
+/** The same between any two points: a connector still being dragged ends at the cursor, not on a tile. */
+export function connectionBetween(A, B, cell) {
     const v = axis(A, B);
 
     if (v.length === 0) {
@@ -80,10 +78,8 @@ export function connection(from, to, cols) {
 
     // A square, not a circle: the larger component decides which edge the ray
     // crosses, which keeps the overlap equal on a diagonal and a straight.
-    // No short-connection guard is needed — OVERLAP is under half a cell and
-    // two centres are never closer than one.
     const reach = cell / 2 / Math.max(Math.abs(v.ux), Math.abs(v.uy));
-    const inset = Math.max(0, reach - cell * OVERLAP);
+    const inset = Math.min(Math.max(0, reach - cell * OVERLAP), v.length * 0.4);
 
     const a = { x: A.x + v.ux * inset, y: A.y + v.uy * inset };
     const b = { x: B.x - v.ux * inset, y: B.y - v.uy * inset };
@@ -328,4 +324,11 @@ export function travelPath(from, to, cols, type) {
     }
 
     return points;
+}
+
+/** The artwork for one connector: a snake, a ladder, or a bridge along a row. */
+export function jumpParts(type, conn, flat) {
+    if (type === 'SNAKE') return snakeParts(conn);
+
+    return flat ? bridgeParts(conn) : ladderParts(conn);
 }

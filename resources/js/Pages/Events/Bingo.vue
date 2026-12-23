@@ -283,12 +283,12 @@
                             </svg>
 
                         <div class="grid gap-1" :class="gridClass">
-                            <div v-for="square in squares" :key="square.id" class="relative min-w-0">
+                            <div v-for="square in squares" :key="square.id" class="group relative min-w-0" :data-tile-position="square.position" @contextmenu="onSquareContextMenu($event, square)">
                             <button
                                 type="button"
                                 class="@container relative w-full aspect-square overflow-hidden min-w-0 rounded-md p-1.5 sm:p-2 flex flex-col items-center justify-center text-center gap-1 sm:gap-2 transition-all duration-150"
                                 :class="[squareClass(square), hasRequirement(square) ? 'pb-3.5 sm:pb-5' : '']"
-                                :disabled="(!canPlay && !editing) || (square.isWildcard && !editing) || (square.hidden && !canEdit)"
+                                :disabled="!opensQuickFill(square) && ((!canPlay && !editing) || (square.isWildcard && !editing) || (square.hidden && !canEdit))"
                                 :title="squareTitle(square)"
                                 :aria-label="squareTitle(square)"
                                 @click="onSquareClick(square)"
@@ -432,6 +432,17 @@
                                 :title="$tChoice('board.review_square', pendingOn(square.position), { count: pendingOn(square.position) })"
                                 @click="reviewPosition(square.position)"
                             >{{ pendingOn(square.position) }}</button>
+                            <button
+                                v-if="offersQuickFill && !editing && !isSquareEmpty(square)"
+                                type="button"
+                                class="quick-fill-handle right-1 size-7 bg-default ring ring-default shadow-sm"
+                                :class="pendingOn(square.position) ? 'top-5' : 'top-1'"
+                                :aria-label="$t('tile_editor.quick_edit_square_n', { n: square.position + 1 })"
+                                :title="$t('bingo.edit_square')"
+                                @click="quick.open(square.position)"
+                            >
+                                <u-icon name="i-lucide-pencil" class="size-3.5" />
+                            </button>
                             <span
                                 v-if="orderByPosition.get(square.position)"
                                 class="absolute -top-1.5 -left-1.5 z-20 min-w-5 h-5 px-1 rounded-full bg-primary text-inverted text-[11px] font-bold tabular-nums flex items-center justify-center shadow-md ring-2 ring-default pointer-events-none"
@@ -652,6 +663,7 @@
                     :event-id="liveEvent.id"
                     :square="editingSquare"
                 />
+                <quick-fill-panel v-if="quickFill" :quick="quick" />
                 <board-settings-modal
                     v-model:open="showSettingsModal"
                     :board="liveEvent"
@@ -693,6 +705,7 @@ import EventMoreMenu from '@/Components/EventMoreMenu.vue';
 import TileSurface from '@/Components/TileSurface.vue';
 import { openLinesThrough, strokesFor } from '@/Support/bingoLines';
 import { celebrate } from '@/Support/celebrate';
+import { useQuickFill } from '@/Composables/useQuickFill';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -707,6 +720,7 @@ import RequirementRail from '@/Components/RequirementRail.vue';
 import EventReplayBar from '@/Components/EventReplayBar.vue';
 import { useBingoTimeline } from '@/Composables/useBingoTimeline';
 
+const QuickFillPanel = defineAsyncComponent(() => import('@/Components/QuickFillPanel.vue'));
 const BingoSquareModal = defineAsyncComponent(() => import('@/Components/BingoSquareModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const BingoClaimModal = defineAsyncComponent(() => import('@/Components/BingoClaimModal.vue'));
@@ -744,6 +758,8 @@ const props = defineProps({
     // Every approved claim in order, loaded on first use — see BingoService::timeline().
     timeline: { type: Array, default: null },
     canEdit: { type: Boolean, default: false },
+    // The beta way of filling squares, on the card itself.
+    quickFill: { type: Boolean, default: false },
     shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
     // invited to — the heading says so rather than letting it be silent.
@@ -1392,7 +1408,30 @@ watch(showTileList, (open) => {
     if (!open) dropQueryParam('setup');
 });
 
-const emptySquares = computed(() => squares.value.filter((square) => !square.label && !square.isWildcard && !square.hidden).length);
+const isSquareEmpty = (square) => !square.label && !square.isWildcard;
+const emptySquares = computed(() => squares.value.filter((square) => isSquareEmpty(square) && !square.hidden).length);
+
+const quick = useQuickFill({
+    kind: 'bingo',
+    eventId: () => liveEvent.value.id,
+    records: squares,
+    total: () => squares.value.length,
+    reload: ['card', 'launchpad'],
+});
+
+const offersQuickFill = computed(() => props.quickFill && !replay.active.value && status.value !== 'ended');
+
+/** An empty square has nothing to show a host, so a click on one fills it. */
+function opensQuickFill(square) {
+    return quick.position !== null || (offersQuickFill.value && isSquareEmpty(square));
+}
+
+function onSquareContextMenu(event, square) {
+    if (!offersQuickFill.value) return;
+
+    event.preventDefault();
+    quick.open(square.position);
+}
 const rollingCard = ref(false);
 const reviewingRoll = ref(false);
 
@@ -1477,6 +1516,12 @@ function reviewPosition(position) {
 }
 
 function onSquareClick(square) {
+    if (opensQuickFill(square) || (editing.value && props.quickFill)) {
+        quick.open(square.position);
+
+        return;
+    }
+
     if (editing.value) {
         editingSquare.value = square;
         squareModalOpen.value = true;

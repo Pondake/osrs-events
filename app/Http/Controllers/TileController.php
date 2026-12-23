@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\Task;
 use App\Models\Tile;
 use App\Services\BoardFillService;
+use App\Services\RandomTaskPicker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ use Illuminate\Validation\ValidationException;
  */
 class TileController extends Controller
 {
-    public function upsert(Request $request, Event $event): RedirectResponse
+    public function upsert(Request $request, Event $event): RedirectResponse|JsonResponse
     {
         $this->assertCanEditEvent($request->user(), $event);
 
@@ -72,7 +73,7 @@ class TileController extends Controller
         // given a task while it was still NORMAL.
         $isJump = $data['type'] !== 'NORMAL';
 
-        Tile::updateOrCreate(
+        $tile = Tile::updateOrCreate(
             // A tile belongs to the BOARD — `tiles` has no event_id column
             // at all, so this identified nothing.
             ['board_id' => $board->id, 'position' => $data['position']],
@@ -88,6 +89,11 @@ class TileController extends Controller
                 'target_position' => $isJump ? $data['target_position'] : null,
             ],
         );
+
+        // Quick fill saves on every pick and shows the result on the board.
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $tile->id]);
+        }
 
         return back()->with('board-save', trans('admin.tile_saved'));
     }
@@ -131,6 +137,26 @@ class TileController extends Controller
         $tile->delete();
 
         return back()->with('board-save', trans('admin.tile_cleared'));
+    }
+
+    /** Random tasks this event does not use yet, to pick from without searching. */
+    public function suggestTasks(Request $request, Event $event, RandomTaskPicker $picker): JsonResponse
+    {
+        $this->assertCanEditEvent($request->user(), $event);
+
+        $inUse = $event->board?->tiles()->pluck('task_id')
+            ?? $event->bingoCard?->squares()->pluck('task_id')
+            ?? collect();
+
+        $ids = $picker->pickUnused(24, $inUse);
+
+        return response()->json([
+            'tasks' => Task::whereIn('id', $ids)
+                ->whereNotNull('icon_url')
+                ->get(['id', 'title', 'icon_url', 'wiki_url', 'wiki_kind'])
+                ->shuffle()
+                ->values(),
+        ]);
     }
 
     /**

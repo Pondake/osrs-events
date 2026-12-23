@@ -109,9 +109,13 @@ class Setting extends Model
         // off: nothing about the plugin is reachable. testing and live both
         // offer the settings tab; testing labels it as a test.
         'runelite_plugin_mode' => 'testing',
+        // Who fills tiles from the board itself instead of the edit dialogs.
+        'quick_fill_mode' => 'admins',
     ];
 
     public const PLUGIN_MODES = ['off', 'testing', 'live'];
+
+    public const QUICK_FILL_MODES = ['off', 'admins', 'everyone'];
 
     /** Banner styles. Keys are stored; the UI maps them to colour and icon. */
     public const ANNOUNCEMENT_TYPES = ['info', 'success', 'warning', 'error'];

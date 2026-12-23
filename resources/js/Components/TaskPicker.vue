@@ -76,7 +76,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { useWikiTasks } from '@/Composables/useWikiTasks';
 
 /**
  * Picks what a tile or a bingo square asks for, from the OSRS Wiki.
@@ -98,79 +98,14 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
-const search = ref('');
-const results = ref([]);
-const loading = ref(false);
-const importing = ref(false);
-const searched = ref(false);
-const failed = ref(false);
-
-let searchTimeout;
-
-function onSearch(value) {
-    clearTimeout(searchTimeout);
-    failed.value = false;
-
-    if (!value || value.trim().length < 2) {
-        results.value = [];
-        searched.value = false;
-        loading.value = false;
-
-        return;
-    }
-
-    loading.value = true;
-
-    // 350ms rather than the 250 the old editors used: this is a round trip to
-    // somebody else's server, and a keystroke that outruns it costs them a
-    // request for a prefix nobody wanted.
-    searchTimeout = setTimeout(() => runSearch(value.trim()), 350);
-}
-
-async function runSearch(term) {
-    try {
-        const response = await fetch(`/events/${props.eventId}/wiki/search?search=${encodeURIComponent(term)}`, {
-            headers: { Accept: 'application/json' },
-        });
-
-        if (!response.ok) throw new Error(`wiki search failed: ${response.status}`);
-
-        results.value = (await response.json()).results ?? [];
-    } catch (error) {
-        console.error(error);
-        results.value = [];
-        failed.value = true;
-    } finally {
-        loading.value = false;
-        searched.value = true;
-    }
-}
+const { search, results, loading, importing, searched, failed, onSearch, importTask, reset } = useWikiTasks(() => props.eventId);
 
 async function choose(result) {
-    importing.value = true;
+    const task = await importTask(result);
 
-    try {
-        const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        const response = await fetch(`/events/${props.eventId}/wiki/tasks`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                ...(match ? { 'X-XSRF-TOKEN': decodeURIComponent(match[1]) } : {}),
-            },
-            body: JSON.stringify({ page_id: result.page_id, title: result.title }),
-        });
+    if (!task) return;
 
-        if (!response.ok) throw new Error(`wiki import failed: ${response.status}`);
-
-        emit('update:modelValue', (await response.json()).task);
-        results.value = [];
-        search.value = '';
-    } catch (error) {
-        console.error(error);
-        failed.value = true;
-    } finally {
-        importing.value = false;
-    }
+    emit('update:modelValue', task);
+    reset();
 }
 </script>

@@ -72,6 +72,7 @@ class E2eSeeder extends Seeder
         Artisan::call('dev:fixtures', ['--host' => 'e2e_owner']);
 
         $this->ladder();
+        $this->emptyGrids();
         $this->bingo('E2E Bingo', requiresApproval: true);
         $this->bingo('E2E Bingo instant', requiresApproval: false);
         // Only stream.spec.js plays this one, so what it sees is its own.
@@ -191,6 +192,35 @@ class E2eSeeder extends Seeder
                 },
                 'title_override' => 'Tile '.($position + 1),
             ]);
+        }
+    }
+
+    /** Nothing filled in yet, for the specs that do the filling. */
+    private function emptyGrids(): void
+    {
+        // The admin hosts, since quick fill is for admins while it is in beta.
+        $admin = User::where('discord_username', 'e2e_admin')->firstOrFail();
+        $cohost = User::where('discord_username', 'e2e_owner')->firstOrFail();
+
+        foreach (['SNAKES_LADDERS' => 'E2E Empty board', 'BINGO' => 'E2E Empty card'] as $type => $title) {
+            $event = Event::create([
+                'title' => $title,
+                'type' => $type,
+                'mode' => 'SOLO',
+                'access_mode' => 'OPEN',
+                'is_listed' => false,
+                'start_date' => Carbon::now()->subDay(),
+                'end_date' => Carbon::now()->addDays(30),
+            ]);
+
+            BoardAuthor::create(['event_id' => $event->id, 'user_id' => $admin->id, 'is_owner' => true]);
+            BoardAuthor::create(['event_id' => $event->id, 'user_id' => $cohost->id, 'is_owner' => false]);
+
+            if ($type === 'BINGO') {
+                app(BingoService::class)->ensureSquares(BingoCard::create(['event_id' => $event->id, 'size' => 3]));
+            } else {
+                Board::create(['event_id' => $event->id, 'size' => 'SIZE_5X5']);
+            }
         }
     }
 

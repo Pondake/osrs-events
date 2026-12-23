@@ -14,6 +14,7 @@ use App\Services\BingoNotifier;
 use App\Services\BingoService;
 use App\Services\BoardAccessService;
 use App\Services\EventFinishService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -320,7 +321,7 @@ class BingoController extends Controller
     }
 
     /** Set what a square asks for. Authors only, like the tile editor. */
-    public function updateSquare(Request $request, Event $event, BingoSquare $square): RedirectResponse
+    public function updateSquare(Request $request, Event $event, BingoSquare $square): RedirectResponse|JsonResponse
     {
         abort_unless($event->type === 'BINGO', 404);
         $this->assertCanEditEvent($request->user(), $event);
@@ -357,6 +358,10 @@ class BingoController extends Controller
             'required_count' => $data['required_count'] ?? 1,
             'is_wildcard' => $data['is_wildcard'] ?? false,
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $square->id]);
+        }
 
         return back()->with('board-save', trans('bingo.square_saved'));
     }
