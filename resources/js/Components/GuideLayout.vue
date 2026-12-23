@@ -20,10 +20,10 @@
             <!-- Desktop only: on a phone it is one more thing to scroll past. -->
             <nav v-if="sections.length > 3" :aria-label="$t('guide.on_this_page')" class="mt-14 hidden flex-wrap items-baseline gap-x-6 gap-y-2 text-sm lg:flex">
                 <span class="font-semibold text-highlighted">{{ $t('guide.on_this_page') }}</span>
-                <a v-for="section in sections" :key="section.id" :href="`#${section.id}`" class="text-muted transition-colors hover:text-primary">{{ section.label }}</a>
+                <a v-for="section in sections" :key="section.id" :href="`#${section.id}`" @click.exact="jumpTo($event, section.id)" class="text-muted transition-colors hover:text-primary">{{ section.label }}</a>
             </nav>
 
-            <article class="mt-16 space-y-16 sm:space-y-20 lg:mt-20 [&_section]:scroll-mt-24">
+            <article class="mt-16 space-y-16 sm:space-y-20 lg:mt-20 [&_section]:scroll-mt-24 [&_section]:outline-none">
                 <slot />
             </article>
 
@@ -73,4 +73,19 @@ const otherGuides = computed(() => GUIDE_LINKS
         label: trans(`home.guide_link_${link.key}`),
         description: trans(`home.guide_${link.key}_desc`),
     })));
+
+// Scripted because `scroll-behavior: smooth` on the page would also animate
+// Inertia's own jump to the top on every visit.
+function jumpTo(event, id) {
+    const section = document.getElementById(id);
+    if (!section) return;
+
+    event.preventDefault();
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+    // Keeps Inertia's history state, which a native hash change would drop.
+    window.history.replaceState(window.history.state, '', `#${id}`);
+    section.tabIndex = -1;
+    section.focus({ preventScroll: true });
+}
 </script>
