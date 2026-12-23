@@ -44,132 +44,92 @@
         :sections="sections"
         :quick-facts="quickFacts"
     >
-        <template #cta>
-            <!-- Sent to /events, where the create modal actually lives.
-                 Guests get the login page, which offers Discord and email
-                 side by side — neither is required to make a board. Both go
-                 into the app, so both go while the site is locked. -->
-            <u-alert
-                v-if="locked"
-                color="neutral"
-                variant="subtle"
-                icon="i-lucide-lock"
-                class="max-w-lg"
-                :description="$t('lock.app_not_open')"
+        <template #cta><guide-cta /></template>
+
+        <template #media>
+            <guide-screenshot
+                corners
+                src="/videos/preview-snakes-ladders-poster-ecb74a8c.webp"
+                :videos="['/videos/preview-snakes-ladders-66b1e1f3.webm', '/videos/preview-snakes-ladders-360be177.mp4']"
+                :width="640"
+                :height="640"
+                :alt="$t('landing.snakes.video_board_alt')"
             />
-            <template v-else>
-                <u-button v-if="isAuthenticated" to="/events" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
-                <u-button v-else href="/login" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
-                <u-button to="/events" color="neutral" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.cta_browse')" />
-            </template>
         </template>
 
-        <!-- Two tracks, not one flat list of five steps — reported as
-             reading like a feature-selling landing page rather than an
-             actual guide, and a big part of that was mixing "what a host
-             sets up" and "what a player does" into one numbered list with
-             no signal that the audience changes partway through. Each
-             track keeps its own numbering so "step 3" means something
-             different depending which one you're reading, on purpose.
-
-             Each track ends in a <guide-screenshot> rather than a bare
-             <img>: it carries the ring, the caption and the placeholder
-             box for a track whose screenshot does not exist yet. Both of
-             these have one now — the host's tile list and the live board
-             — and the `alt` text describes what is in the picture, since
-             it is the only version of it a screen reader gets. -->
         <section id="how-it-works">
-            <h2 :class="prose.h2">{{ howItWorksTitle }}</h2>
+            <h2 :class="prose.title">{{ $t('landing.snakes.how_title') }}</h2>
 
-            <div class="grid md:grid-cols-2 gap-x-8">
-                <div>
-                    <h3 :class="prose.h3">{{ $t('landing.snakes.host_title') }}</h3>
-                    <p :class="prose.p">{{ $t('landing.snakes.host_subtitle') }}</p>
-
-                    <ol class="list-decimal list-inside" :class="prose.list">
-                        <li v-for="step in hostSteps" :key="step.title">
-                            <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted">: {{ step.description }}</span>
-                        </li>
-                    </ol>
-
+            <guide-steps class="mt-10" :title="$t('landing.snakes.host_title')" :subtitle="$t('landing.snakes.host_subtitle')" :steps="hostSteps">
+                <template #media>
                     <guide-screenshot
-                        class="mt-4"
                         src="/images/guides/snakes-tiles.webp"
                         :width="1344"
                         :height="1584"
                         :alt="$t('landing.snakes.screenshot_editor_alt')"
                     />
-                </div>
+                </template>
+            </guide-steps>
 
-                <div>
-                    <h3 :class="prose.h3">{{ $t('landing.snakes.player_title') }}</h3>
-                    <p :class="prose.p">{{ $t('landing.snakes.player_subtitle') }}</p>
-
-                    <ol class="list-decimal list-inside" :class="prose.list">
-                        <li v-for="step in playerSteps" :key="step.title">
-                            <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted">: {{ step.description }}</span>
-                        </li>
-                    </ol>
-
+            <guide-steps class="mt-16" :title="$t('landing.snakes.player_title')" :subtitle="$t('landing.snakes.player_subtitle')" :steps="playerSteps">
+                <template #media>
                     <guide-screenshot
-                        class="mt-4"
-                        src="/videos/sl-board-poster-e1e20d11.webp"
-                        :videos="['/videos/sl-board-f0050b86.webm', '/videos/sl-board-80052149.mp4']"
-                        :width="1168"
-                        :height="1256"
-                        :alt="$t('landing.snakes.video_board_alt')"
+                        src="/images/guides/snakes-board.webp"
+                        :width="1888"
+                        :height="1888"
+                        :alt="$t('landing.snakes.screenshot_board_alt')"
                     />
-                </div>
+                </template>
+            </guide-steps>
+        </section>
+
+        <section-divider />
+
+        <div :class="prose.pair">
+            <div class="space-y-12 lg:col-span-5">
+                <section id="why">
+                    <h2 :class="prose.title">{{ $t('landing.snakes.why_title') }}</h2>
+                    <p :class="prose.body">{{ $t('landing.snakes.why_body') }}</p>
+                </section>
+
+                <section id="modes">
+                    <h2 :class="prose.title">{{ $t('landing.snakes.modes_title') }}</h2>
+                    <p :class="prose.body">{{ $t('landing.snakes.modes_body') }}</p>
+                </section>
             </div>
-        </section>
 
-        <section id="why">
-            <h2 :class="prose.h2">{{ $t('landing.snakes.why_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.snakes.why_body') }}</p>
-        </section>
+            <section id="sizes" :class="prose.splitBody">
+                <h2 :class="prose.title">{{ $t('landing.snakes.sizes_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.snakes.sizes_subtitle') }}</p>
 
-        <section id="sizes">
-            <h2 :class="prose.h2">{{ $t('landing.snakes.sizes_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.snakes.sizes_subtitle') }}</p>
+                <guide-rows class="mt-8" :items="sizes">
+                    <template #visual="{ index }">
+                        <board-preview :size="BOARD_SIZES[index]" class="w-28 sm:w-40" />
+                    </template>
+                </guide-rows>
+            </section>
+        </div>
 
-            <ul class="space-y-3">
-                <li v-for="size in sizes" :key="size.title" class="flex gap-3">
-                    <u-icon :name="size.icon" class="size-5 text-primary shrink-0 mt-0.5" />
-                    <span><span class="font-medium text-highlighted">{{ size.title }}</span><span class="text-muted">: {{ size.description }}</span></span>
-                </li>
-            </ul>
-        </section>
+        <section-divider />
 
-        <section id="modes">
-            <h2 :class="prose.h2">{{ $t('landing.snakes.modes_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.snakes.modes_body') }}</p>
-        </section>
-
-        <section id="faq">
-            <h2 :class="prose.h2">{{ faqTitle }}</h2>
-            <guide-faq :faqs="faqs" />
-        </section>
+        <guide-faq :faqs="faqs" />
     </guide-layout>
 </template>
 
 <script setup>
 import { trans } from 'laravel-vue-i18n';
 import { useSeoData } from '@/Composables/useSeo';
-import { useAuth } from '@/Composables/useAuth';
-import { useSiteLock } from '@/Composables/useSiteLock';
+import BoardPreview from '@/Components/BoardPreview.vue';
 import GuideLayout from '@/Components/GuideLayout.vue';
+import GuideCta from '@/Components/GuideCta.vue';
+import GuideSteps from '@/Components/GuideSteps.vue';
+import GuideRows from '@/Components/GuideRows.vue';
 import GuideScreenshot from '@/Components/GuideScreenshot.vue';
 import GuideFaq from '@/Components/GuideFaq.vue';
+import SectionDivider from '@/Components/SectionDivider.vue';
 import { GUIDE_PROSE } from '@/Support/guides';
 
-const { isAuthenticated } = useAuth();
-
-// Everything this page invites you to do is behind the pre-launch door.
-const { locked } = useSiteLock();
-
-const props = defineProps({
+defineProps({
     hostSteps: { type: Array, required: true },
     playerSteps: { type: Array, required: true },
     sizes: { type: Array, required: true },
@@ -188,15 +148,14 @@ const { resolved, canonical, imageUrl, robots, Head } = useSeoData({
     description: trans('landing.snakes.meta_desc'),
 });
 
-const howItWorksTitle = trans('landing.snakes.how_title');
-const faqTitle = trans('landing.faq_title');
+const BOARD_SIZES = ['SIZE_5X5', 'SIZE_7X7', 'SIZE_9X9'];
 
 const sections = [
-    { id: 'how-it-works', label: howItWorksTitle },
+    { id: 'how-it-works', label: trans('landing.snakes.how_title') },
     { id: 'why', label: trans('landing.snakes.why_title') },
     { id: 'sizes', label: trans('landing.snakes.sizes_title') },
     { id: 'modes', label: trans('landing.snakes.modes_title') },
-    { id: 'faq', label: faqTitle },
+    { id: 'faq', label: trans('landing.faq_title') },
 ];
 
 const quickFacts = [

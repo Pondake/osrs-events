@@ -16,9 +16,11 @@
             v-for="position in size * size"
             :key="position"
             class="aspect-square rounded-sm ring-1"
-            :class="done.has(position - 1)
-                ? 'bg-success/30 ring-success/50'
-                : 'bg-elevated ring-default'"
+            :class="free.includes(position - 1)
+                ? 'bg-primary/40 ring-primary/60'
+                : done.has(position - 1)
+                    ? 'bg-success/30 ring-success/50'
+                    : 'bg-elevated ring-default'"
         />
     </div>
 </template>
@@ -31,6 +33,8 @@ const props = defineProps({
     // Positions already approved for this viewer — zero-based, matching the
     // card itself.
     completed: { type: Array, default: () => [] },
+    // Wildcard squares, in the colour the real card gives them.
+    free: { type: Array, default: () => [] },
 });
 
 // A Set because a 10x10 card asks this question a hundred times per render.

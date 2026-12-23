@@ -1,37 +1,28 @@
 /**
  * The OSRS Events guide pages, in one place.
  *
- * Two surfaces show this same list — the header's Guides dropdown
- * (AppHeader.vue) and every guide page's own "Other guides" sidebar link
- * (GuideLayout.vue) — and it used to be typed out twice, which is how the
- * dropdown and the sidebar would eventually disagree about what a "guide"
- * even is. `labelKey` rather than a resolved label: callers pass it through
+ * The header's Guides dropdown, the home page and the bottom of every guide
+ * read this list. `labelKey` rather than a resolved label: callers pass it through
  * `trans()`/`$t()` themselves, so this file carries no i18n dependency of
  * its own.
  */
 /**
- * Tailwind classes for a guide page's article body — same handful of
- * heading/paragraph/list/FAQ styles needed on all six guide pages. A scoped
- * `<style>` with `@apply` was tried first and dropped: Tailwind v4 rejects
- * `@apply` inside a Vue SFC's scoped style block unless it also imports the
- * theme via `@reference`, which isn't a pattern used anywhere else in this
- * codebase — plain utility classes on the tags themselves, shared from here
- * so the six pages don't each retype the same class strings, is the smaller
- * amount of new machinery.
+ * Tailwind classes shared by the guide pages, /about and /beta. Plain classes
+ * rather than a scoped style: Tailwind v4 rejects `@apply` there.
  */
 export const GUIDE_PROSE = {
-    // No `first:mt-0`: each <h2> lives inside its own <section>, so it is
-    // already the first child there — a `first:` variant would zero out
-    // mt-12 on every section's heading, not just the page's opening one.
-    // (Exactly what shipped here initially, and why the first release of
-    // this layout had every heading hugging the paragraph above it.)
-    h2: 'text-2xl font-bold text-highlighted mt-10 mb-4',
+    h2: 'text-2xl font-bold text-highlighted mb-4',
     h3: 'text-lg font-semibold text-highlighted mt-8 mb-2',
-    p: 'text-muted leading-relaxed mb-4',
+    p: 'text-muted leading-relaxed mb-4 max-w-3xl',
     list: 'mb-4 space-y-1',
-    faqRow: 'py-5 border-b border-default first:pt-0 last:border-b-0',
-    faqQuestion: 'min-h-11 font-semibold text-highlighted',
-    faqAnswer: 'mt-1.5 text-muted leading-relaxed',
+    // A guide section: its own title, or a title beside its content.
+    title: 'text-3xl text-highlighted text-balance sm:text-4xl',
+    body: 'mt-4 text-muted leading-relaxed text-pretty',
+    split: 'grid gap-8 lg:grid-cols-12 lg:gap-12',
+    // Two whole sections side by side: further apart once stacked.
+    pair: 'grid gap-14 lg:grid-cols-12 lg:gap-12',
+    splitLead: 'lg:col-span-5',
+    splitBody: 'lg:col-span-7',
 };
 
 export const GUIDE_LINKS = [

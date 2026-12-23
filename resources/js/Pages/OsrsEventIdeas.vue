@@ -5,51 +5,60 @@
         current-path="/osrs-event-ideas"
         :title="$t('landing.event_ideas.title')"
         :description="$t('landing.event_ideas.lead')"
-        :sections="sections"
-        :quick-facts="quickFacts"
     >
-        <template #cta>
-            <u-button href="/osrs-snakes-and-ladders" color="primary" icon="i-lucide-dice-6" :label="$t('landing.event_ideas.supported_cta')" />
-        </template>
-
-        <p :class="prose.p">{{ $t('landing.event_ideas.intro') }}</p>
+        <template #cta><guide-cta /></template>
 
         <section id="formats">
-            <h2 :class="prose.h2">{{ $t('landing.event_ideas.formats_title') }}</h2>
+            <h2 :class="prose.title">{{ $t('landing.event_ideas.formats_title') }}</h2>
+            <p :class="prose.body" class="max-w-3xl">{{ $t('landing.event_ideas.intro') }}</p>
 
-            <div class="divide-y divide-default">
-                <div v-for="idea in ideas" :key="idea.title" class="py-5 first:pt-0 last:pb-0">
-                    <div class="flex flex-col items-start gap-1 mb-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                        <span class="flex items-center gap-2">
-                            <h3 class="font-semibold text-highlighted">{{ idea.title }}</h3>
-                            <!-- Four of these eight formats aren't built —
-                                 the page used to list them indistinguishably
-                                 from Snakes & Ladders/Bingo/Skill Race/Drop
-                                 Race, which reads as a promise rather than an
-                                 idea. Same badge and copy as the nav's
-                                 "Soon" entries, for the same reason. -->
-                            <u-badge v-if="idea.soon" :label="$t('nav.badge_soon')" color="neutral" variant="subtle" size="sm" />
-                        </span>
-                        <span class="text-xs text-dimmed shrink-0">{{ idea.meta }}</span>
+            <ul class="mt-10 grid gap-6 lg:grid-cols-2">
+                <li v-for="idea in supported" :key="idea.title">
+                    <u-link :to="idea.to" class="group flex h-full flex-col gap-5 bg-default/70 p-5 ring ring-default transition hover:bg-elevated/80 hover:ring-primary/50 sm:flex-row">
+                        <img :src="idea.image" alt="" width="640" :height="idea.height" loading="lazy" class="aspect-square w-full shrink-0 self-start object-cover object-top ring ring-default sm:w-44" />
+                        <div class="flex flex-col">
+                            <h3 class="text-xl text-highlighted">{{ idea.title }}</h3>
+                            <p class="mt-1 text-sm text-primary">{{ idea.meta }}</p>
+                            <p class="mt-3 grow text-muted text-pretty">{{ idea.desc }}</p>
+                            <span class="mt-4 inline-flex items-center gap-1 font-medium text-primary">
+                                {{ $t('home.format_guide') }}
+                                <u-icon name="i-lucide-arrow-right" class="size-4 transition group-hover:translate-x-0.5" />
+                            </span>
+                        </div>
+                    </u-link>
+                </li>
+            </ul>
+
+            <ul class="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+                <li v-for="idea in upcoming" :key="idea.title" class="flex gap-5">
+                    <span class="grid size-10 shrink-0 place-items-center bg-elevated ring ring-accented" aria-hidden="true">
+                        <u-icon :name="idea.icon" class="size-5 text-muted" />
+                    </span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <h3 class="text-xl text-highlighted">{{ idea.title }}</h3>
+                            <u-badge :label="$t('nav.badge_soon')" color="neutral" variant="subtle" size="sm" />
+                        </div>
+                        <p class="mt-1 text-sm text-muted">{{ idea.meta }}</p>
+                        <p class="mt-3 text-muted text-pretty">{{ idea.desc }}</p>
                     </div>
-                    <p class="text-muted leading-relaxed">{{ idea.desc }}</p>
-                </div>
-            </div>
+                </li>
+            </ul>
         </section>
 
-        <section id="pick">
-            <h2 :class="prose.h2">{{ $t('landing.event_ideas.pick_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.event_ideas.pick_body') }}</p>
-        </section>
+        <section-divider />
 
-        <section id="supported">
-            <h2 :class="prose.h2">{{ $t('landing.event_ideas.supported_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.event_ideas.supported_body') }}</p>
-            <div class="flex flex-wrap gap-3">
-                <u-button href="/osrs-snakes-and-ladders" color="primary" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.event_ideas.supported_cta')" />
-                <u-button href="/osrs-bingo-tile-ideas" color="neutral" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.tile_ideas.title')" />
-            </div>
-        </section>
+        <div :class="prose.pair">
+            <section id="pick" :class="prose.splitBody">
+                <h2 :class="prose.title">{{ $t('landing.event_ideas.pick_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.event_ideas.pick_body') }}</p>
+            </section>
+
+            <section id="supported" :class="prose.splitLead">
+                <h2 :class="prose.title">{{ $t('landing.event_ideas.supported_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.event_ideas.supported_body') }}</p>
+            </section>
+        </div>
     </guide-layout>
 </template>
 
@@ -57,6 +66,8 @@
 import { trans } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import GuideLayout from '@/Components/GuideLayout.vue';
+import GuideCta from '@/Components/GuideCta.vue';
+import SectionDivider from '@/Components/SectionDivider.vue';
 import { GUIDE_PROSE } from '@/Support/guides';
 
 const prose = GUIDE_PROSE;
@@ -66,29 +77,25 @@ const seo = {
     description: trans('landing.event_ideas.meta_desc'),
 };
 
-const sections = [
-    { id: 'formats', label: trans('landing.event_ideas.formats_title') },
-    { id: 'pick', label: trans('landing.event_ideas.pick_title') },
-    { id: 'supported', label: trans('landing.event_ideas.supported_title') },
+const idea = (n, extra) => ({
+    title: trans(`landing.event_ideas.idea${n}_title`),
+    meta: trans(`landing.event_ideas.idea${n}_meta`),
+    desc: trans(`landing.event_ideas.idea${n}_desc`),
+    ...extra,
+});
+
+const supported = [
+    idea(1, { to: '/osrs-snakes-and-ladders', image: '/videos/preview-snakes-ladders-poster-ecb74a8c.webp', height: 640 }),
+    idea(2, { to: '/osrs-bingo', image: '/videos/preview-bingo-poster-06a0891f.webp', height: 640 }),
+    idea(3, { to: '/osrs-drop-race', image: '/videos/preview-drop-race-poster-9f0a46dd.webp', height: 804 }),
+    idea(4, { to: '/osrs-skill-race', image: '/videos/preview-skill-race-poster-21db0f45.webp', height: 804 }),
 ];
 
-const quickFacts = [
-    { label: trans('landing.event_ideas.fact_compared'), value: trans('landing.event_ideas.fact_compared_value') },
-    { label: trans('landing.event_ideas.fact_supported'), value: trans('landing.event_ideas.fact_supported_value') },
-];
-
-// Ideas 5–8 aren't built — Speedrun ladder, Achievement diary/quest race,
-// Battleship and Collection log push have no event type behind them (see
-// Event::EVENT_TYPES). Filed to docs/backlog.md as real future work rather
-// than left as a page that quietly implied all eight already existed.
-const ideas = [
-    { title: trans('landing.event_ideas.idea1_title'), meta: trans('landing.event_ideas.idea1_meta'), desc: trans('landing.event_ideas.idea1_desc') },
-    { title: trans('landing.event_ideas.idea2_title'), meta: trans('landing.event_ideas.idea2_meta'), desc: trans('landing.event_ideas.idea2_desc') },
-    { title: trans('landing.event_ideas.idea3_title'), meta: trans('landing.event_ideas.idea3_meta'), desc: trans('landing.event_ideas.idea3_desc') },
-    { title: trans('landing.event_ideas.idea4_title'), meta: trans('landing.event_ideas.idea4_meta'), desc: trans('landing.event_ideas.idea4_desc') },
-    { title: trans('landing.event_ideas.idea5_title'), meta: trans('landing.event_ideas.idea5_meta'), desc: trans('landing.event_ideas.idea5_desc'), soon: true },
-    { title: trans('landing.event_ideas.idea6_title'), meta: trans('landing.event_ideas.idea6_meta'), desc: trans('landing.event_ideas.idea6_desc'), soon: true },
-    { title: trans('landing.event_ideas.idea7_title'), meta: trans('landing.event_ideas.idea7_meta'), desc: trans('landing.event_ideas.idea7_desc'), soon: true },
-    { title: trans('landing.event_ideas.idea8_title'), meta: trans('landing.event_ideas.idea8_meta'), desc: trans('landing.event_ideas.idea8_desc'), soon: true },
+// No event type behind these yet.
+const upcoming = [
+    idea(5, { icon: 'i-lucide-timer' }),
+    idea(6, { icon: 'i-lucide-scroll-text' }),
+    idea(7, { icon: 'i-lucide-ship' }),
+    idea(8, { icon: 'i-lucide-book-open' }),
 ];
 </script>
