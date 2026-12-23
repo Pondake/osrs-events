@@ -507,6 +507,23 @@ class BattleshipService
             ->all();
     }
 
+    /**
+     * What is in play before the start, for the players. Sorted, so the order
+     * says nothing about the squares; empty once the tasks are on the sea.
+     *
+     * @return array<int, string>
+     */
+    public function taskIcons(BattleSea $sea): array
+    {
+        if ($sea->isDealt()) {
+            return [];
+        }
+
+        return $sea->squares()->with('task:id,icon_url')->get()
+            ->map(fn (BattleSquare $square) => $square->task?->icon_url)
+            ->filter()->sort()->values()->all();
+    }
+
     /** A team's own ships, for its own members only. */
     public function fleetFor(BattleSea $sea, Team $team): array
     {

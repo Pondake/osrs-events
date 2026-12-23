@@ -8,6 +8,7 @@
 
             <div class="relative">
                 <sea-frame>
+                    <task-watermark v-if="taskIcons.length" :size="size" :icons="taskIcons" />
                     <div ref="sea" class="absolute inset-0">
                         <div class="absolute inset-0 grid" :style="{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }">
                             <span
@@ -79,6 +80,7 @@
                     <span v-else class="px-2 text-sm text-muted">{{ $t('battleship.tools_hint') }}</span>
                 </div>
             </div>
+            <p class="mt-2 text-sm text-muted">{{ $t(taskIcons.length ? 'battleship.place_shuffled' : 'battleship.starts_when') }}</p>
         </div>
 
         <div class="flex flex-col gap-4 max-lg:contents">
@@ -160,6 +162,7 @@ import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import PixelArt from '@/Components/Battleship/PixelArt.vue';
 import SeaFrame from '@/Components/Battleship/SeaFrame.vue';
+import TaskWatermark from '@/Components/Battleship/TaskWatermark.vue';
 import { shipName, useFleet } from '@/Composables/useFleet';
 import { boxOf, cellsOf, clampToSea, coordinate, isPlaced, placementProblem, spanOf } from '@/Support/battleship';
 
@@ -168,6 +171,8 @@ const props = defineProps({
     size: { type: Number, required: true },
     // `[{ name, length, position, vertical }]`, as it is saved.
     saved: { type: Array, required: true },
+    // What is in play, not where: see BattleshipService::taskIcons().
+    taskIcons: { type: Array, default: () => [] },
     locked: { type: Boolean, default: false },
     isCaptain: { type: Boolean, default: false },
 });
