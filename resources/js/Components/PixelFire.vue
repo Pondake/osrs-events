@@ -50,6 +50,7 @@ onMounted(() => {
     let heat = new Uint8Array(0);
     let image = null;
     let card = null;
+    const wide = window.matchMedia('(min-width: 640px)');
 
     const ignite = (x, y, strength) => {
         heat[y * cols + x] = Math.round(MAX * strength);
@@ -80,7 +81,9 @@ onMounted(() => {
 
         // Hottest at the bottom of the card, so the sides burn upwards
         // instead of throwing a short flame sideways from every row.
-        for (let y = top; y <= bottom; y++) {
+        // On a phone the card runs edge to edge, so the sides would only show
+        // as a few stray pixels in the bottom corners.
+        for (let y = top; y <= bottom && wide.matches; y++) {
             const rise = (y - top) / Math.max(1, bottom - top);
             ignite(left, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2));
             ignite(right, y, (0.5 + 0.5 * rise) * (0.8 + Math.random() * 0.2));
