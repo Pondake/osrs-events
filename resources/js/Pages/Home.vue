@@ -55,6 +55,8 @@
             </u-container>
         </section>
 
+        <u-container><section-divider /></u-container>
+
         <section>
             <u-container class="grid gap-10 py-16 sm:py-20 lg:grid-cols-12 lg:gap-12">
                 <div class="lg:col-span-4 lg:self-center">
@@ -98,6 +100,8 @@
 
         </section>
 
+        <u-container v-if="pluginAvailable"><section-divider /></u-container>
+
         <section v-if="pluginAvailable" class="overflow-x-clip">
             <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="lg:order-last lg:col-span-5">
@@ -110,12 +114,16 @@
             </u-container>
         </section>
 
+        <u-container v-if="blocks.length"><section-divider /></u-container>
+
         <!-- Whatever an admin adds in /admin/content/home. -->
         <section v-if="blocks.length">
             <u-container class="max-w-4xl py-16">
                 <page-renderer :blocks="blocks" />
             </u-container>
         </section>
+
+        <u-container><section-divider /></u-container>
 
         <section>
             <u-container class="py-16 sm:py-20">
@@ -154,6 +162,8 @@
                 </div>
             </u-container>
         </section>
+
+        <u-container v-if="!locked && running.length"><section-divider /></u-container>
 
         <section v-if="!locked && running.length">
             <u-container class="grid gap-8 pt-16 pb-20 sm:pt-20 sm:pb-28 lg:grid-cols-12 lg:gap-12">
@@ -223,6 +233,7 @@ import PixelFire from '@/Components/PixelFire.vue';
 import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import EventTime from '@/Components/EventTime.vue';
+import SectionDivider from '@/Components/SectionDivider.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
