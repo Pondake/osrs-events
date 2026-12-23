@@ -83,8 +83,8 @@
              it, and a host looking for the webhook had no reason to come
              here. -->
 
-        <u-form-field :description="$t('admin.board_listed_desc')">
-            <u-switch v-model="form.is_listed" :label="$t('admin.board_listed')" />
+        <u-form-field>
+            <u-switch v-model="form.is_listed" :label="$t('admin.board_listed')" :description="$t('admin.board_listed_desc')" />
         </u-form-field>
 
         <u-form-field :label="$t('admin.editors')" :description="canManageEditors ? $t('admin.editors_desc') : $t('admin.editors_owner_only')">
