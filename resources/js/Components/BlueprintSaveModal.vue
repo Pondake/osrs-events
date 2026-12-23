@@ -22,12 +22,11 @@
                 </u-form-field>
 
                 <u-form-field :label="$t('blueprints.who_for')" :description="$t('blueprints.who_for_desc')" :error="errors.guild_id">
-                    <u-select
+                    <guild-select
                         v-if="guildOptions.length > 1"
                         v-model="guildId"
                         :items="guildOptions"
                         :loading="loadingGuilds"
-                        class="w-full"
                     />
                     <p v-else class="text-sm text-muted">{{ $t('blueprints.who_for_just_you') }}</p>
                 </u-form-field>
@@ -56,6 +55,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { trans } from 'laravel-vue-i18n';
+import GuildSelect from '@/Components/GuildSelect.vue';
 
 /**
  * Saving an event as a reusable format.
@@ -94,7 +94,7 @@ const errors = ref({});
 
 const title = ref('');
 const description = ref('');
-// Reka's SelectItem refuses an empty string as a value.
+// Reka's ComboboxItem refuses an empty string as a value.
 const JUST_ME = 'me';
 const guildId = ref(JUST_ME);
 const guilds = ref([]);

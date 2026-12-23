@@ -31,13 +31,11 @@
                      to use this site, and an account without it must still
                      be able to run a team. -->
                 <u-form-field :label="$t('teams.discord_server')" :description="$t('teams.discord_server_desc')">
-                    <u-select
+                    <guild-select
                         v-if="guildOptions.length > 1"
                         v-model="form.guild_id"
                         :items="guildOptions"
-                        :avatar="selectedGuildAvatar"
                         :loading="loadingGuilds"
-                        class="w-full"
                     />
 
                     <u-alert
@@ -69,6 +67,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import GuildSelect from '@/Components/GuildSelect.vue';
 import WikiIconPicker from '@/Components/WikiIconPicker.vue';
 
 const props = defineProps({
@@ -86,7 +85,7 @@ const isOpen = computed({
 
 const isEdit = computed(() => props.team !== null);
 
-// Reka's SelectItem refuses an empty string as a value, so "no server" needs
+// Reka's ComboboxItem refuses an empty string as a value, so "no server" needs
 // a value of its own; submit() turns it back into null.
 const NO_SERVER = 'none';
 
@@ -123,15 +122,6 @@ const guildOptions = computed(() => {
 
     return [{ label: trans('teams.no_guild'), value: NO_SERVER }, ...options];
 });
-
-// The closed select renders its OWN `avatar` prop, never the selected item's
-// (Select.vue's trigger checks `props.avatar`; only the dropdown list reads
-// `item.avatar`). Without this, opening an existing team shows the server's
-// name but not its icon — which is most of what "show the linked server"
-// asks for.
-const selectedGuildAvatar = computed(
-    () => guildOptions.value.find((option) => option.value === form.guild_id)?.avatar,
-);
 
 onMounted(async () => {
     loadingGuilds.value = true;

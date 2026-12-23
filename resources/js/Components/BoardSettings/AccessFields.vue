@@ -35,13 +35,12 @@
                  text box, which asked the user to know or go and find one —
                  for a value we already hold, by name and icon, from the guild
                  sync that runs on every Discord login. -->
-            <u-select
+            <guild-select
                 v-if="loadingGuilds || guildOptions.length"
                 v-model="form.required_guild_id"
                 :items="guildOptions"
                 :loading="loadingGuilds"
                 :placeholder="guildPlaceholder"
-                class="w-full"
             />
 
             <!-- An empty dropdown is the one thing this must not be: it looks
@@ -129,6 +128,7 @@
 <script setup>
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
+import GuildSelect from '@/Components/GuildSelect.vue';
 
 const props = defineProps({
     form: { type: Object, required: true },
