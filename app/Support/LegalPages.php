@@ -124,11 +124,20 @@ final class LegalPages
             ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
+                'props' => ['title' => 'Counting visits'],
+                'blocks' => [
+                    ['type' => 'prose', 'props' => ['text' => 'We count visits with **Umami**, a counter that runs on our own server. It sets no cookies. For each page view it stores the address of the page, the site you came from, your browser, operating system, type of device, screen size and language, and the country and region your connection is in.']],
+                    ['type' => 'prose', 'props' => ['text' => 'Your IP address and browser are used to work out a code that keeps the page views of one visitor together. That code changes every month, and **the IP address itself is not stored** with the visits. The counter never receives your account, your OSRS names or the title of an event. The address of an event page does contain the id of that event.']],
+                ],
+            ],
+            ['type' => 'separator', 'props' => []],
+            [
+                'type' => 'section',
                 'props' => ['title' => 'What we do not do'],
                 'blocks' => [
                     ['type' => 'list', 'props' => ['items' => [
                         ['text' => 'We do not read your Discord messages. The login only ever asks for your identity and your server list.'],
-                        ['text' => 'We do not run analytics, advertising or third-party tracking of any kind. Every script and font is served from this site. The one count we keep: how often an event was opened from a link made with its Share button. That is a single number per event; to count each visitor only once a day, a one-way hash of their IP address is kept until it expires after 24 hours. It is not linked to an account.'],
+                        ['text' => 'We do not run advertising or third-party tracking of any kind, and we do not record your clicks or your screen. Visits are counted on our own server; see Counting visits. We also count how often an event was opened from a link made with its Share button. That is a single number per event; to count each visitor only once a day, a one-way hash of their IP address is kept until it expires after 24 hours. It is not linked to an account.'],
                         ['text' => 'We do not sell or share your data with anyone.'],
                     ]]],
                 ],
@@ -167,6 +176,7 @@ final class LegalPages
                         ['text' => '**Your account and everything tied to it** (names, progress, plugin reports, devices, drafts) for as long as the account exists. Deleting it removes all of that straight away.'],
                         ['text' => '**Sessions**: '.self::sessionLifetime().' of inactivity, or until you log out.'],
                         ['text' => '**Notifications in the bell**: '.UserNotification::RETENTION_DAYS.' days.'],
+                        ['text' => '**Visit counts**: until we delete them ourselves. There is no IP address or account in them.'],
                         ['text' => '**Audit log entries**: '.AuditLog::retentionDays().' days.'],
                         ['text' => '**Plugin request counts**: '.PluginRequestStat::RETENTION_DAYS.' days.'],
                         ['text' => '**A device registered for notifications** stays until you remove it. Once its push service tells us it no longer exists, it is deleted within '.PushSubscription::EXPIRED_RETENTION_DAYS.' days.'],
