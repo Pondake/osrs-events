@@ -34,7 +34,7 @@
                     :aria-label="$t('events.type_preview_alt', { type: previewLabel })"
                     class="grid w-full aspect-[4/5] place-items-center rounded-lg bg-elevated p-2 ring ring-default"
                 >
-                    <sea-demo :key="String(reducedMotion)" :still="reducedMotion" class="w-full" />
+                    <sea-demo :key="String(reducedMotion)" :still="reducedMotion" inert />
                 </div>
                 <!-- Muted, looping and only a few seconds long, so it plays
                      on its own; someone who asked for reduced motion gets the
