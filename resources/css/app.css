@@ -6,6 +6,22 @@
 @import '@fontsource/cinzel-decorative/400.css';
 @import '@fontsource/cinzel-decorative/700.css';
 
+/* Static: only Nuxt UI's generated variables point at these, which Tailwind
+   does not see. */
+@theme static {
+    --color-brick-50: #fbf4f3;
+    --color-brick-100: #f7e6e4;
+    --color-brick-200: #efcfcc;
+    --color-brick-300: #e4aaa5;
+    --color-brick-400: #dc7d76;
+    --color-brick-500: #b84d47;
+    --color-brick-600: #a3433e;
+    --color-brick-700: #863833;
+    --color-brick-800: #70322e;
+    --color-brick-900: #5f2e2b;
+    --color-brick-950: #331513;
+}
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -224,7 +240,7 @@ h3,
    a hint rather than dropped: it is the only cue on a tile whose connector
    runs off past the edge of what you are looking at. */
 .board-tile--snake {
-    outline: 1px solid color-mix(in srgb, var(--ui-color-error-500, #ef4444) 55%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--ui-color-error-500, #b84d47) 55%, transparent);
 }
 .board-tile--ladder {
     outline: 1px solid color-mix(in srgb, var(--ui-color-success-500, #22c55e) 55%, transparent);
@@ -373,7 +389,7 @@ html:not(.dark) .text-warning {
 }
 
 html:not(.dark) .text-error {
-    color: var(--color-red-700);
+    color: var(--color-brick-700);
 }
 
 /* "Upcoming" — info measured 3.76 on white. */
