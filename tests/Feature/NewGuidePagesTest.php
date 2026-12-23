@@ -37,7 +37,7 @@ class NewGuidePagesTest extends TestCase
                 ->has('hostSteps', 5)
                 ->has('playerSteps', 4)
                 ->has('modes', 3)
-                ->has('faqs', 4));
+                ->has('faqs.0.answer'));
     }
 
     #[Test]
@@ -50,5 +50,31 @@ class NewGuidePagesTest extends TestCase
         $html = $this->get($path)->getContent();
 
         $this->assertStringContainsString('"@type":"FAQPage"', $html);
+    }
+
+    #[Test]
+    #[DataProvider('faqGuides')]
+    public function every_question_is_translated_and_none_is_left_out(string $path, string $key): void
+    {
+        $written = collect(array_keys(json_decode(file_get_contents(lang_path('en.json')), true)))
+            ->filter(fn (string $k) => preg_match("/^landing\\.{$key}\\.faq_q\\d+$/", $k) === 1);
+
+        $this->get($path)->assertInertia(fn ($page) => $page
+            ->has('faqs', $written->count())
+            ->where('faqs', fn ($faqs) => collect($faqs)->every(
+                fn ($faq) => ! str_starts_with($faq['question'], 'landing.') && ! str_starts_with($faq['answer'], 'landing.'),
+            )));
+    }
+
+    public static function faqGuides(): array
+    {
+        return [
+            'snakes and ladders' => ['/osrs-snakes-and-ladders', 'snakes'],
+            'bingo' => ['/osrs-bingo', 'bingo'],
+            'tile ideas' => ['/osrs-bingo-tile-ideas', 'tile_ideas'],
+            'skill race' => ['/osrs-skill-race', 'skill_race'],
+            'drop race' => ['/osrs-drop-race', 'drop_race'],
+            'clan events' => ['/osrs-clan-events', 'clan_events'],
+        ];
     }
 }
