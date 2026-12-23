@@ -8,124 +8,94 @@
         :sections="sections"
         :quick-facts="quickFacts"
     >
-        <template #cta>
-            <u-alert
-                v-if="locked"
-                color="neutral"
-                variant="subtle"
-                icon="i-lucide-lock"
-                class="max-w-lg"
-                :description="$t('lock.app_not_open')"
+        <template #cta><guide-cta /></template>
+
+        <template #media>
+            <guide-screenshot
+                corners
+                src="/videos/preview-bingo-poster-06a0891f.webp"
+                :videos="['/videos/preview-bingo-10fff434.webm', '/videos/preview-bingo-d301f95d.mp4']"
+                :width="640"
+                :height="640"
+                :alt="$t('landing.bingo.video_card_alt')"
             />
-            <template v-else>
-                <u-button v-if="isAuthenticated" to="/events" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
-                <u-button v-else href="/login" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
-                <u-button to="/events" color="neutral" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.cta_browse')" />
-            </template>
         </template>
 
         <section id="how-it-works">
-            <h2 :class="prose.h2">{{ howItWorksTitle }}</h2>
+            <h2 :class="prose.title">{{ $t('landing.bingo.how_title') }}</h2>
 
-            <div class="grid md:grid-cols-2 gap-x-8">
-                <div>
-                    <h3 :class="prose.h3">{{ $t('landing.bingo.host_title') }}</h3>
-                    <p :class="prose.p">{{ $t('landing.bingo.host_subtitle') }}</p>
-
-                    <ol class="list-decimal list-inside space-y-2" :class="prose.list">
-                        <li v-for="step in hostSteps" :key="step.title">
-                            <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted">: {{ step.description }}</span>
-                        </li>
-                    </ol>
-
+            <guide-steps class="mt-10" :title="$t('landing.bingo.host_title')" :subtitle="$t('landing.bingo.host_subtitle')" :steps="hostSteps">
+                <template #media>
                     <guide-screenshot
-                        class="mt-4"
                         src="/images/guides/bingo-editor.webp"
                         :width="1024"
                         :height="2232"
+                        crop="aspect-[4/5]"
                         :alt="$t('landing.bingo.screenshot_editor_alt')"
                     />
-                </div>
+                </template>
+            </guide-steps>
 
-                <div>
-                    <h3 :class="prose.h3">{{ $t('landing.bingo.player_title') }}</h3>
-                    <p :class="prose.p">{{ $t('landing.bingo.player_subtitle') }}</p>
-
-                    <ol class="list-decimal list-inside space-y-2" :class="prose.list">
-                        <li v-for="step in playerSteps" :key="step.title">
-                            <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted">: {{ step.description }}</span>
-                        </li>
-                    </ol>
-
+            <guide-steps class="mt-16" :title="$t('landing.bingo.player_title')" :subtitle="$t('landing.bingo.player_subtitle')" :steps="playerSteps">
+                <template #media>
                     <guide-screenshot
-                        class="mt-4"
-                        src="/images/guides/bingo-board.webp"
-                        :width="2528"
-                        :height="1994"
-                        :alt="$t('landing.bingo.screenshot_board_alt')"
+                        src="/videos/bingo-review-poster-c9187e84.webp"
+                        :videos="['/videos/bingo-review-7b6ccd2f.webm', '/videos/bingo-review-e9250b26.mp4']"
+                        :width="1288"
+                        :height="1460"
+                        :alt="$t('landing.bingo.video_review_alt')"
                     />
-                </div>
+                </template>
+            </guide-steps>
+        </section>
+
+        <section-divider />
+
+        <div :class="prose.pair">
+            <section id="why" :class="prose.splitLead">
+                <h2 :class="prose.title">{{ $t('landing.bingo.why_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.bingo.why_body') }}</p>
+            </section>
+
+            <section id="win-conditions" :class="prose.splitBody">
+                <h2 :class="prose.title">{{ $t('landing.bingo.modes_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.bingo.modes_subtitle') }}</p>
+
+                <guide-rows class="mt-8" :items="modes">
+                    <template #visual="{ index }">
+                        <bingo-preview :size="5" v-bind="MODE_CARDS[index]" class="w-24 sm:w-28" />
+                    </template>
+                </guide-rows>
+            </section>
+        </div>
+
+        <section id="teams" class="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+            <div class="lg:col-span-7">
+                <h2 :class="prose.title">{{ $t('landing.bingo.teams_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.bingo.teams_body') }}</p>
+                <p :class="prose.body">{{ $t('landing.bingo.teams_push') }}</p>
             </div>
 
             <guide-screenshot
-                class="mt-8 max-w-3xl mx-auto"
-                src="/videos/bingo-review-poster-c9187e84.webp"
-                :videos="['/videos/bingo-review-7b6ccd2f.webm', '/videos/bingo-review-e9250b26.mp4']"
-                :width="1288"
-                :height="1460"
-                :alt="$t('landing.bingo.video_review_alt')"
+                class="mx-auto w-full max-w-72 lg:col-span-4 lg:col-start-9"
+                src="/videos/team-push-poster-69d39ad0.webp"
+                :videos="['/videos/team-push-1194976a.webm', '/videos/team-push-33b339c8.mp4']"
+                :width="808"
+                :height="1456"
+                :alt="$t('landing.bingo.video_push_alt')"
             />
         </section>
 
-        <section id="why">
-            <h2 :class="prose.h2">{{ $t('landing.bingo.why_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.bingo.why_body') }}</p>
+        <section id="tile-ideas" class="relative bg-elevated/50 p-6 ring ring-default sm:p-8">
+            <span class="osrs-corners" aria-hidden="true" />
+            <h2 class="text-2xl text-highlighted">{{ $t('landing.bingo.tile_ideas_title') }}</h2>
+            <p class="mt-3 max-w-3xl text-muted text-pretty">{{ $t('landing.bingo.tile_ideas_body') }}</p>
+            <u-button href="/osrs-bingo-tile-ideas" class="mt-6" size="lg" color="neutral" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.tile_ideas.title')" />
         </section>
 
-        <section id="win-conditions">
-            <h2 :class="prose.h2">{{ $t('landing.bingo.modes_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.bingo.modes_subtitle') }}</p>
+        <section-divider />
 
-            <ul class="space-y-3">
-                <li v-for="mode in modes" :key="mode.title" class="flex gap-3">
-                    <u-icon :name="mode.icon" class="size-5 text-primary shrink-0 mt-0.5" />
-                    <span><span class="font-medium text-highlighted">{{ mode.title }}</span><span class="text-muted">: {{ mode.description }}</span></span>
-                </li>
-            </ul>
-        </section>
-
-        <section id="teams">
-            <h2 :class="prose.h2">{{ $t('landing.bingo.teams_title') }}</h2>
-
-            <div class="grid sm:grid-cols-[1fr_16rem] gap-x-8 gap-y-6 items-start">
-                <div>
-                    <p :class="prose.p">{{ $t('landing.bingo.teams_body') }}</p>
-                    <p :class="prose.p">{{ $t('landing.bingo.teams_push') }}</p>
-                </div>
-
-                <guide-screenshot
-                    class="w-full max-w-64 mx-auto"
-                    src="/videos/team-push-poster-69d39ad0.webp"
-                    :videos="['/videos/team-push-1194976a.webm', '/videos/team-push-33b339c8.mp4']"
-                    :width="808"
-                    :height="1456"
-                    :alt="$t('landing.bingo.video_push_alt')"
-                />
-            </div>
-        </section>
-
-        <section id="tile-ideas">
-            <h2 :class="prose.h2">{{ $t('landing.bingo.tile_ideas_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.bingo.tile_ideas_body') }}</p>
-            <u-button href="/osrs-bingo-tile-ideas" color="primary" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.tile_ideas.title')" />
-        </section>
-
-        <section id="faq">
-            <h2 :class="prose.h2">{{ faqTitle }}</h2>
-            <guide-faq :faqs="faqs" />
-        </section>
+        <guide-faq :faqs="faqs" />
     </guide-layout>
 </template>
 
@@ -133,10 +103,13 @@
 import { trans } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import GuideLayout from '@/Components/GuideLayout.vue';
+import GuideCta from '@/Components/GuideCta.vue';
+import GuideSteps from '@/Components/GuideSteps.vue';
+import BingoPreview from '@/Components/BingoPreview.vue';
+import GuideRows from '@/Components/GuideRows.vue';
 import GuideScreenshot from '@/Components/GuideScreenshot.vue';
 import GuideFaq from '@/Components/GuideFaq.vue';
-import { useAuth } from '@/Composables/useAuth';
-import { useSiteLock } from '@/Composables/useSiteLock';
+import SectionDivider from '@/Components/SectionDivider.vue';
 import { GUIDE_PROSE } from '@/Support/guides';
 
 const prose = GUIDE_PROSE;
@@ -148,8 +121,6 @@ defineProps({
     faqs: { type: Array, required: true },
 });
 
-const { isAuthenticated } = useAuth();
-const { locked } = useSiteLock();
 
 const seo = {
     title: trans('landing.bingo.meta_title'),
@@ -157,16 +128,20 @@ const seo = {
     image: 'bingo',
 };
 
-const howItWorksTitle = trans('landing.bingo.how_title');
-const faqTitle = trans('landing.faq_title');
+// One card per win condition, in the order the server sends them.
+const MODE_CARDS = [
+    { completed: [1, 5, 6, 7, 8, 9, 13, 21] },
+    { completed: [...Array(25).keys()] },
+    { completed: [0, 6, 18, 24], free: [12] },
+];
 
 const sections = [
-    { id: 'how-it-works', label: howItWorksTitle },
+    { id: 'how-it-works', label: trans('landing.bingo.how_title') },
     { id: 'why', label: trans('landing.bingo.why_title') },
     { id: 'win-conditions', label: trans('landing.bingo.modes_title') },
     { id: 'teams', label: trans('landing.bingo.teams_title') },
     { id: 'tile-ideas', label: trans('landing.bingo.tile_ideas_title') },
-    { id: 'faq', label: faqTitle },
+    { id: 'faq', label: trans('landing.faq_title') },
 ];
 
 const quickFacts = [

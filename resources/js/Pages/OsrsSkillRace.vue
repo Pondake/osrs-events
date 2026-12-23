@@ -7,91 +7,58 @@
         :description="$t('landing.skill_race.lead')"
         :sections="sections"
         :quick-facts="quickFacts"
+        media-class="max-w-md"
     >
-        <template #cta>
-            <u-alert
-                v-if="locked"
-                color="neutral"
-                variant="subtle"
-                icon="i-lucide-lock"
-                class="max-w-lg"
-                :description="$t('lock.app_not_open')"
+        <template #cta><guide-cta /></template>
+
+        <template #media>
+            <guide-screenshot
+                corners
+                src="/videos/preview-skill-race-poster-21db0f45.webp"
+                :videos="['/videos/preview-skill-race-e2e53e57.webm', '/videos/preview-skill-race-bfa4478c.mp4']"
+                :width="640"
+                :height="804"
+                :alt="$t('landing.skill_race.video_board_alt')"
             />
-            <template v-else>
-                <u-button v-if="isAuthenticated" to="/events" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
-                <u-button v-else href="/login" color="primary" icon="i-lucide-plus" :label="$t('landing.cta_create')" />
-                <u-button to="/events" color="neutral" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.cta_browse')" />
-            </template>
         </template>
 
         <section id="how-it-works">
-            <h2 :class="prose.h2">{{ howItWorksTitle }}</h2>
+            <h2 :class="prose.title">{{ $t('landing.skill_race.how_title') }}</h2>
 
-            <div class="grid md:grid-cols-2 gap-x-8">
-                <div>
-                    <h3 :class="prose.h3">{{ $t('landing.skill_race.host_title') }}</h3>
-                    <p :class="prose.p">{{ $t('landing.skill_race.host_subtitle') }}</p>
-
-                    <ol class="list-decimal list-inside" :class="prose.list">
-                        <li v-for="step in hostSteps" :key="step.title">
-                            <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted">: {{ step.description }}</span>
-                        </li>
-                    </ol>
-
+            <guide-steps class="mt-10" :title="$t('landing.skill_race.host_title')" :subtitle="$t('landing.skill_race.host_subtitle')" :steps="hostSteps">
+                <template #media>
                     <guide-screenshot
-                        class="mt-4"
                         src="/images/guides/event-templates.webp"
                         :width="1344"
                         :height="2672"
+                        crop="aspect-[4/5]"
                         :alt="$t('landing.skill_race.screenshot_editor_alt')"
                     />
-                </div>
+                </template>
+            </guide-steps>
 
-                <div>
-                    <h3 :class="prose.h3">{{ $t('landing.skill_race.player_title') }}</h3>
-                    <p :class="prose.p">{{ $t('landing.skill_race.player_subtitle') }}</p>
-
-                    <ol class="list-decimal list-inside" :class="prose.list">
-                        <li v-for="step in playerSteps" :key="step.title">
-                            <span class="font-medium text-highlighted">{{ step.title }}</span>
-                            <span class="text-muted">: {{ step.description }}</span>
-                        </li>
-                    </ol>
-
-                    <guide-screenshot
-                        class="mt-4"
-                        src="/videos/skill-race-poster-9d234615.webp"
-                        :videos="['/videos/skill-race-f2b51bd7.webm', '/videos/skill-race-28d819da.mp4']"
-                        :width="1168"
-                        :height="1516"
-                        :alt="$t('landing.skill_race.video_board_alt')"
-                    />
-                </div>
-            </div>
+            <guide-steps class="mt-16" :title="$t('landing.skill_race.player_title')" :subtitle="$t('landing.skill_race.player_subtitle')" :steps="playerSteps"></guide-steps>
         </section>
 
-        <section id="why">
-            <h2 :class="prose.h2">{{ $t('landing.skill_race.why_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.skill_race.why_body') }}</p>
-        </section>
+        <section-divider />
 
-        <section id="tracking">
-            <h2 :class="prose.h2">{{ $t('landing.skill_race.modes_title') }}</h2>
-            <p :class="prose.p">{{ $t('landing.skill_race.modes_subtitle') }}</p>
+        <div :class="prose.pair">
+            <section id="why" :class="prose.splitLead">
+                <h2 :class="prose.title">{{ $t('landing.skill_race.why_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.skill_race.why_body') }}</p>
+            </section>
 
-            <ul class="space-y-3">
-                <li v-for="mode in modes" :key="mode.title" class="flex gap-3">
-                    <u-icon :name="mode.icon" class="size-5 text-primary shrink-0 mt-0.5" />
-                    <span><span class="font-medium text-highlighted">{{ mode.title }}</span><span class="text-muted">: {{ mode.description }}</span></span>
-                </li>
-            </ul>
-        </section>
+            <section id="tracking" :class="prose.splitBody">
+                <h2 :class="prose.title">{{ $t('landing.skill_race.modes_title') }}</h2>
+                <p :class="prose.body">{{ $t('landing.skill_race.modes_subtitle') }}</p>
 
-        <section id="faq">
-            <h2 :class="prose.h2">{{ faqTitle }}</h2>
-            <guide-faq :faqs="faqs" />
-        </section>
+                <guide-rows class="mt-8" :items="modes" />
+            </section>
+        </div>
+
+        <section-divider />
+
+        <guide-faq :faqs="faqs" />
     </guide-layout>
 </template>
 
@@ -99,10 +66,12 @@
 import { trans } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import GuideLayout from '@/Components/GuideLayout.vue';
+import GuideCta from '@/Components/GuideCta.vue';
+import GuideSteps from '@/Components/GuideSteps.vue';
+import GuideRows from '@/Components/GuideRows.vue';
 import GuideScreenshot from '@/Components/GuideScreenshot.vue';
 import GuideFaq from '@/Components/GuideFaq.vue';
-import { useAuth } from '@/Composables/useAuth';
-import { useSiteLock } from '@/Composables/useSiteLock';
+import SectionDivider from '@/Components/SectionDivider.vue';
 import { GUIDE_PROSE } from '@/Support/guides';
 
 defineProps({
@@ -112,8 +81,6 @@ defineProps({
     faqs: { type: Array, required: true },
 });
 
-const { isAuthenticated } = useAuth();
-const { locked } = useSiteLock();
 const prose = GUIDE_PROSE;
 
 const seo = {
@@ -122,14 +89,11 @@ const seo = {
     image: 'skill-race',
 };
 
-const howItWorksTitle = trans('landing.skill_race.how_title');
-const faqTitle = trans('landing.faq_title');
-
 const sections = [
-    { id: 'how-it-works', label: howItWorksTitle },
+    { id: 'how-it-works', label: trans('landing.skill_race.how_title') },
     { id: 'why', label: trans('landing.skill_race.why_title') },
     { id: 'tracking', label: trans('landing.skill_race.modes_title') },
-    { id: 'faq', label: faqTitle },
+    { id: 'faq', label: trans('landing.faq_title') },
 ];
 
 const quickFacts = [

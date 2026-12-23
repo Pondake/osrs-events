@@ -1,91 +1,77 @@
 <template>
     <figure>
-        <!-- No `src` yet: a real screenshot is still pending for this slot
-             — a dashed box naming what will go here, rather than a broken
-             <img> or nothing at all. Once a real file exists under
-             public/images/guides/, pass it as `src` (with `width`/`height`)
-             and this renders the actual image instead, still with the same
-             alt text and caption. The Snakes & Ladders guide already does. -->
-        <div
-            v-if="!src"
-            class="rounded-lg ring-2 ring-dashed ring-default bg-elevated/50 aspect-video flex flex-col items-center justify-center gap-2 px-6 text-center"
-        >
-            <u-icon name="i-lucide-image" class="size-8 text-muted/60 shrink-0" />
-            <p class="text-sm text-muted max-w-sm">{{ alt }}</p>
-        </div>
+        <div class="relative">
+            <span v-if="corners" class="osrs-corners" aria-hidden="true" />
+            <!-- A silent loop that behaves like a moving picture: `src` is its
+                 poster, it only starts once scrolled into view, and it never
+                 starts for someone who asked for reduced motion. -->
+            <div v-if="videos.length" class="relative">
+                <video
+                    ref="video"
+                    :poster="src"
+                    :width="width"
+                    :height="height"
+                    :aria-label="alt"
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    class="ring ring-default w-full h-auto cursor-pointer"
+                    :class="{ 'rounded-lg': !corners }"
+                    @click="toggle"
+                    @play="playing = true"
+                    @pause="playing = false"
+                >
+                    <source v-for="url in videos" :key="url" :src="url" :type="url.endsWith('.webm') ? 'video/webm' : 'video/mp4'" />
+                </video>
+                <!-- Moving for more than five seconds, so it gets a pause. A
+                     pause by hand sticks: scrolling away and back does not undo it. -->
+                <button
+                    type="button"
+                    :aria-label="playing ? $t('landing.video_pause') : $t('landing.video_play')"
+                    class="absolute bottom-2 left-2 flex size-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm cursor-pointer transition hover:bg-primary hover:text-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    @click="toggle"
+                >
+                    <u-icon :name="playing ? 'i-lucide-pause' : 'i-lucide-play'" :class="playing ? 'size-5' : 'size-5 ms-0.5'" />
+                </button>
+                <button
+                    ref="enlargeButton"
+                    type="button"
+                    :aria-label="$t('landing.video_enlarge')"
+                    class="absolute bottom-2 right-2 flex size-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm cursor-pointer transition hover:bg-primary hover:text-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    @click="enlarge"
+                >
+                    <u-icon name="i-lucide-maximize-2" class="size-5" />
+                </button>
+                <video-lightbox
+                    :open="large"
+                    :sources="videos"
+                    :poster="src"
+                    :width="width"
+                    :height="height"
+                    :label="alt"
+                    :start-at="startAt"
+                    @close="shrink"
+                />
+            </div>
 
-        <!-- A silent loop that behaves like a moving picture: `src` is its
-             poster, it only starts once scrolled into view, and it never
-             starts for someone who asked for reduced motion. -->
-        <div v-else-if="videos.length" class="relative">
-            <video
-                ref="video"
-                :poster="src"
+            <!-- `width`/`height` are the file's own pixel size, not a display
+                 size: the class below still scales the image to its column. They
+                 are here so the browser knows the aspect ratio before the file
+                 arrives and keeps the space, instead of shifting the text under
+                 it once a lazily loaded screenshot lands. -->
+            <img
+                v-else
+                :src="src"
+                :alt="alt"
                 :width="width"
                 :height="height"
-                :aria-label="alt"
-                muted
-                loop
-                playsinline
-                preload="none"
-                class="rounded-lg ring ring-default w-full h-auto cursor-pointer"
-                @click="toggle"
-                @play="playing = true"
-                @pause="playing = false"
-            >
-                <source v-for="url in videos" :key="url" :src="url" :type="url.endsWith('.webm') ? 'video/webm' : 'video/mp4'" />
-            </video>
-            <!-- Moving for more than five seconds, so it gets a pause. A
-                 pause by hand sticks: scrolling away and back does not undo it. -->
-            <button
-                type="button"
-                :aria-label="playing ? $t('landing.video_pause') : $t('landing.video_play')"
-                class="absolute bottom-2 left-2 flex size-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm cursor-pointer transition hover:bg-primary hover:text-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                @click="toggle"
-            >
-                <u-icon :name="playing ? 'i-lucide-pause' : 'i-lucide-play'" :class="playing ? 'size-5' : 'size-5 ms-0.5'" />
-            </button>
-            <button
-                ref="enlargeButton"
-                type="button"
-                :aria-label="$t('landing.video_enlarge')"
-                class="absolute bottom-2 right-2 flex size-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm cursor-pointer transition hover:bg-primary hover:text-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                @click="enlarge"
-            >
-                <u-icon name="i-lucide-maximize-2" class="size-5" />
-            </button>
-            <video-lightbox
-                :open="large"
-                :sources="videos"
-                :poster="src"
-                :width="width"
-                :height="height"
-                :label="alt"
-                :start-at="startAt"
-                @close="shrink"
+                class="ring ring-default w-full"
+                :class="[corners ? '' : 'rounded-lg', crop ? `${crop} object-cover object-top` : 'h-auto']"
+                loading="lazy"
             />
         </div>
 
-        <!-- `width`/`height` are the file's own pixel size, not a display
-             size: the class below still scales the image to its column. They
-             are here so the browser knows the aspect ratio before the file
-             arrives and keeps the space, instead of shifting the text under
-             it once a lazily loaded screenshot lands. -->
-        <img
-            v-else
-            :src="src"
-            :alt="alt"
-            :width="width"
-            :height="height"
-            class="rounded-lg ring ring-default w-full h-auto"
-            loading="lazy"
-        />
-
-        <!-- Shown either way, placeholder or real image — alt text answers
-             "what is this for a screen reader", the caption answers "what
-             does this show" for everyone looking at the page, sighted or
-             not. Losing the caption once a real screenshot lands would make
-             the page worse for sighted users, not better. -->
         <figcaption v-if="caption" class="text-xs text-muted text-center mt-2">{{ caption }}</figcaption>
     </figure>
 </template>
@@ -96,23 +82,17 @@ import VideoLightbox from '@/Components/VideoLightbox.vue';
 import { seekVideo } from '@/Support/video';
 
 defineProps({
-    // Left null until a real screenshot exists under public/images/guides/.
-    src: { type: String, default: null },
-    // The screenshot's intrinsic size. Required alongside `src` — without
-    // them a lazily loaded image reserves no space and the page jumps.
+    src: { type: String, required: true },
+    // The file's own size, so a lazily loaded image keeps its space.
     width: { type: Number, default: null },
     height: { type: Number, default: null },
-    // Required either way: this is what a screen reader announces for the
-    // placeholder AND for the eventual real image — written as a full
-    // description of what the screenshot shows, not a short label, since
-    // it's also the only content of the placeholder box.
     alt: { type: String, required: true },
-    // Optional, visible caption below the image/placeholder. Defaults to
-    // `alt` when not given, so a caller that only has one description isn't
-    // forced to write it twice.
     caption: { type: String, default: null },
     // Video sources (webm first, mp4 as fallback); `src` becomes the poster.
     videos: { type: Array, default: () => [] },
+    corners: { type: Boolean, default: false },
+    // An aspect class: shows the top of a screenshot too tall to show whole.
+    crop: { type: String, default: null },
 });
 
 const video = ref(null);
