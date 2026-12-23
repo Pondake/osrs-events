@@ -36,7 +36,7 @@ class EventBlueprintController extends Controller
         $blueprints = EventBlueprint::suggestable()
             ->visibleTo($request->user())
             ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.$search.'%'))
-            ->with('creator:id,discord_username,nickname')
+            ->with('creator:id,discord_username,nickname,avatar_url')
             // Yours first, then your clan's, then the set that ships with the
             // app. A gallery is read top-down, and the formats somebody saved
             // themselves are the ones they are looking for.
@@ -66,6 +66,7 @@ class EventBlueprintController extends Controller
                 // ships with the app from one of their clan's own.
                 'source' => $blueprint->created_by === null ? 'global' : 'clan',
                 'author' => $blueprint->creator?->nickname ?? $blueprint->creator?->discord_username,
+                'authorAvatar' => $blueprint->creator?->avatar_url,
             ]);
 
         return response()->json(['blueprints' => $blueprints]);
