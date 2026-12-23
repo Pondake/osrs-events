@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -36,10 +37,28 @@ class Event extends Model
      * completions, standings, participants, invites — so a hard delete takes
      * a clan's whole event with it and nothing can put it back. The trashed
      * row drops out of every list and 404s on every route, which is the part
-     * anyone deleting actually wants; an admin can restore it from
-     * /admin/events.
+     * anyone deleting actually wants. Its owner and an admin can still read
+     * and restore it until `purge_at`, when the daily prune erases it.
      */
-    use SoftDeletes;
+    use Prunable, SoftDeletes;
+
+    public const DELETED_RETENTION_DAYS = 90;
+
+    protected static function booted(): void
+    {
+        static::deleted(function (self $event) {
+            if (! $event->isForceDeleting()) {
+                $event->forceFill(['purge_at' => now()->addDays(self::DELETED_RETENTION_DAYS)])->saveQuietly();
+            }
+        });
+
+        static::restoring(fn (self $event) => $event->forceFill(['purge_at' => null]));
+    }
+
+    public function prunable(): Builder
+    {
+        return static::onlyTrashed()->where('purge_at', '<=', now());
+    }
 
     protected $fillable = [
         'title',
@@ -85,6 +104,7 @@ class Event extends Model
         'end_date' => 'datetime',
         'paused_at' => 'datetime',
         'closed_at' => 'datetime',
+        'purge_at' => 'datetime',
         'standings_stale_since' => 'datetime',
         // Deliberately NOT fillable: this is written by DiscordAnnouncer from
         // what Discord answered, never by the form that sets the URL beside

@@ -210,8 +210,8 @@ Route::get('/my-events', [BoardController::class, 'mine'])
 // `require-osrs-username` goes with it for the same reason: it exists to stop
 // somebody PLAYING without a name to score, and reading is not playing. Every
 // endpoint that acts on an event still carries both — see the group below.
-// withTrashed: an admin may still read a deleted event; everybody else gets a
-// 404 from the controller.
+// withTrashed: its owner and an admin may still read a deleted event; the
+// controller answers everybody else with a 404.
 Route::get('/events/{event}', [BoardController::class, 'show'])->withTrashed()->name('events.show');
 // Who is taking part — teams and people — with the ranking beside them on
 // an event that has one. Its own page rather than a panel, because on a clan
@@ -255,6 +255,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::post('/events', [BoardController::class, 'store'])->name('events.store');
     Route::patch('/events/{event}', [BoardController::class, 'update'])->name('events.update');
     Route::delete('/events/{event}', [BoardController::class, 'destroy'])->name('events.destroy');
+    Route::post('/events/{event}/restore', [BoardController::class, 'restore'])->withTrashed()->name('events.restore');
     // Stopping an event without ending it. Its own endpoint rather than a
     // field on the update above, because it announces itself to everybody
     // who joined — see BoardController::pause.
@@ -499,10 +500,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         // URLs from `basePath`, so every host action it offers needs a twin
         // here or the admin copy of the button posts into a 404.
         Route::patch('/events/{event}/close', [AdminBoardController::class, 'close'])->name('events.close');
-        // Not {event}: route model binding cannot find a trashed row, which
-        // is exactly the row this restores. The controller looks it up
-        // withTrashed().
-        Route::post('/events/{eventId}/restore', [AdminBoardController::class, 'restore'])->name('events.restore');
+        Route::post('/events/{event}/restore', [AdminBoardController::class, 'restore'])->withTrashed()->name('events.restore');
         Route::get('/events/{event}/teams', [AdminBoardController::class, 'teamsIndex'])->name('events.teams.index');
         Route::post('/events/{event}/teams', [AdminBoardController::class, 'addTeam'])->name('events.teams.add');
         Route::delete('/events/{event}/teams/{team}', [AdminBoardController::class, 'removeTeam'])->name('events.teams.remove');

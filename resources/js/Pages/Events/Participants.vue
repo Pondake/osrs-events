@@ -11,7 +11,7 @@
             <u-container class="py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
-                <deleted-event-notice v-if="event.deleted_at" :deleted-at="event.deleted_at" class="mb-6" />
+                <deleted-event-notice v-if="event.deleted_at" :event="event" class="mb-6" />
 
                 <div class="flex items-start justify-between gap-4 flex-wrap mb-8">
                     <div class="min-w-0">

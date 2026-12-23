@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\Event;
 use App\Models\PluginRequestStat;
 use App\Models\PushSubscription;
 use App\Models\UserNotification;
@@ -29,7 +30,7 @@ Artisan::command('inspire', function () {
 // Named explicitly rather than bare `model:prune`, which would sweep every
 // prunable model in the app — including any added later that nobody meant to
 // hand to this schedule.
-Schedule::command('model:prune', ['--model' => [AuditLog::class, PluginRequestStat::class, PushSubscription::class, UserNotification::class]])
+Schedule::command('model:prune', ['--model' => [AuditLog::class, Event::class, PluginRequestStat::class, PushSubscription::class, UserNotification::class]])
     ->daily()
     ->onOneServer();
 

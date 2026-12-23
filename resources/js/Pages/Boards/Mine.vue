@@ -226,6 +226,27 @@
                         </Link>
                     </div>
                 </div>
+
+                <section v-if="deleted.length" class="mt-12">
+                    <h2 class="text-xl font-bold text-highlighted mb-4">{{ $t('boards.mine_deleted') }}</h2>
+                    <ul class="divide-y divide-default rounded-lg ring ring-default bg-default">
+                        <li v-for="event in deleted" :key="event.id" class="flex items-center justify-between gap-4 px-4 py-3">
+                            <div class="min-w-0">
+                                <Link :href="`/events/${event.id}`" class="block truncate font-medium hover:text-primary max-sm:min-h-11 max-sm:content-center">{{ event.title }}</Link>
+                                <p v-if="event.purge_at" class="text-xs text-muted">{{ $t('boards.mine_deleted_purge', { when: formatDate(event.purge_at) }) }}</p>
+                            </div>
+                            <u-button
+                                size="sm"
+                                color="neutral"
+                                variant="outline"
+                                icon="i-lucide-undo-2"
+                                :label="$t('admin.event_restore')"
+                                :loading="restoringId === event.id"
+                                @click="restore(event)"
+                            />
+                        </li>
+                    </ul>
+                </section>
             </u-container>
         </u-page>
 
@@ -237,14 +258,14 @@
 
 <script setup>
 import { computed, defineAsyncComponent, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
 import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import RacePreview from '@/Components/RacePreview.vue';
-import { BOARD_SIZE_LABEL, BOARD_TILE_COUNT, eventStatus } from '@/Support/board';
+import { BOARD_SIZE_LABEL, BOARD_TILE_COUNT, eventStatus, formatDate } from '@/Support/board';
 import EventDateSpan from '@/Components/EventDateSpan.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { metricKindFor, rankedByLabel } from '@/Support/metrics';
@@ -265,6 +286,8 @@ const props = defineProps({
     // the preview slot covers that gap itself now (see RacePreview's
     // "not entered" state, and BoardPreview's illustrative mode).
     boards: { type: Array, required: true },
+    // Events this user owns and deleted, until they are erased.
+    deleted: { type: Array, default: () => [] },
     filter: { type: String, default: 'all' },
     counts: { type: Object, default: () => ({ all: 0, hosted: 0, playing: 0 }) },
 });
@@ -313,4 +336,16 @@ const filterTabs = computed(() => [
 
 const { canCreateBoards } = useAuth();
 const showCreateModal = ref(false);
+
+const restoringId = ref(null);
+
+function restore(event) {
+    restoringId.value = event.id;
+
+    router.post(`/events/${event.id}/restore`, {}, {
+        preserveScroll: true,
+        onError: (errors) => console.error(errors),
+        onFinish: () => { restoringId.value = null; },
+    });
+}
 </script>

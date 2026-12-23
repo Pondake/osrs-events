@@ -915,7 +915,7 @@ class EventPauseTest extends TestCase
         $this->assertDatabaseCount('tiles', 25);
         $this->assertDatabaseCount('event_participants', 1);
 
-        $this->actingAs($host)->get("/events/{$event->id}")->assertNotFound();
+        $this->actingAs($player)->get("/events/{$event->id}")->assertNotFound();
     }
 
     #[Test]
