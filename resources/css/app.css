@@ -870,3 +870,23 @@ html:not(.dark) .landing-panel {
         linear-gradient(var(--corner), var(--corner)) bottom right / 4px 16px;
     background-repeat: no-repeat;
 }
+
+/* A thin line fading out to both edges with a pixel diamond in the middle,
+   drawn as a mask over the primary colour so one rule serves both themes.
+   Also drawn between the sections of a guide, which are slotted and cannot
+   take a component between them. */
+.pixel-divider,
+.guide-article > section + section::before {
+    display: block;
+    height: 18px;
+    background-color: var(--ui-primary);
+    mask:
+        url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2022%209%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%220%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20opacity%3D%22.5%22/%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20opacity%3D%22.75%22/%3E%3Cpath%20d%3D%22M10%200h2v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1v-1h1v-1h1zM10%202v1h-1v1h-1v1h1v1h1v1h2v-1h1v-1h1v-1h-1v-1h-1v-1z%22/%3E%3Crect%20x%3D%2210%22%20y%3D%224%22%20width%3D%222%22%20height%3D%221%22/%3E%3Crect%20x%3D%2218%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20opacity%3D%22.75%22/%3E%3Crect%20x%3D%2221%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20opacity%3D%22.5%22/%3E%3C/svg%3E") center / 44px 18px no-repeat,
+        linear-gradient(to left, rgb(0 0 0 / 0.3), transparent) left center / calc(50% - 34px) 2px no-repeat,
+        linear-gradient(to right, rgb(0 0 0 / 0.3), transparent) right center / calc(50% - 34px) 2px no-repeat;
+}
+
+.guide-article > section + section::before {
+    content: '';
+    margin-top: 3.5rem;
+}
