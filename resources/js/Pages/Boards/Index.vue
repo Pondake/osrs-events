@@ -22,7 +22,7 @@
                 </div>
 
                 <div class="space-y-10">
-                    <your-events-section v-if="isAuthenticated && !openedOnType" :events="yours" :total="yoursTotal" />
+                    <your-events-section v-if="isAuthenticated && yoursFirst" :events="yours" :total="yoursTotal" />
 
                     <section aria-labelledby="community-events" class="space-y-4">
                         <div>
@@ -97,9 +97,9 @@
                         <div v-if="!shown.length" class="text-center py-12 rounded-lg ring ring-default bg-default">
                             <u-icon :name="typeMeta?.icon ?? 'i-lucide-layout-grid'" class="size-10 text-dimmed mx-auto mb-3" />
                             <template v-if="typeMeta && !guildOnly">
-                                <p class="px-4 text-lg font-semibold text-highlighted">{{ $t(`events.type_empty_${status}`, { type: typeMeta.label }) }}</p>
-                                <p v-if="status === 'open' && isAuthenticated" class="px-4 mt-1 text-sm text-muted">
-                                    {{ $t(runsOwnOfType ? 'events.type_empty_except_yours' : 'events.type_empty_anywhere') }}
+                                <p class="px-4 text-lg font-semibold text-highlighted">{{ $t(status === 'open' && runsOwnOfType ? 'events.type_empty_except_yours' : `events.type_empty_${status}`, { type: typeMeta.label }) }}</p>
+                                <p v-if="status === 'open' && isAuthenticated && !runsOwnOfType" class="px-4 mt-1 text-sm text-muted">
+                                    {{ $t('events.type_empty_anywhere') }}
                                 </p>
                             </template>
                             <p v-else class="text-sm text-muted">{{ $t('events.hub_community_empty') }}</p>
@@ -131,7 +131,7 @@
                         </template>
                     </section>
 
-                    <your-events-section v-if="openedOnType && yours.length" :events="yours" :total="yoursTotal" />
+                    <your-events-section v-if="!yoursFirst && yours.length" :events="yours" :total="yoursTotal" />
                 </div>
             </u-container>
         </u-page>
@@ -191,9 +191,6 @@ const { battleshipOpen } = useGuides();
 
 const typeMeta = computed(() => eventTypeMeta(props.type));
 
-// Somebody who followed a guide came for that type, so the filtered list leads.
-const openedOnType = props.type !== null;
-
 // A select item cannot hold null.
 const ALL_TYPES = 'all';
 
@@ -230,6 +227,11 @@ const sortOptions = [
 ];
 
 const isOpen = (event) => eventStatus(event) !== 'ended' && event.access_mode !== 'INVITE';
+
+// Whoever follows a guide came for its type, so the filtered list leads, unless
+// the only one open is their own. Read once: choosing a type moves nothing.
+const yoursFirst = !props.type
+    || (props.runsOwnOfType && !props.community.some((event) => event.type === props.type && isOpen(event)));
 
 const hasGuildEvents = computed(() => props.community.some((event) => event.my_guild));
 
