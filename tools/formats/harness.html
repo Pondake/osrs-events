@@ -1,0 +1,24 @@
+<!doctype html><html><head><style>
+@font-face { font-family: 'Cinzel Variable'; font-weight: 400 900; src: url('/resources/fonts/cinzel/cinzel-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url('fonts/InstrumentSans-Regular.ttf'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 700; src: url('fonts/InstrumentSans-Bold.ttf'); }
+</style></head><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+await Promise.all(['700 40px "Cinzel Variable"', '400 40px "Instrument Sans"', '700 40px "Instrument Sans"'].map((f) => document.fonts.load(f)));
+const q = new URLSearchParams(location.search);
+const w = 960, h = 540;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(2); renderer.setSize(w, h);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const { scene, camera } = await (await import(`./${q.get('scene')}.js`)).default(THREE, w, h);
+renderer.render(scene, camera);
+// Rendered at twice the size and scaled down: smoother edges than MSAA alone.
+const out = document.createElement('canvas'); out.width = w; out.height = h;
+const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+g.drawImage(renderer.domElement, 0, 0, w, h);
+window.result = out.toDataURL('image/webp', 0.82);
+</script></body></html>
