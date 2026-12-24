@@ -79,8 +79,8 @@
         <guide-fill id="fill" :title="$t('landing.snakes.fill_title')" :body="$t('landing.snakes.fill_body')" :items="fillPoints">
             <guide-screenshot
                 corners
-                src="/videos/fill-board-poster-0d1f56ed.webp"
-                :videos="['/videos/fill-board-597cdb4b.webm', '/videos/fill-board-b6bd7c49.mp4']"
+                src="/videos/fill-board-poster-aa565b66.webp"
+                :videos="['/videos/fill-board-1cdd0e21.webm', '/videos/fill-board-5db3b47f.mp4']"
                 :width="1288"
                 :height="1376"
                 :alt="$t('landing.snakes.video_fill_alt')"
