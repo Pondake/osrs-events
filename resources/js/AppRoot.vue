@@ -200,6 +200,7 @@ import { bannerBgFor, bannerIconFor, styleFor } from '@/Support/announcement';
 import AppBackground from '@/Components/AppBackground.vue';
 import { backgroundIsHero as isHeroFor, backgroundMotif as motifFor, gutterMotif, isLandingPage } from '@/Support/landing';
 import { CURRENT_PAGE } from '@/Support/pageState';
+import { replaceToast } from '@/Support/replaceToast';
 import { usePush } from '@/Composables/usePush';
 import { useSiteUpdate } from '@/Composables/useSiteUpdate';
 import { onboardingSnoozedUntil, snoozeOnboarding } from '@/Support/onboarding';
@@ -285,7 +286,7 @@ const inertiaPage = computed(() => (hydrated.value ? sharedPage : rootProps.page
 provide(CURRENT_PAGE, inertiaPage);
 
 function raise(message, id, color) {
-    if (message) toast?.add({ id, title: message, color });
+    if (message && toast) replaceToast(toast, { id, title: message, color });
 }
 
 onMounted(async () => {

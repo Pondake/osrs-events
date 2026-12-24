@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { onBeforeUnmount, onMounted } from 'vue';
+import { replaceToast } from '@/Support/replaceToast';
 import { createUpdateWait, planFor, siteIsUp } from '@/Support/siteUpdate';
 
 const TOAST_ID = 'site-update';
@@ -23,7 +24,7 @@ export function useSiteUpdate() {
     };
 
     function notify(options) {
-        toast?.add({ id: TOAST_ID, duration: 0, ...options });
+        if (toast) replaceToast(toast, { id: TOAST_ID, duration: 0, ...options });
     }
 
     const wait = createUpdateWait({
