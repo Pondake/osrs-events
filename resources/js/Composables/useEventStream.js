@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { STREAM_LOST } from '@/Composables/useSiteUpdate';
 
 /**
  * Subscribes to an event's live channel.
@@ -100,6 +101,7 @@ export function useEventStream({ url, event, onMessage }) {
             // page, which is how a real failure gets missed.
             if (source?.readyState === EventSource.CLOSED) {
                 console.error(error);
+                window.dispatchEvent(new CustomEvent(STREAM_LOST));
             }
 
             startStaleTimer();
