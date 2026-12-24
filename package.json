@@ -45,10 +45,5 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.5"
-    },
-    "pnpm": {
-        "overrides": {
-            "esbuild": "^0.28.1"
-        }
     }
 }
