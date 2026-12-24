@@ -56,6 +56,19 @@ class QuickFillTest extends TestCase
     }
 
     #[Test]
+    public function the_migration_opens_it_to_every_host_unless_it_was_off(): void
+    {
+        $migration = require database_path('migrations/2026_12_24_210000_open_quick_fill_to_every_host.php');
+
+        foreach (['admins' => 'everyone', 'off' => 'off'] as $before => $after) {
+            Setting::set('quick_fill_mode', $before);
+            $migration->up();
+
+            $this->assertSame($after, Setting::get('quick_fill_mode'));
+        }
+    }
+
+    #[Test]
     public function a_json_save_answers_with_the_id_and_no_flash(): void
     {
         [$owner, $event] = $this->event();

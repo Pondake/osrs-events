@@ -262,7 +262,7 @@ class User extends Authenticatable
         return $this->hasRole('ADMIN');
     }
 
-    /** Whether this account gets the quick-fill beta on events it may edit. */
+    /** Whether this account fills tiles from the board itself on events it may edit. */
     public function hasQuickFill(): bool
     {
         return $this->isInBeta('quick_fill_mode');

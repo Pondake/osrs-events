@@ -231,12 +231,11 @@ test('only someone who may edit gets Edit in the details', async ({ as }) => {
     await expect(sheet(member, 'Bury bones')).toBeVisible();
     await expect(button(member, 'Edit')).toHaveCount(0);
 
-    // Outside the beta a co-host still gets it, and the dialog they know.
     const cohost = await visit(as, CARD, 'owner');
 
     await tap(cohost, 4);
     await button(cohost, 'Edit').tap();
-    await expect(cohost.getByRole('dialog', { name: 'Edit square' })).toBeVisible();
+    await expect(sheet(cohost, 'Square 5').getByLabel('Title')).toHaveValue('Bury bones');
 });
 
 test('a wiki result becomes the task', async ({ as }) => {

@@ -14,7 +14,6 @@
             >
                 <header class="flex items-center gap-2 shrink-0 pl-4 pr-1.5 py-1.5 border-b border-default">
                     <h2 class="font-semibold text-highlighted">{{ heading }}</h2>
-                    <u-badge size="sm" color="primary" variant="subtle" :label="$t('tile_editor.quick_beta')" />
                     <span class="grow" />
                     <u-button
                         icon="i-lucide-x"
@@ -156,18 +155,18 @@
                             <p v-if="failed" class="text-xs text-error px-2 pt-1">{{ $t('tile_editor.wiki_unavailable') }}</p>
                         </div>
 
-                        <div v-else-if="!named && shownSuggestions.length" class="space-y-1">
+                        <div v-else-if="!named && shownSuggestions.length" class="space-y-2">
                             <p class="text-xs font-medium text-muted">{{ $t('tile_editor.quick_ideas') }}</p>
-                            <div class="grid grid-cols-2 gap-1">
+                            <div class="grid grid-cols-2 gap-2">
                                 <button
                                     v-for="task in shownSuggestions"
                                     :key="task.id"
                                     type="button"
-                                    class="flex items-center gap-2 min-w-0 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-sm cursor-pointer hover:bg-elevated focus-visible:bg-elevated"
+                                    class="flex items-center gap-2 min-w-0 min-h-12 rounded-lg px-2 py-1.5 text-left cursor-pointer bg-elevated/60 hover:bg-elevated focus-visible:bg-elevated"
                                     :title="task.title"
                                     @click="setTask(task)"
                                 >
-                                    <img :src="task.icon_url" alt="" class="size-6 object-contain shrink-0" loading="lazy" />
+                                    <img :src="task.icon_url" alt="" class="size-7 object-contain shrink-0" loading="lazy" />
                                     <span class="text-xs leading-tight line-clamp-2">{{ task.title }}</span>
                                 </button>
                             </div>
@@ -175,8 +174,9 @@
                                 v-if="hasOtherIdeas"
                                 icon="i-lucide-dices"
                                 color="neutral"
-                                variant="ghost"
-                                size="xs"
+                                variant="outline"
+                                size="sm"
+                                block
                                 :label="$t('tile_editor.quick_other_ideas')"
                                 @click="rollSuggestions"
                             />
@@ -558,8 +558,8 @@ const shownSuggestions = computed(() => suggestions.value.slice(0, 6));
 /** A short task list comes back the same every time, so there is nothing to offer. */
 const hasOtherIdeas = computed(() => ideasFound.value > shownSuggestions.value.length);
 
-async function loadSuggestions() {
-    if (fetching || suggestions.value.length >= 6) return;
+async function loadSuggestions({ fresh = false } = {}) {
+    if (fetching || (!fresh && suggestions.value.length >= 6)) return;
 
     fetching = true;
 
@@ -578,8 +578,11 @@ async function loadSuggestions() {
 }
 
 function rollSuggestions() {
-    suggestions.value = suggestions.value.slice(shownSuggestions.value.length);
-    loadSuggestions();
+    const rest = suggestions.value.slice(6);
+
+    // The ones on screen stay until the next ones are in, so the panel keeps its size.
+    if (rest.length >= 6) suggestions.value = rest;
+    else loadSuggestions({ fresh: true });
 }
 
 // ------------------------------------------------------ snakes and ladders

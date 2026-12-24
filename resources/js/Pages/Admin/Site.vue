@@ -326,7 +326,7 @@ const form = useForm({
     site_lock_enabled: props.settings.site_lock_enabled ?? false,
     admin_lockdown_enabled: props.settings.admin_lockdown_enabled ?? false,
     runelite_plugin_mode: props.settings.runelite_plugin_mode ?? 'off',
-    quick_fill_mode: props.settings.quick_fill_mode ?? 'admins',
+    quick_fill_mode: props.settings.quick_fill_mode ?? 'everyone',
     battleship_mode: props.settings.battleship_mode ?? 'everyone',
     // Always blank. The server sends null for this on purpose (the stored
     // value is a bcrypt hash) and reads a blank submission as "unchanged".

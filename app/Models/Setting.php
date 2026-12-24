@@ -110,7 +110,7 @@ class Setting extends Model
         // offer the settings tab; testing labels it as a test.
         'runelite_plugin_mode' => 'testing',
         // Who fills tiles from the board itself instead of the edit dialogs.
-        'quick_fill_mode' => 'admins',
+        'quick_fill_mode' => 'everyone',
         // Who can create Battleship events. Existing ones stay open to everyone.
         'battleship_mode' => 'everyone',
     ];
