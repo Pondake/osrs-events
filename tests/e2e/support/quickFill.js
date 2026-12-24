@@ -8,7 +8,7 @@ export const CARD = 'E2E Empty card';
 export function reset() {
     run('DELETE FROM tiles WHERE board_id = (SELECT id FROM boards WHERE event_id = ?)', [eventId(BOARD)]);
     run(
-        `UPDATE bingo_squares SET title_override = NULL, task_id = NULL, is_wildcard = 0, required_count = 1, points = 1
+        `UPDATE bingo_squares SET title_override = NULL, task_id = NULL, is_wildcard = 0, required_count = 1, min_quantity = 1, points = 1
          WHERE bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)`,
         [eventId(CARD)],
     );

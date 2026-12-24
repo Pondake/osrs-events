@@ -886,16 +886,6 @@ html:not(.dark) .landing-panel {
 .connector-keep-leave-to {
     opacity: 0;
 }
-.quick-fill-extra {
-    animation: quick-fill-in 0.3s 0.12s ease backwards;
-}
-@keyframes quick-fill-in {
-    from {
-        opacity: 0;
-        transform: translateX(-8px);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     [data-quick-fill],
     .connector-reveal-enter-active,
@@ -905,9 +895,6 @@ html:not(.dark) .landing-panel {
     .quick-fill-fade-enter-active,
     .quick-fill-fade-leave-active {
         transition: none;
-    }
-    .quick-fill-extra {
-        animation: none;
     }
 }
 

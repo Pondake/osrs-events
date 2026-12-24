@@ -158,7 +158,7 @@ test('a link that was tapped is followed once unsaved changes are dealt with', a
     await page.locator('header a').first().tap();
     await sheet(page, 'Unsaved changes').getByRole('button', { name: 'Keep editing' }).tap();
     await expect(sheet(page, 'Unsaved changes')).toHaveCount(0);
-    await expect(sheet(page, 'Tile 7')).toContainText('Bury bones');
+    await expect(sheet(page, 'Tile 7').getByLabel('Title')).toHaveValue('Bury bones');
 
     await page.locator('header a').first().tap();
     await sheet(page, 'Unsaved changes').getByRole('button', { name: 'Save' }).tap();
@@ -179,7 +179,7 @@ test('scrolling with a finger is not leaving', async ({ as }) => {
     await write(page, 'Bury bones');
     await swipe();
     await expect(sheet(page, 'Unsaved changes')).toHaveCount(0);
-    await expect(sheet(page, 'Tile 17')).toContainText('Bury bones');
+    await expect(sheet(page, 'Tile 17').getByLabel('Title')).toHaveValue('Bury bones');
 
     await kind(page, 'Snake').tap();
     await expect(page.getByText('Tap the tile the snake goes down to')).toBeVisible();
@@ -187,7 +187,7 @@ test('scrolling with a finger is not leaving', async ({ as }) => {
     await expect(page.getByText('Tap the tile the snake goes down to')).toBeVisible();
     await button(page, 'Cancel').tap();
     await expect(sheet(page, 'Tile 17')).toBeInViewport();
-    await expect(sheet(page, 'Tile 17')).toContainText('Bury bones');
+    await expect(sheet(page, 'Tile 17').getByLabel('Title')).toHaveValue('Bury bones');
 });
 
 test('a ladder dragged with a finger waits for a confirm', async ({ as }) => {
@@ -313,9 +313,6 @@ for (const width of [320, 375]) {
         await read('empty tile');
         await write(page, 'Bury a very long name for a task that will not fit on one line');
         await read('task');
-        await button(page, 'All options').tap();
-        await read('all options');
-        await button(page, 'Fewer options').tap();
         await reach(17);
         await read('unsaved');
         await button(page, 'Keep editing').tap();

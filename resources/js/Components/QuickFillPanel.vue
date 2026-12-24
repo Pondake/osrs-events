@@ -1,42 +1,21 @@
 <template>
     <teleport to="body">
         <transition name="quick-fill-fade">
-            <div
-                v-if="isOpen && expanded && !placing"
-                class="fixed inset-0 z-[60] bg-elevated/75"
-                @click="collapse"
-                @wheel.prevent
-                @touchmove.prevent
-            />
-        </transition>
-
-        <transition name="quick-fill-fade">
             <section
                 v-if="isOpen"
                 ref="panel"
                 role="dialog"
-                :aria-modal="expanded"
                 :aria-label="heading"
                 data-quick-fill
                 class="fixed z-[61] flex flex-col overflow-hidden bg-default ring ring-default shadow-xl rounded-xl max-sm:rounded-b-none"
                 :class="placing ? ['pointer-events-none', isPhone ? 'translate-y-full' : 'opacity-0'] : ''"
                 :inert="Boolean(placing?.picking)"
                 :style="{ left: `${spot.left}px`, top: `${spot.top}px`, width: `${panelWidth}px`, maxHeight: `${maxHeight}px` }"
-                @keydown.tab="keepFocusInside"
             >
                 <header class="flex items-center gap-2 shrink-0 pl-4 pr-1.5 py-1.5 border-b border-default">
                     <h2 class="font-semibold text-highlighted">{{ heading }}</h2>
                     <u-badge size="sm" color="primary" variant="subtle" :label="$t('tile_editor.quick_beta')" />
                     <span class="grow" />
-                    <u-button
-                        :icon="expanded ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
-                        color="neutral"
-                        variant="ghost"
-                        size="sm"
-                        :aria-label="expanded ? $t('tile_editor.quick_collapse') : $t('tile_editor.quick_expand')"
-                        :title="expanded ? $t('tile_editor.quick_collapse') : $t('tile_editor.quick_expand')"
-                        @click="expanded ? collapse() : expand()"
-                    />
                     <u-button
                         icon="i-lucide-x"
                         color="neutral"
@@ -47,56 +26,68 @@
                     />
                 </header>
 
-                <div class="overflow-y-auto overscroll-contain p-4 grid gap-4" :class="expanded ? 'sm:grid-cols-2 sm:gap-6' : ''">
-                    <div class="space-y-4 min-w-0">
-                        <!-- What the tile is. Snakes and ladders can also be dragged onto the board. -->
-                        <div v-if="jumpTypes.length" class="grid grid-cols-3 gap-2" role="group" :aria-label="$t('tile_editor.tile_type')">
-                            <button
-                                type="button"
-                                class="flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium cursor-pointer"
-                                :class="kindClass('NORMAL')"
-                                :aria-pressed="kind === 'NORMAL'"
-                                @click="showTask"
-                            >
-                                <u-icon name="i-lucide-scroll-text" class="size-8 p-1 text-muted" />
-                                {{ $t('tile_editor.quick_task') }}
-                            </button>
-                            <button
-                                v-for="type in jumpTypes"
-                                :key="type"
-                                type="button"
-                                class="quick-fill-piece flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium touch-none select-none cursor-grab active:cursor-grabbing"
-                                :class="kindClass(type)"
-                                :aria-pressed="kind === type"
-                                :title="isPhone ? undefined : $t('tile_editor.quick_drag')"
-                                @pointerdown="onGrab(type, $event)"
-                                @click="onKind(type)"
-                            >
-                                <jump-piece :type="type" class="quick-fill-piece__art size-8" />
-                                {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
-                            </button>
-                        </div>
+                <div class="overflow-y-auto overscroll-contain p-4 space-y-4">
+                    <!-- What the tile is. Snakes and ladders can also be dragged onto the board. -->
+                    <div v-if="jumpTypes.length" class="grid grid-cols-3 gap-2" role="group" :aria-label="$t('tile_editor.tile_type')">
+                        <button
+                            type="button"
+                            class="flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium cursor-pointer"
+                            :class="kindClass('NORMAL')"
+                            :aria-pressed="kind === 'NORMAL'"
+                            @click="showTask"
+                        >
+                            <u-icon name="i-lucide-scroll-text" class="size-8 p-1 text-muted" />
+                            {{ $t('tile_editor.quick_task') }}
+                        </button>
+                        <button
+                            v-for="type in jumpTypes"
+                            :key="type"
+                            type="button"
+                            class="quick-fill-piece flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium touch-none select-none cursor-grab active:cursor-grabbing"
+                            :class="kindClass(type)"
+                            :aria-pressed="kind === type"
+                            :title="isPhone ? undefined : $t('tile_editor.quick_drag')"
+                            @pointerdown="onGrab(type, $event)"
+                            @click="onKind(type)"
+                        >
+                            <jump-piece :type="type" class="quick-fill-piece__art size-8" />
+                            {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
+                        </button>
+                    </div>
 
-                        <!-- What is on it now -->
-                        <div v-if="kind !== 'NORMAL' || (!empty && !jumping)" class="flex items-center gap-3 min-h-11">
-                            <jump-piece v-if="kind !== 'NORMAL'" :type="draft.type" class="size-9 shrink-0" />
-                            <u-icon v-else-if="draft.free" name="i-lucide-star" class="size-7 text-warning shrink-0" />
-                            <img v-else-if="draft.task?.icon_url" :src="draft.task.icon_url" alt="" class="size-9 object-contain shrink-0" />
-                            <u-icon v-else name="i-lucide-scroll-text" class="size-7 text-muted shrink-0" />
+                    <!-- What is on it now -->
+                    <div v-if="kind !== 'NORMAL'" class="flex items-center gap-3 min-h-11">
+                        <jump-piece :type="draft.type" class="size-9 shrink-0" />
+                        <p class="grow min-w-0 text-sm font-medium text-highlighted">{{ jumpSummary }}</p>
+                        <u-button
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            :label="$t('tile_editor.quick_other_tile')"
+                            @click="onPick(kind)"
+                        />
+                    </div>
 
-                            <p class="grow min-w-0 text-sm font-medium text-highlighted line-clamp-2">{{ summary }}</p>
+                    <div v-else-if="!jumping && (named || draft.free || titleFocused)" class="space-y-3">
+                        <u-form-field :label="$t('tile_editor.quick_title')">
+                            <div class="flex items-center gap-3">
+                                <u-icon v-if="draft.free" name="i-lucide-star" class="size-7 text-warning shrink-0" />
+                                <img v-else-if="draft.task?.icon_url" :src="draft.task.icon_url" alt="" class="size-9 object-contain shrink-0" />
+                                <u-icon v-else name="i-lucide-scroll-text" class="size-7 text-muted shrink-0" />
+                                <u-input
+                                    :model-value="shownTitle"
+                                    class="grow min-w-0"
+                                    maxlength="255"
+                                    :placeholder="draft.free ? $t('bingo.wildcard') : (draft.task?.title ?? '')"
+                                    @focus="onTitleFocus"
+                                    @blur="titleFocused = false"
+                                    @update:model-value="onTitle"
+                                    @keydown.enter.prevent="goNext"
+                                />
+                            </div>
+                        </u-form-field>
 
-                            <u-button
-                                v-if="kind !== 'NORMAL'"
-                                color="neutral"
-                                variant="outline"
-                                size="sm"
-                                :label="$t('tile_editor.quick_other_tile')"
-                                @click="onPick(kind)"
-                            />
-                        </div>
-
-                        <u-form-field v-if="named && !jumping && !draft.free" :label="$t(counting.countKey)" :ui="{ root: 'flex items-center justify-between gap-3', container: 'mt-0' }">
+                        <u-form-field v-if="named && !draft.free" :label="$t(counting.countKey)" :ui="INLINE">
                             <u-input-number
                                 ref="countField"
                                 v-model="draft.count"
@@ -107,123 +98,95 @@
                             />
                         </u-form-field>
 
-                        <!-- Finding a task -->
-                        <div v-if="kind === 'NORMAL' && !draft.free" class="space-y-2">
-                            <u-input
-                                ref="searchField"
-                                v-model="search"
-                                icon="i-lucide-search"
-                                class="w-full"
-                                role="combobox"
-                                aria-controls="quick-fill-results"
-                                :aria-expanded="options.length > 0"
-                                :aria-activedescendant="options.length ? `quick-fill-option-${highlighted}` : undefined"
-                                :aria-label="$t('tile_editor.search_wiki_placeholder')"
-                                :placeholder="$t(named ? 'tile_editor.quick_search_other' : 'tile_editor.search_wiki_placeholder')"
-                                :loading="loading || importing"
-                                @update:model-value="onType"
-                                @keydown.down.prevent="move(1)"
-                                @keydown.up.prevent="move(-1)"
-                                @keydown.enter.prevent="onEnter"
-                            />
-
-                            <div
-                                v-if="search.trim()"
-                                id="quick-fill-results"
-                                role="listbox"
-                                class="overflow-y-auto -mx-1.5 px-1.5"
-                                :class="expanded ? 'max-h-72' : 'max-h-48'"
-                            >
-                                <button
-                                    v-for="(option, i) in options"
-                                    :id="`quick-fill-option-${i}`"
-                                    :key="option.key"
-                                    type="button"
-                                    role="option"
-                                    tabindex="-1"
-                                    :aria-selected="i === highlighted"
-                                    class="w-full flex items-center gap-3 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-sm cursor-pointer"
-                                    :class="i === highlighted ? 'bg-elevated text-highlighted' : ''"
-                                    :disabled="importing"
-                                    @pointermove="highlighted = i"
-                                    @click="choose(option)"
-                                >
-                                    <img v-if="option.icon" :src="option.icon" alt="" class="size-6 object-contain shrink-0" />
-                                    <u-icon v-else :name="option.result ? 'i-lucide-file-text' : 'i-lucide-pencil-line'" class="size-5 mx-0.5 text-muted shrink-0" />
-                                    <span class="truncate">{{ option.label }}</span>
-                                </button>
-                                <p v-if="failed" class="text-xs text-error px-2 pt-1">{{ $t('tile_editor.wiki_unavailable') }}</p>
-                            </div>
-
-                            <div v-else-if="!named && shownSuggestions.length" class="space-y-1">
-                                <p class="text-xs font-medium text-muted">{{ $t('tile_editor.quick_ideas') }}</p>
-                                <div class="grid grid-cols-2 gap-1">
-                                    <button
-                                        v-for="task in shownSuggestions"
-                                        :key="task.id"
-                                        type="button"
-                                        class="flex items-center gap-2 min-w-0 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-sm cursor-pointer hover:bg-elevated focus-visible:bg-elevated"
-                                        :title="task.title"
-                                        @click="setTask(task)"
-                                    >
-                                        <img :src="task.icon_url" alt="" class="size-6 object-contain shrink-0" loading="lazy" />
-                                        <span class="text-xs leading-tight line-clamp-2">{{ task.title }}</span>
-                                    </button>
-                                </div>
-                                <u-button
-                                    v-if="hasOtherIdeas"
-                                    icon="i-lucide-dices"
-                                    color="neutral"
-                                    variant="ghost"
-                                    size="xs"
-                                    :label="$t('tile_editor.quick_other_ideas')"
-                                    @click="rollSuggestions"
-                                />
-                            </div>
-                        </div>
-
-                        <u-switch
-                            v-if="quick.kind === 'bingo'"
-                            v-model="draft.free"
-                            :label="$t('bingo.wildcard')"
-                            class="border-t border-default pt-3"
-                            @update:model-value="onFree"
-                        />
+                        <u-form-field
+                            v-if="named && !draft.free && counting.asksMinimum"
+                            :label="$t('tile_editor.min_quantity')"
+                            :description="$t('tile_editor.quick_min_hint')"
+                            :ui="INLINE"
+                        >
+                            <u-input-number v-model="draft.min" :min="1" :max="2147483647" class="w-32" @keydown.enter.prevent="goNext" />
+                        </u-form-field>
                     </div>
 
-                    <!-- Everything the small panel leaves out -->
-                    <div v-if="expanded" class="quick-fill-extra space-y-4 min-w-0">
-                        <u-form-field
-                            v-if="kind !== 'NORMAL'"
-                            :label="$t('tile_editor.target_tile')"
-                            :description="$t('tile_editor.target_tile_desc', targetRange)"
+                    <!-- Finding a task -->
+                    <div v-if="kind === 'NORMAL' && !draft.free" class="space-y-2">
+                        <u-input
+                            ref="searchField"
+                            v-model="search"
+                            icon="i-lucide-search"
+                            class="w-full"
+                            role="combobox"
+                            aria-controls="quick-fill-results"
+                            :aria-expanded="options.length > 0"
+                            :aria-activedescendant="options.length ? `quick-fill-option-${highlighted}` : undefined"
+                            :aria-label="$t('tile_editor.search_wiki_placeholder')"
+                            :placeholder="$t(named ? 'tile_editor.quick_search_other' : 'tile_editor.search_wiki_placeholder')"
+                            :loading="loading || importing"
+                            @update:model-value="onType"
+                            @keydown.down.prevent="move(1)"
+                            @keydown.up.prevent="move(-1)"
+                            @keydown.enter.prevent="onEnter"
+                        />
+
+                        <div
+                            v-if="search.trim()"
+                            id="quick-fill-results"
+                            role="listbox"
+                            class="overflow-y-auto -mx-1.5 px-1.5 max-h-48"
                         >
-                            <u-input-number
-                                :model-value="draft.target + 1"
-                                :min="targetRange.min"
-                                :max="targetRange.max"
-                                class="w-full"
-                                @update:model-value="setTarget"
-                            />
-                        </u-form-field>
-
-                        <template v-else-if="!jumping">
-                            <u-form-field :label="$t('tile_editor.quick_title')" :description="$t('tile_editor.title_override_desc')">
-                                <u-input v-model="draft.title" class="w-full" maxlength="255" :placeholder="draft.task?.title ?? ''" />
-                            </u-form-field>
-
-                            <u-form-field
-                                v-if="named && !draft.free && counting.asksMinimum"
-                                :label="$t('tile_editor.min_quantity')"
-                                :description="$t('tile_editor.min_quantity_desc')"
+                            <button
+                                v-for="(option, i) in options"
+                                :id="`quick-fill-option-${i}`"
+                                :key="option.key"
+                                type="button"
+                                role="option"
+                                tabindex="-1"
+                                :aria-selected="i === highlighted"
+                                class="w-full flex items-center gap-3 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-sm cursor-pointer"
+                                :class="i === highlighted ? 'bg-elevated text-highlighted' : ''"
+                                :disabled="importing"
+                                @pointermove="highlighted = i"
+                                @click="choose(option)"
                             >
-                                <u-input-number v-model="draft.min" :min="1" :max="2147483647" class="w-full" />
-                            </u-form-field>
-                        </template>
+                                <img v-if="option.icon" :src="option.icon" alt="" class="size-6 object-contain shrink-0" />
+                                <u-icon v-else :name="option.result ? 'i-lucide-file-text' : 'i-lucide-pencil-line'" class="size-5 mx-0.5 text-muted shrink-0" />
+                                <span class="truncate">{{ option.label }}</span>
+                            </button>
+                            <p v-if="failed" class="text-xs text-error px-2 pt-1">{{ $t('tile_editor.wiki_unavailable') }}</p>
+                        </div>
 
-                        <u-form-field v-if="quick.kind === 'bingo'" :label="$t('bingo.points_field')" :description="$t('bingo.points_desc')">
-                            <u-input-number v-model="draft.points" :min="0" :max="1000" class="w-full" />
+                        <div v-else-if="!named && shownSuggestions.length" class="space-y-1">
+                            <p class="text-xs font-medium text-muted">{{ $t('tile_editor.quick_ideas') }}</p>
+                            <div class="grid grid-cols-2 gap-1">
+                                <button
+                                    v-for="task in shownSuggestions"
+                                    :key="task.id"
+                                    type="button"
+                                    class="flex items-center gap-2 min-w-0 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-sm cursor-pointer hover:bg-elevated focus-visible:bg-elevated"
+                                    :title="task.title"
+                                    @click="setTask(task)"
+                                >
+                                    <img :src="task.icon_url" alt="" class="size-6 object-contain shrink-0" loading="lazy" />
+                                    <span class="text-xs leading-tight line-clamp-2">{{ task.title }}</span>
+                                </button>
+                            </div>
+                            <u-button
+                                v-if="hasOtherIdeas"
+                                icon="i-lucide-dices"
+                                color="neutral"
+                                variant="ghost"
+                                size="xs"
+                                :label="$t('tile_editor.quick_other_ideas')"
+                                @click="rollSuggestions"
+                            />
+                        </div>
+                    </div>
+
+                    <div v-if="quick.kind === 'bingo'" class="border-t border-default pt-3 space-y-3">
+                        <u-form-field :label="$t('bingo.points_field')" :ui="INLINE">
+                            <u-input-number v-model="draft.points" :min="0" :max="1000" class="w-32" @keydown.enter.prevent="goNext" />
                         </u-form-field>
+                        <u-switch v-model="draft.free" :label="$t('bingo.wildcard')" @update:model-value="onFree" />
                     </div>
                 </div>
 
@@ -344,10 +307,7 @@ import { canHoldJump } from '@/Support/board';
 import { DETAIL_CLOSES_IN, blankDraft, isEmptyDraft, isJump, placeBeside } from '@/Support/quickFill';
 import { countingFor } from '@/Support/taskKind';
 
-/**
- * Fills a tile or a bingo square from beside it. Expanding
- * grows the same panel into a dialog with the rest of the fields.
- */
+/** Fills a tile or a bingo square from beside it, with every field in sight. */
 const props = defineProps({
     /** What useQuickFill() returned. */
     quick: { type: Object, required: true },
@@ -356,13 +316,12 @@ const props = defineProps({
 });
 
 const PANEL_WIDTH = 340;
-const EXPANDED_WIDTH = 720;
 const HEADER = 80;
+const INLINE = { root: 'flex items-center justify-between gap-3', container: 'mt-0' };
 
 const panel = ref(null);
 const searchField = ref(null);
 const countField = ref(null);
-const expanded = ref(false);
 const isPhone = usePhone();
 // Looking at tasks for a tile that still is a snake or ladder.
 const lookingAtTasks = ref(false);
@@ -385,11 +344,23 @@ const next = computed(() => (isOpen.value ? props.quick.nextEmpty() : null));
 
 const heading = computed(() => props.quick.nameOf(props.quick.position));
 
-const summary = computed(() => {
-    if (jumping.value) return trans(draft.value.type === 'SNAKE' ? 'tile_list.snake_to' : 'tile_list.ladder_to', { n: draft.value.target + 1 });
+const jumpSummary = computed(() => trans(draft.value.type === 'SNAKE' ? 'tile_list.snake_to' : 'tile_list.ladder_to', { n: draft.value.target + 1 }));
 
-    return draft.value.title || draft.value.task?.title || trans('bingo.wildcard');
-});
+// The task's own title until something else is typed over it. While typing it
+// is what was typed, or an emptied field would fill itself again.
+const titleFocused = ref(false);
+const typedTitle = ref('');
+const shownTitle = computed(() => (titleFocused.value ? typedTitle.value : draft.value.title || draft.value.task?.title || ''));
+
+function onTitleFocus() {
+    typedTitle.value = shownTitle.value;
+    titleFocused.value = true;
+}
+
+function onTitle(value) {
+    typedTitle.value = value;
+    change({ title: value === draft.value.task?.title ? '' : value });
+}
 
 const placingTitle = computed(() => {
     const { type, from, over, chosen } = placing.value;
@@ -409,10 +380,6 @@ const placingHint = computed(() => {
 });
 
 const jumpTypes = computed(() => (props.jumps && canHoldJump(props.quick.position, props.quick.total()) ? ['SNAKE', 'LADDER'] : []));
-
-const targetRange = computed(() => (draft.value.type === 'SNAKE'
-    ? { min: 1, max: props.quick.position }
-    : { min: props.quick.position + 2, max: props.quick.total() }));
 
 // ------------------------------------------------------------------ saving
 
@@ -558,14 +525,6 @@ function onFree(free) {
     if (!free) findTask();
 }
 
-function setTarget(printed) {
-    const { min, max } = targetRange.value;
-
-    if (!Number.isInteger(printed) || printed < min || printed > max) return;
-
-    draft.value.target = printed - 1;
-}
-
 // The panel changes size as it moves on, so the second tap of a double tap
 // lands next to it, or on the next tile's own button.
 const DOUBLE_TAP = 350;
@@ -592,7 +551,7 @@ const suggestions = ref([]);
 const ideasFound = ref(0);
 let fetching = false;
 
-const shownSuggestions = computed(() => suggestions.value.slice(0, expanded.value ? 12 : 6));
+const shownSuggestions = computed(() => suggestions.value.slice(0, 6));
 /** A short task list comes back the same every time, so there is nothing to offer. */
 const hasOtherIdeas = computed(() => ideasFound.value > shownSuggestions.value.length);
 
@@ -653,11 +612,7 @@ watch(() => Boolean(placing.value?.picking && isPhone.value), async (picking) =>
 const spot = ref({ left: 0, top: 0 });
 const viewport = ref({ width: 1280, height: 800 });
 
-const panelWidth = computed(() => {
-    if (isPhone.value) return viewport.value.width;
-
-    return expanded.value ? Math.min(EXPANDED_WIDTH, viewport.value.width - 32) : PANEL_WIDTH;
-});
+const panelWidth = computed(() => (isPhone.value ? viewport.value.width : PANEL_WIDTH));
 const maxHeight = computed(() => viewport.value.height - (isPhone.value ? 48 : 20));
 
 const tileElement = () => document.querySelector(`[data-tile-position="${props.quick.position}"]`);
@@ -681,8 +636,6 @@ function settle() {
 
     if (isPhone.value) {
         spot.value = { left: 0, top: viewport.value.height - size.height };
-    } else if (expanded.value) {
-        spot.value = { left: (viewport.value.width - size.width) / 2, top: Math.max(10, (viewport.value.height - size.height) / 2) };
     } else {
         const tile = tileElement()?.getBoundingClientRect();
 
@@ -699,11 +652,10 @@ function reposition() {
 
 const stillMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Makes a change to the panel and glides it from where it was to where it ends up. */
-async function morph(change) {
+/** Glides the panel from where it was to where it ends up. */
+async function glide() {
     const before = panel.value?.getBoundingClientRect();
 
-    change();
     measure();
     await nextTick();
     settle();
@@ -719,13 +671,6 @@ async function morph(change) {
     el.animate([frame(before), frame(after)], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
 }
 
-const expand = () => morph(() => {
-    expanded.value = true;
-});
-const collapse = () => morph(() => {
-    expanded.value = false;
-});
-
 let sizes;
 
 watch(panel, (el) => {
@@ -737,7 +682,7 @@ watch(panel, (el) => {
 
         settle();
         // On a phone a taller panel climbs over the tile it is about.
-        if (isPhone.value && !expanded.value && !placing.value) showTile();
+        if (isPhone.value && !placing.value) showTile();
     });
     sizes.observe(el);
 });
@@ -783,11 +728,7 @@ function load() {
 }
 
 watch(() => props.quick.position, async (position, previous) => {
-    if (position === null) {
-        expanded.value = false;
-
-        return;
-    }
+    if (position === null) return;
 
     if (previous === null) {
         load();
@@ -801,7 +742,7 @@ watch(() => props.quick.position, async (position, previous) => {
         await nextTick();
         showTile();
         // `before` has to be where the panel is now, so the tile scrolls first.
-        await morph(() => {});
+        await glide();
     }
 
     const focusFirst = () => focusOn(empty.value ? searchField : countField);
@@ -841,7 +782,7 @@ watch(() => props.quick.leaving, (leaving) => {
 const OWN = '[data-quick-fill], [data-sonner-toast], [data-slot="viewport"], [role="menu"], [role="dialog"], li[role="alert"]';
 const TAP = 10;
 
-const listening = () => isOpen.value && !expanded.value && !placing.value;
+const listening = () => isOpen.value && !placing.value;
 const isOutside = (target) => !target.closest?.(OWN);
 
 let pressed = null;
@@ -898,24 +839,8 @@ function onBeforeUnload(event) {
 function onKeydown(event) {
     if (event.key !== 'Escape' || !isOpen.value || placing.value || props.quick.leaving || event.defaultPrevented) return;
 
-    if (expanded.value) collapse();
     // After this key press, or it closes the question about unsaved changes too.
-    else setTimeout(close);
-}
-
-function keepFocusInside(event) {
-    if (!expanded.value) return;
-
-    const stops = [...panel.value.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), a[href]')];
-    const [first, last] = [stops[0], stops.at(-1)];
-
-    if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-    }
+    setTimeout(close);
 }
 
 onMounted(() => {

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { eventId, query } from './support/db.js';
+import { eventId, query, run } from './support/db.js';
 import { BOARD, CARD, open, reset, save, savedTile, searchFor, tile, visit } from './support/quickFill.js';
 
 /** Filling tiles from the board itself. Admins have it while it is in beta. */
@@ -19,7 +19,7 @@ test('types through empty tiles without touching the mouse', async ({ as }) => {
     await expect(page.getByRole('dialog').locator('.animate-spin')).toHaveCount(0);
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('spinbutton')).toBeFocused();
+    await expect(page.getByLabel('How many times')).toBeFocused();
     await page.keyboard.type('4');
     await page.keyboard.press('Enter');
 
@@ -99,7 +99,7 @@ test('asks before leaving a change that is not saved', async ({ as }) => {
     await open(page, 8);
     await question.getByRole('button', { name: 'Keep editing' }).click();
     await expect(question).toHaveCount(0);
-    await expect(page.getByRole('dialog', { name: 'Tile 6' })).toContainText('Bury bones');
+    await expect(page.getByRole('dialog', { name: 'Tile 6' }).getByLabel('Title')).toHaveValue('Bury bones');
 
     await open(page, 8);
     await question.getByRole('button', { name: 'Discard' }).click();
@@ -123,21 +123,29 @@ test('offers no snake or ladder on the first tile', async ({ as }) => {
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Snake' })).toHaveCount(0);
 });
 
-test('fills a bingo square, with the rest of the fields one click away', async ({ as }) => {
+test('fills a bingo square, with every field in sight', async ({ as }) => {
     const page = await visit(as, CARD);
 
     await open(page, 4);
     await searchFor(page, 'Kill a cow');
     await page.getByRole('option', { name: /Kill a cow/ }).click();
-    await page.getByRole('button', { name: 'All options' }).click();
+
+    // Nothing to unfold: whatever can be set is on screen, without scrolling.
+    for (const label of ['Title', 'How many times', 'Minimum per drop', 'Points']) {
+        await expect(page.getByRole('dialog').getByLabel(label)).toBeInViewport();
+    }
+
+    await page.getByLabel('Title').fill('Kill two cows');
+    await page.getByLabel('How many times').fill('2');
+    await page.getByLabel('Minimum per drop').fill('3');
     await page.getByLabel('Points').fill('5');
     await save(page);
 
-    await expect(tile(page, 4)).toContainText('Kill a cow');
+    await expect(tile(page, 4)).toContainText('Kill two cows');
     await expect.poll(() => query(
-        'SELECT title_override, points FROM bingo_squares WHERE position = 4 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
+        'SELECT title_override, required_count, min_quantity, points FROM bingo_squares WHERE position = 4 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
         [eventId(CARD)],
-    )[0]).toMatchObject({ title_override: 'Kill a cow', points: 5 });
+    )[0]).toMatchObject({ title_override: 'Kill two cows', required_count: 2, min_quantity: 3, points: 5 });
 });
 
 test('leaves the board as it was for a host outside the beta', async ({ as }) => {
@@ -261,4 +269,35 @@ test('makes a square free and back, and edits it with one click', async ({ as })
     await page.getByRole('dialog').getByRole('switch').click();
     await save(page);
     await expect.poll(isFree).toBe(0);
+});
+
+test('a title of your own replaces the one of the task, and an emptied field brings it back', async ({ as }) => {
+    const task = 'e2e00000-0000-4000-8000-000000000002';
+
+    run("INSERT OR IGNORE INTO tasks (id, title, created_at, updated_at) VALUES (?, 'Kill Vorkath', datetime('now'), datetime('now'))", [task]);
+    run(
+        `INSERT INTO tiles (id, board_id, position, type, task_id, min_quantity, required_count, created_at, updated_at)
+         VALUES ('e2e-titled', (SELECT id FROM boards WHERE event_id = ?), 5, 'NORMAL', ?, 1, 1, datetime('now'), datetime('now'))`,
+        [eventId(BOARD), task],
+    );
+
+    const page = await visit(as, BOARD);
+    const title = page.getByRole('dialog').getByLabel('Title');
+
+    await tile(page, 5).getByRole('button', { name: 'Edit tile 6' }).click();
+    await expect(title).toHaveValue('Kill Vorkath');
+    await title.fill('Something of our own');
+    await save(page);
+    await expect.poll(() => savedTile(5)).toMatchObject({ title_override: 'Something of our own' });
+
+    await tile(page, 5).getByRole('button', { name: 'Edit tile 6' }).click();
+    await title.fill('');
+    await expect(title).toHaveValue('');
+    await title.blur();
+    await expect(title).toHaveValue('Kill Vorkath');
+    await save(page);
+    await expect.poll(() => savedTile(5)).toMatchObject({ title_override: null });
+
+    reset();
+    run('DELETE FROM tasks WHERE id = ?', [task]);
 });

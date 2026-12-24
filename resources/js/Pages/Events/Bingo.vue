@@ -311,7 +311,7 @@
                             <button
                                 type="button"
                                 class="@container relative w-full aspect-square overflow-hidden min-w-0 rounded-md p-1.5 sm:p-2 flex flex-col items-center justify-center text-center gap-1 sm:gap-2 transition-all duration-150"
-                                :class="[squareClass(square), hasRequirement(square) ? 'pb-3.5 sm:pb-5' : '']"
+                                :class="[squareClass(square), hasRequirement(square) ? 'pb-3.5 sm:pb-5' : '', quick.position === square.position ? 'board-tile--filling' : '']"
                                 :disabled="!opensQuickFill(square) && ((!canPlay && !canEdit) || (square.isWildcard && !editing) || (square.hidden && !canEdit))"
                                 :title="squareTitle(square)"
                                 :aria-label="squareTitle(square)"
