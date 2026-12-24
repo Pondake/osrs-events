@@ -63,9 +63,10 @@
             <guide-steps class="mt-10" :title="$t('landing.snakes.host_title')" :subtitle="$t('landing.snakes.host_subtitle')" :steps="hostSteps">
                 <template #media>
                     <guide-screenshot
-                        src="/images/guides/snakes-tiles.webp"
-                        :width="1344"
-                        :height="1584"
+                        src="/videos/fill-board-poster-42b33eee.webp"
+                        :videos="['/videos/fill-board-d3d82fb1.webm', '/videos/fill-board-1b53aa04.mp4']"
+                        :width="1288"
+                        :height="1376"
                         :alt="$t('landing.snakes.screenshot_editor_alt')"
                     />
                 </template>

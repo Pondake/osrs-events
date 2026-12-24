@@ -27,10 +27,10 @@
             <guide-steps class="mt-10" :title="$t('landing.bingo.host_title')" :subtitle="$t('landing.bingo.host_subtitle')" :steps="hostSteps">
                 <template #media>
                     <guide-screenshot
-                        src="/images/guides/bingo-editor.webp"
-                        :width="1024"
-                        :height="2232"
-                        crop="aspect-[4/5]"
+                        src="/videos/fill-card-poster-098d0163.webp"
+                        :videos="['/videos/fill-card-06aa664f.webm', '/videos/fill-card-3ac0d417.mp4']"
+                        :width="1288"
+                        :height="1376"
                         :alt="$t('landing.bingo.screenshot_editor_alt')"
                     />
                 </template>
