@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 
@@ -47,6 +48,7 @@ class SitemapController extends Controller
         '/osrs-bingo-tile-ideas' => ['priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => '2026-10-21'],
         '/osrs-skill-race' => ['priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => '2026-09-24'],
         '/osrs-drop-race' => ['priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => '2026-09-24'],
+        '/osrs-battleship' => ['priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => '2026-12-24'],
         // Listed here rather than picked up as a CMS row: /about stopped
         // being one on 2026-09-07. Lower priority than the guides, which are
         // what the search traffic is actually for.
@@ -76,6 +78,10 @@ class SitemapController extends Controller
 
         foreach (self::STATIC_PATHS as $path => $meta) {
             if ($locked && $path === '/events') {
+                continue;
+            }
+
+            if ($path === '/osrs-battleship' && ! User::seesBattleshipGuide(null)) {
                 continue;
             }
 

@@ -93,7 +93,7 @@ class Page extends Model
      * leftover would put stale copy on the same URL as the component, and for
      * `home` would put the same content on a second URL.
      */
-    public const PARTIAL_SLUGS = ['home', 'about', 'osrs-snakes-and-ladders', 'osrs-clan-events', 'osrs-event-ideas', 'osrs-bingo', 'osrs-skill-race', 'osrs-drop-race'];
+    public const PARTIAL_SLUGS = ['home', 'about', 'osrs-snakes-and-ladders', 'osrs-clan-events', 'osrs-event-ideas', 'osrs-bingo', 'osrs-skill-race', 'osrs-drop-race', 'osrs-battleship'];
 
     /**
      * The public URL this page's content appears on.

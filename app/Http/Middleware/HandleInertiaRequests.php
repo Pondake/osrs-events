@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Event;
 use App\Models\PluginToken;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\BossIconService;
 use App\Services\NotificationInbox;
 use App\Services\OsrsIdentityService;
@@ -94,6 +95,7 @@ class HandleInertiaRequests extends Middleware
                     ->map(fn ($meta, $key) => ['value' => $key, ...$meta])
                     ->values()
                     ->all(),
+                'battleshipGuide' => User::seesBattleshipGuide($request->user()),
                 // Keyed by metric kind so the create form can offer the right
                 // list once a type is picked, without a round trip.
                 'metricsByKind' => [

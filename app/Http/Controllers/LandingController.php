@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Page;
 use App\Models\Supporter;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -430,6 +432,31 @@ class LandingController extends Controller
         return $this->metricRacePage('drop_race', 'OsrsDropRace');
     }
 
+    /** Hidden like the event type itself: `battleship_mode` decides who gets it. */
+    public function battleship(Request $request): Response
+    {
+        abort_unless(User::seesBattleshipGuide($request->user()), 404);
+
+        $steps = fn (string $side, int $count) => collect(range(1, $count))->map(fn ($i) => [
+            'title' => trans("landing.battleship.{$side}_step{$i}_title"),
+            'description' => trans("landing.battleship.{$side}_step{$i}_desc"),
+        ])->all();
+
+        $faqs = $this->faqs('battleship');
+
+        $this->shareFaqJsonLd($faqs);
+
+        return Inertia::render('OsrsBattleship', [
+            'hostSteps' => $steps('host', 5),
+            'playerSteps' => $steps('player', 4),
+            'modes' => array_map(fn (string $key) => [
+                'title' => trans("landing.battleship.modes_{$key}_title"),
+                'description' => trans("landing.battleship.modes_{$key}_desc"),
+            ], ['sunk', 'time', 'draw']),
+            'faqs' => $faqs,
+        ]);
+    }
+
     public function clanEvents(): Response
     {
         $faqs = $this->faqs('clan_events');
@@ -479,6 +506,7 @@ class LandingController extends Controller
         'bingo' => ['host' => 7, 'player' => 6],
         'skill_race' => ['host' => 5, 'player' => 6],
         'drop_race' => ['host' => 5, 'player' => 6],
+        'battleship' => ['host' => 6, 'player' => 6],
         'clan_events' => ['all' => 10],
         'tile_ideas' => ['all' => 4],
     ];

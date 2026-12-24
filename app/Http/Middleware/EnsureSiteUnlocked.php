@@ -105,6 +105,7 @@ class EnsureSiteUnlocked
         'landing.bingo-tile-ideas',
         'landing.skill-race',
         'landing.drop-race',
+        'landing.battleship',
         'pages.show',
         // Off the CMS since 2026-09-07, so it no longer arrives through
         // `pages.show` and needs naming here in its own right.

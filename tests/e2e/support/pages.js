@@ -85,6 +85,8 @@ export function measure() {
     const small = [...document.querySelectorAll('button, a[href]')].filter((element) => {
         const box = element.getBoundingClientRect();
 
+        // A picture made of live components: nobody can tap what is inert.
+        if (element.closest('[inert]')) return false;
         if (getComputedStyle(element).display === 'inline') return false;
 
         return box.width > 0 && box.height > 0 && reach(element) < 44;

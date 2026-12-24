@@ -66,7 +66,10 @@ import GuideRows from '@/Components/GuideRows.vue';
 import GuideScreenshot from '@/Components/GuideScreenshot.vue';
 import GuideFaq from '@/Components/GuideFaq.vue';
 import SectionDivider from '@/Components/SectionDivider.vue';
+import { useGuides } from '@/Composables/useGuides';
 import { GUIDE_PROSE } from '@/Support/guides';
+
+const { battleshipOpen } = useGuides();
 
 defineProps({
     faqs: { type: Array, required: true },
@@ -89,7 +92,7 @@ const sections = [
 
 const quickFacts = [
     { label: trans('landing.clan_events.fact_price'), value: trans('landing.clan_events.fact_price_value') },
-    { label: trans('landing.clan_events.fact_formats'), value: trans('landing.clan_events.fact_formats_value') },
+    { label: trans('landing.clan_events.fact_formats'), value: trans('landing.clan_events.fact_formats_value', { count: battleshipOpen.value ? 5 : 4 }) },
     { label: trans('landing.clan_events.fact_login'), value: trans('landing.clan_events.fact_login_value') },
 ];
 
