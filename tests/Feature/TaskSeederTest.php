@@ -53,4 +53,29 @@ class TaskSeederTest extends TestCase
 
         $this->assertSame($task->id, Task::find($task->id)?->id);
     }
+
+    #[Test]
+    public function the_deploy_sync_adds_what_is_missing_and_leaves_the_rest_alone(): void
+    {
+        $edited = Task::create(['title' => 'Kill 50 cows', 'description' => 'Edited by an admin']);
+        Task::create(['title' => 'Mine 200 iron ore'])->delete();
+
+        $this->artisan('tasks:sync')->assertSuccessful();
+
+        $this->assertSame('Edited by an admin', $edited->fresh()->description);
+        $this->assertFalse(Task::where('title', 'Mine 200 iron ore')->exists());
+
+        $count = Task::count();
+        $this->artisan('tasks:sync')->expectsOutput('Added 0 tasks.')->assertSuccessful();
+        $this->assertSame($count, Task::count());
+    }
+
+    /** One click has to fill the largest grids: 64 squares of a battle, 81 tiles of a 9x9 board. */
+    #[Test]
+    public function the_catalogue_fills_the_largest_board_without_repeats(): void
+    {
+        $this->artisan('tasks:sync');
+
+        $this->assertGreaterThanOrEqual(81, Task::count());
+    }
 }
