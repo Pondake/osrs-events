@@ -93,8 +93,21 @@
                     class="mb-6"
                 />
 
+                <u-alert
+                    v-if="randomShips.length"
+                    color="warning"
+                    variant="subtle"
+                    icon="i-lucide-dices"
+                    :title="$t('battleship.random_title')"
+                    :description="$t('battleship.random_desc', { ships: shipNames(randomShips) })"
+                    :close="true"
+                    class="mb-6"
+                    data-random-fleet
+                    @update:open="closeRandom"
+                />
+
                 <section class="space-y-4 sm:space-y-6" data-battle>
-                    <battle-score :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" :starts-at="startsAt" />
+                    <battle-score :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" :starts-at="startsAt" :starts-event="canEdit ? liveEvent.id : null" />
 
                     <client-only v-if="!battle.dealtAt">
                         <div v-if="setsUp && fleet" class="grid grid-cols-2 gap-2 sm:inline-grid" role="group" :aria-label="$t('battleship.setup_tabs')">
@@ -263,6 +276,7 @@ import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { eventStatus, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { cellsOf, coordinate, squaresNearHits } from '@/Support/battleship';
+import { shipNames } from '@/Composables/useFleet';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { useEventSummary } from '@/Composables/useEventSummary';
 import { useEventStream } from '@/Composables/useEventStream';
@@ -479,6 +493,31 @@ const { streaming, stale } = useEventStream({
         claimsVersion = payload.claims_version;
     },
 });
+
+// Told to a captain who was late, until they close it. Kept in this browser.
+const randomKey = `battleship-random:${props.event.id}`;
+const randomSeen = ref(true);
+const randomShips = computed(() => (props.isCaptain && !randomSeen.value && battle.value.dealtAt && status.value !== 'ended'
+    ? (props.fleet ?? []).filter((ship) => ship.random)
+    : []));
+
+onMounted(() => {
+    try {
+        randomSeen.value = localStorage.getItem(randomKey) !== null;
+    } catch (error) {
+        console.error(error);
+        randomSeen.value = false;
+    }
+});
+
+function closeRandom() {
+    randomSeen.value = true;
+    try {
+        localStorage.setItem(randomKey, '1');
+    } catch (error) {
+        console.error(error);
+    }
+}
 
 // A fleet that was not finished has just been completed at random.
 watch(() => battle.value.dealtAt, (now, before) => {

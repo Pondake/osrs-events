@@ -6,6 +6,14 @@ const copy = (ships) => ships.map((ship) => ({ ...ship }));
 
 export const shipName = (name) => trans(`battleship.ship_${name.toLowerCase()}`);
 
+/** "Sloop, Skiff and Raft" */
+export function shipNames(ships) {
+    const names = ships.map((ship) => shipName(ship.name));
+    const last = names.pop();
+
+    return names.length ? trans('battleship.ships_and', { a: names.join(', '), b: last }) : last;
+}
+
 /**
  * A fleet being placed: every move is checked, says why when it cannot be
  * made, and can be undone. `onChange` hears about the ones that went through.

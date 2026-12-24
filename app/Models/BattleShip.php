@@ -14,11 +14,11 @@ class BattleShip extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['battle_sea_id', 'team_id', 'name', 'length', 'position', 'vertical', 'locked_at'];
+    protected $fillable = ['battle_sea_id', 'team_id', 'name', 'length', 'position', 'vertical', 'locked_at', 'placed_at_random'];
 
     protected $hidden = ['position', 'vertical'];
 
-    protected $casts = ['length' => 'integer', 'position' => 'integer', 'vertical' => 'boolean', 'locked_at' => 'datetime'];
+    protected $casts = ['length' => 'integer', 'position' => 'integer', 'vertical' => 'boolean', 'placed_at_random' => 'boolean', 'locked_at' => 'datetime'];
 
     public function sea(): BelongsTo
     {

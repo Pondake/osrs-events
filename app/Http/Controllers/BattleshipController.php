@@ -219,6 +219,21 @@ class BattleshipController extends Controller
         };
     }
 
+    /** The host does not wait for the start time. */
+    public function start(Request $request, Event $event): RedirectResponse
+    {
+        $sea = $this->sea($event);
+        $this->assertCanEditEvent($request->user(), $event);
+
+        if ($refusal = $this->battleship->startNow($event, $sea)) {
+            return back()->with('board-save-error', trans($refusal));
+        }
+
+        AuditLog::record('battleship.started', $event);
+
+        return back()->with('board-save', trans('battleship.started'));
+    }
+
     private function sea(Event $event, ?BattleSquare $square = null): BattleSea
     {
         abort_unless($event->type === 'BATTLESHIP' && $event->battleSea !== null, 404);

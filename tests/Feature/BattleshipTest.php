@@ -259,6 +259,34 @@ class BattleshipTest extends TestCase
     // ------------------------------------------------------------ starting
 
     #[Test]
+    public function a_host_starts_the_battle_before_its_time(): void
+    {
+        $url = "/events/{$this->event->id}/battleship/start";
+        $this->place($this->redCaptain, lock: false);
+
+        $this->actingAs($this->redCaptain)->post($url)->assertForbidden();
+
+        $square = $this->sea->squares()->first();
+        $title = $square->only(['task_id', 'title_override']);
+        $square->update(['task_id' => null, 'title_override' => null]);
+        $this->actingAs($this->host)->post($url)->assertSessionHas('board-save-error', trans('battleship.blocked_tasks'));
+        $this->assertTrue($this->event->refresh()->isUpcoming());
+
+        $square->update($title);
+        $this->actingAs($this->host)->post($url)->assertSessionHas('board-save', trans('battleship.started'));
+
+        $this->assertFalse($this->event->refresh()->isUpcoming());
+        $this->assertTrue($this->sea->refresh()->isDealt());
+        $this->assertSame(8, $this->sea->ships()->whereNotNull('position')->whereNotNull('locked_at')->count());
+        $this->assertSame(self::CORNER[3]['position'], $this->sea->ships()->where(['team_id' => $this->reds->id, 'name' => 'RAFT'])->value('position'));
+        $this->assertSame(0, $this->sea->ships()->where(['team_id' => $this->reds->id, 'placed_at_random' => true])->count());
+        $this->assertSame(4, $this->sea->ships()->where(['team_id' => $this->blues->id, 'placed_at_random' => true])->count());
+        $this->actingAs($this->blueCaptain)->get("/events/{$this->event->id}")->assertInertia(fn ($page) => $page->where('fleet.0.random', true));
+
+        $this->actingAs($this->host)->post($url)->assertSessionHas('board-save-error', trans('battleship.already_started'));
+    }
+
+    #[Test]
     public function the_start_shuffles_the_tasks_and_completes_a_late_fleet(): void
     {
         $this->place($this->redCaptain, array_slice(self::CORNER, 0, 2), lock: false);
