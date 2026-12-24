@@ -23,6 +23,10 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
     const shape = shapes[kind];
     const position = ref(null);
     const revision = ref(0);
+    // Set by the panel, which holds the draft.
+    const unsaved = ref(false);
+    // Asked to close with a change that is not saved: the panel asks what to do.
+    const leaving = ref(false);
 
     let queue = Promise.resolve();
     let dirty = false;
@@ -108,7 +112,14 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
         position.value = at;
     }
 
-    function close() {
+    function close({ force = false } = {}) {
+        if (unsaved.value && !force) {
+            leaving.value = true;
+
+            return;
+        }
+
+        leaving.value = false;
         position.value = null;
 
         if (!dirty) return;
@@ -119,5 +130,5 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
 
     const nextEmpty = () => nextEmptyPosition(position.value, total(), isEmptyAt);
 
-    return reactive({ kind, position, revision, open, close, save, draftAt, nameOf, nextEmpty, eventId, total });
+    return reactive({ kind, position, revision, unsaved, leaving, open, close, save, draftAt, nameOf, nextEmpty, eventId, total });
 }

@@ -246,8 +246,8 @@ test('a host who plays along has the tasks beside the fleet', async ({ as }) => 
         await board.getByRole('button', { name: 'Task 3: No task' }).click();
         await host.getByRole('dialog', { name: 'Task 3' }).getByRole('combobox').fill('Bake a cake');
         await host.getByRole('option', { name: /Bake a cake/ }).last().click();
+        await host.getByRole('dialog', { name: 'Task 3' }).getByRole('button', { name: 'Save' }).click();
         await expect(board.getByText('64 of 64 tasks')).toBeVisible();
-        await host.getByRole('dialog', { name: 'Task 3' }).getByRole('button', { name: 'Done' }).click();
         await expect.poll(() => query(`SELECT title_override AS title FROM battle_squares WHERE id = ${square}`, [id])[0].title).toBe('Bake a cake');
 
         await host.getByRole('button', { name: 'Your fleet' }).click();

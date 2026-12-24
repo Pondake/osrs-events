@@ -361,7 +361,7 @@
                                     :title="$tChoice('board.review_square', pendingOn(tile.position), { count: pendingOn(tile.position) })"
                                     @click="reviewPosition(tile.position)"
                                 >{{ pendingOn(tile.position) }}</button>
-                                <template v-if="offersQuickFill && !jumps.active">
+                                <template v-if="offersQuickFill && !jumps.active && quick.position === null">
                                     <button
                                         v-if="!editMode && (!isTileEmpty(tile) || isJumpTile(tile))"
                                         type="button"
@@ -398,7 +398,9 @@
 
                             <board-connectors v-if="jumps.preview" :connections="[jumps.preview]" />
                             <!-- The one a phone does show: that of the tile being looked at. -->
-                            <board-connectors v-else-if="narrow && openConnector" :connections="[openConnector]" />
+                            <transition :name="openConnector?.from === justPlaced ? 'connector-keep' : 'connector-reveal'">
+                                <board-connectors v-if="narrow && !jumps.preview && openConnector" :key="openConnector.key" :connections="[openConnector]" />
+                            </transition>
 
                             <replay-trails v-if="replay.active.value" :trails="replayTrails" :cols="cols" :active-id="replay.current.value?.playerId ?? null" />
 
@@ -1132,7 +1134,7 @@ import StandingHereList from '@/Components/StandingHereList.vue';
 import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { moveFromStream } from '@/Support/boardRoute';
-import { blankDraft } from '@/Support/quickFill';
+import { DETAIL_CLOSES_IN, blankDraft } from '@/Support/quickFill';
 import { connection, endTiles, isSameRow, jumpParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useJumpPlacement } from '@/Composables/useJumpPlacement';
@@ -1813,7 +1815,7 @@ const jumps = useJumpPlacement({
     confirms: isPhone,
     place(from, type, target) {
         quick.save(from, { ...blankDraft(), type, target });
-        quick.close();
+        quick.close({ force: true });
         justPlaced.value = from;
         clearTimeout(justPlacedTimer);
         justPlacedTimer = setTimeout(() => (justPlaced.value = null), 3000);
@@ -2766,9 +2768,7 @@ function openTileEditor(tile) {
 function editFromDetail(tile) {
     showDetailModal.value = false;
     showClaimModal.value = false;
-    // Safari scrolls the page back as the drawer closes, which would undo the
-    // editor's own scroll to the tile.
-    setTimeout(() => openTileEditor(tile), 50);
+    setTimeout(() => openTileEditor(tile), DETAIL_CLOSES_IN);
 }
 
 // Ported from useBoardPage's handleTileClick: in edit mode a click opens the
@@ -2783,7 +2783,7 @@ function handleTileClick(tile) {
         return;
     }
 
-    if (quick.position !== null || opensQuickFill(tile)) {
+    if (opensQuickFill(tile)) {
         quick.open(tile.position);
 
         return;
