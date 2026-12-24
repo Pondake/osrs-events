@@ -1,8 +1,8 @@
-import { test, expect } from './fixtures.js';
-import { eventId, query, run } from './support/db.js';
+import { test, expect, hydrated } from './fixtures.js';
+import { clearThrottles, eventId, query, removeE2eTasks, resetSettings, run } from './support/db.js';
 import { BOARD, CARD, open, reset, save, savedTile, searchFor, tile, visit } from './support/quickFill.js';
 
-/** Filling tiles from the board itself. Admins have it while it is in beta. */
+/** Filling tiles from the board itself. */
 test.beforeEach(reset);
 test.afterEach(reset);
 
@@ -175,11 +175,58 @@ test('fills a bingo square, with every field in sight', async ({ as }) => {
     )[0]).toMatchObject({ title_override: 'Kill two cows', required_count: 2, min_quantity: 3, points: 5 });
 });
 
-test('leaves the board as it was for a host outside the beta', async ({ as }) => {
+test('every host has it, unless the site turned it off', async ({ as }) => {
     const page = await visit(as, BOARD, 'owner');
 
     await open(page, 5);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Tile 6' })).toBeVisible();
+
+    try {
+        run(`INSERT INTO settings (key, value, created_at, updated_at) VALUES ('quick_fill_mode', '"off"', datetime('now'), datetime('now'))`);
+        clearThrottles();
+
+        await page.reload();
+        await hydrated(page);
+        await open(page, 5);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+    } finally {
+        resetSettings();
+    }
+});
+
+test('ideas fill a tile with one click, and Other ideas shows the next ones', async ({ as }) => {
+    for (let i = 0; i < 18; i++) {
+        run(
+            "INSERT INTO tasks (id, title, icon_url, created_at, updated_at) VALUES (?, ?, '/favicon-48x48.png', datetime('now'), datetime('now'))",
+            [`e2e00000-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`, `E2E idea ${i}`],
+        );
+    }
+
+    try {
+        const page = await visit(as, BOARD);
+        const ideas = page.getByRole('dialog').getByRole('button', { name: /^E2E idea/ });
+
+        await open(page, 5);
+        await expect(ideas).toHaveCount(6);
+
+        for (let i = 0; i < 4; i++) {
+            const shown = await ideas.allTextContents();
+
+            await page.getByRole('button', { name: 'Other ideas' }).click();
+            await expect.poll(() => ideas.allTextContents()).not.toEqual(shown);
+            await expect(ideas).toHaveCount(6);
+        }
+
+        const title = (await ideas.first().textContent()).trim();
+
+        await ideas.first().click();
+        await expect(page.getByRole('dialog').getByLabel('Title')).toHaveValue(title);
+        await save(page);
+        await expect(tile(page, 5)).toContainText(title);
+    } finally {
+        reset();
+        removeE2eTasks();
+    }
 });
 
 test.describe('on a phone', () => {

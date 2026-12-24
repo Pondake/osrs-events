@@ -201,7 +201,6 @@ class E2eSeeder extends Seeder
     /** Nothing filled in yet, for the specs that do the filling. */
     private function emptyGrids(): void
     {
-        // The admin hosts, since quick fill is for admins while it is in beta.
         $admin = User::where('discord_username', 'e2e_admin')->firstOrFail();
         $cohost = User::where('discord_username', 'e2e_owner')->firstOrFail();
 
