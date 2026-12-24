@@ -9,6 +9,8 @@
     <u-modal v-model:open="isOpen" :title="isEdit ? $t('teams.edit_team') : $t('teams.create_team')" :dismissible="false">
         <template #body>
             <div class="space-y-4 py-2">
+                <p v-if="forEvent && !isEdit" class="text-sm text-muted">{{ $t('teams.for_event_desc') }}</p>
+
                 <u-form-field :label="$t('teams.team_name')" :error="form.errors.name" required>
                     <u-input v-model="form.name" class="w-full" :placeholder="$t('teams.team_name_placeholder')" />
                 </u-form-field>
@@ -30,7 +32,7 @@
                      Optional, deliberately. Linking Discord is not required
                      to use this site, and an account without it must still
                      be able to run a team. -->
-                <u-form-field :label="$t('teams.discord_server')" :description="$t('teams.discord_server_desc')">
+                <u-form-field v-if="!forEvent" :label="$t('teams.discord_server')" :description="$t('teams.discord_server_desc')">
                     <guild-select
                         v-if="guildOptions.length > 1"
                         v-model="form.guild_id"
@@ -76,9 +78,11 @@ const props = defineProps({
     team: { type: Object, default: null },
     // The page props to refresh after creating, or null for the whole page.
     reload: { type: Array, default: null },
+    // A team made for one event: no server, and the caller stores a new one.
+    forEvent: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['update:open', 'created']);
+const emit = defineEmits(['update:open', 'created', 'draft']);
 
 const isOpen = computed({
     get: () => props.open,
@@ -126,6 +130,8 @@ const guildOptions = computed(() => {
 });
 
 onMounted(async () => {
+    if (props.forEvent) return;
+
     loadingGuilds.value = true;
 
     try {
@@ -164,6 +170,21 @@ watch(
 );
 
 function submit() {
+    if (props.forEvent && !isEdit.value) {
+        if (!form.name.trim()) {
+            form.setError('name', trans('validation.team_name_required'));
+
+            return;
+        }
+
+        emit('draft', { name: form.name.trim(), icon_url: form.icon_url || null });
+        isOpen.value = false;
+        form.reset();
+        form.clearErrors();
+
+        return;
+    }
+
     form.transform((data) => ({ ...data, guild_id: data.guild_id === NO_SERVER ? null : data.guild_id }));
 
     const options = { preserveScroll: true, onSuccess: () => (isOpen.value = false) };

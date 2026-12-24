@@ -68,7 +68,7 @@
                                     <span class="min-w-0 flex-1">
                                         <span class="block font-medium truncate">{{ team.name }}</span>
                                         <span class="block text-xs text-muted truncate">
-                                            {{ team.guildName || $t('teams.private_team') }} ·
+                                            <template v-if="!team.forEvent">{{ team.guildName || $t('teams.private_team') }} ·</template>
                                             {{ $tChoice('participants.member_count', team.memberCount, { count: team.memberCount }) }}
                                         </span>
                                     </span>
@@ -83,7 +83,7 @@
                                         <u-avatar :src="member.avatarUrl ?? undefined" :alt="member.name" size="xs" />
                                         <span class="truncate">{{ member.name }}</span>
                                         <u-badge
-                                            v-if="member.role !== 'MEMBER'"
+                                            v-if="member.role !== 'MEMBER' && !team.forEvent"
                                             :label="$t(`teams.role_${member.role.toLowerCase()}`)"
                                             :color="member.role === 'OWNER' ? 'warning' : 'info'"
                                             variant="subtle"
@@ -100,7 +100,17 @@
                                          you are already looking at who is in
                                          it. -->
                                     <u-button
-                                        v-if="team.canManage"
+                                        v-if="team.canManage && team.forEvent"
+                                        size="xs"
+                                        color="neutral"
+                                        variant="outline"
+                                        icon="i-lucide-pencil"
+                                        :label="$t('teams.edit_team')"
+                                        class="mt-2"
+                                        @click="editTeam(team)"
+                                    />
+                                    <u-button
+                                        v-else-if="team.canManage"
                                         href="/teams"
                                         size="xs"
                                         color="neutral"
@@ -117,7 +127,7 @@
                             <p class="text-sm text-muted mb-3">{{ $t('participants.no_teams') }}</p>
                             <u-button
                                 v-if="canEdit"
-                                :href="`/events/${event.id}`"
+                                :href="`/events/${event.id}?settings=teams`"
                                 size="sm"
                                 color="primary"
                                 icon="i-lucide-plus"
@@ -130,6 +140,7 @@
                         <template #header>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-semibold">{{ $t('participants.people') }}</span>
+                                <u-badge v-if="canEdit && withoutTeam" :label="$t('participants.without_team', { count: withoutTeam })" color="warning" variant="subtle" size="sm" />
                             </div>
                         </template>
 
@@ -140,6 +151,19 @@
                                     <span class="block truncate">{{ person.name }}</span>
                                     <span v-if="person.osrsUsername" class="block text-xs text-muted truncate">{{ person.osrsUsername }}</span>
                                 </span>
+                                <u-select
+                                    v-if="canPlace(person)"
+                                    :model-value="teamOf(person)?.id ?? NO_TEAM"
+                                    :items="teamChoicesFor(person)"
+                                    :color="lacksTeam(person) ? 'warning' : 'neutral'"
+                                    :highlight="lacksTeam(person)"
+                                    :disabled="assigning !== null || Boolean(event.deleted_at)"
+                                    :loading="assigning === person.id"
+                                    :aria-label="$t('participants.team_of', { name: person.name })"
+                                    size="sm"
+                                    class="w-32 sm:w-40 shrink-0 max-sm:min-h-11"
+                                    @update:model-value="(id) => assign(person, id)"
+                                />
                                 <u-badge v-if="person.isHost" :label="$t('participants.host')" color="warning" variant="subtle" size="sm" />
                                 <u-button
                                     v-else-if="canEdit"
@@ -147,8 +171,9 @@
                                     color="error"
                                     variant="ghost"
                                     icon="i-lucide-user-minus"
-                                    class="max-sm:min-h-11"
-                                    :label="$t('participants.remove')"
+                                    class="max-sm:min-h-11 max-sm:min-w-11 justify-center"
+                                    :label="canPlace(person) ? undefined : $t('participants.remove')"
+                                    :title="$t('participants.remove')"
                                     :aria-label="$t('participants.remove_aria', { name: person.name })"
                                     @click="removing = person"
                                 />
@@ -180,6 +205,8 @@
     </u-main>
 
     <client-only>
+        <team-settings-modal v-if="editing" v-model:open="editOpen" :team="editing" for-event />
+
         <u-modal
             :open="removing !== null"
             :title="$t('participants.remove_title', { name: removing?.name ?? '' })"
@@ -206,6 +233,7 @@ import BoardLeaderboard from '@/Components/BoardLeaderboard.vue';
 import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import TeamAvatar from '@/Components/TeamAvatar.vue';
+import TeamSettingsModal from '@/Components/TeamSettingsModal.vue';
 
 const props = defineProps({
     event: { type: Object, required: true },
@@ -229,6 +257,42 @@ const columns = computed(() => {
 });
 
 const expanded = ref(null);
+
+// Reka's SelectItem refuses an empty value.
+const NO_TEAM = 'none';
+
+const eventTeams = computed(() => props.teams.filter((team) => team.forEvent));
+const teamChoicesFor = (person) => [
+    { label: trans(person.isHost ? 'participants.not_playing' : 'participants.no_team'), value: NO_TEAM },
+    ...eventTeams.value.map((team) => ({ label: team.name, value: team.id })),
+];
+
+const isIn = (team, person) => team.members.some((member) => member.id === person.id);
+const teamOf = (person) => eventTeams.value.find((team) => isIn(team, person)) ?? null;
+const clanTeamOf = (person) => props.teams.find((team) => !team.forEvent && isIn(team, person)) ?? null;
+const canPlace = (person) => props.canEdit && eventTeams.value.length > 0 && person.canAssign && !clanTeamOf(person);
+// A host without a team is running the event, not waiting for a place in it.
+const lacksTeam = (person) => person.canAssign && !person.isHost && !teamOf(person) && !clanTeamOf(person);
+const withoutTeam = computed(() => (props.event.mode === 'TEAM' ? props.participants.filter(lacksTeam).length : 0));
+
+const assigning = ref(null);
+
+function assign(person, id) {
+    assigning.value = person.id;
+    router.put(`/events/${props.event.id}/participants/${person.id}/team`, { team_id: id === NO_TEAM ? null : id }, {
+        preserveScroll: true,
+        onError: (error) => console.error(error),
+        onFinish: () => { assigning.value = null; },
+    });
+}
+
+const editing = ref(null);
+const editOpen = ref(false);
+
+function editTeam(team) {
+    editing.value = { id: team.id, name: team.name, icon_url: team.iconUrl };
+    editOpen.value = true;
+}
 
 const removing = ref(null);
 const removeBusy = ref(false);

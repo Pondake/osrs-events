@@ -8,9 +8,11 @@ use App\Models\BoardAccess;
 use App\Models\BoardTeam;
 use App\Models\Event;
 use App\Models\EventParticipant;
+use App\Models\PlayerBoard;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -52,9 +54,8 @@ class EventParticipationService
 
     /**
      * @param  string|null  $tokenOrCode  an invite, for events that need one
-     * @param  string|null  $teamId  a team of theirs to bring in with
-     *                               them, for a team event they may
-     *                               join but no team of theirs is in
+     * @param  string|null  $teamId  one of the event's own teams to play in,
+     *                               or a team of theirs to bring in
      *
      * @throws ValidationException when they may not join, when a team event
      *                             is not theirs to play, or when a race
@@ -77,19 +78,13 @@ class EventParticipationService
         // somebody who already has access.
         $this->access->joinEvent($user, $event, $tokenOrCode);
 
-        // A team event is played per team, so joining without one buys
-        // nothing: no board is created, no score is kept, and every control
-        // on the page then refuses. This used to be allowed and answered with
-        // "you are in, a host has to put you on a team" — but hosts add
-        // teams, not people, so that was advice nobody could act on. The team
-        // is the way in, and it comes first.
-        // Brought in on the way past, so the guard below sees it. Only ever
-        // a team this person runs — see enterTeam().
+        // A team event is played per team, so the team comes first. Only
+        // when the host assigns players can somebody be in without one.
         if ($teamId !== null) {
             $this->enterTeam($user, $event, $teamId);
         }
 
-        if ($this->needsTeam($user, $event)) {
+        if ($event->players_pick_team && $this->needsTeam($user, $event)) {
             throw ValidationException::withMessages(['participation' => trans('events.team_required_notice')]);
         }
 
@@ -104,8 +99,7 @@ class EventParticipationService
         EventParticipant::firstOrCreate(['event_id' => $event->id, 'user_id' => $user->id]);
 
         // A board to play on, from the same place a roll would have created
-        // one. Never null past the team guard above: a solo event makes one
-        // per player, a team event one per team.
+        // one. Nothing for somebody still waiting for a team.
         $this->playerBoards->getOrCreate($event, $user);
     }
 
@@ -121,6 +115,164 @@ class EventParticipationService
     public function needsTeam(User $user, Event $event): bool
     {
         return $event->mode === 'TEAM' && ! $this->hasTeam($user, $event);
+    }
+
+    /**
+     * What the join dialog needs to know about the event's own teams.
+     *
+     * @return array{hostAssigns: bool, canChange: bool, current: ?string, choices: list<array<string, mixed>>}
+     */
+    public function teamEntry(?User $user, Event $event): array
+    {
+        $isTeamEvent = $event->mode === 'TEAM' && ! $event->trashed();
+        $choices = $isTeamEvent && $user !== null && $event->players_pick_team;
+        $named = $choices && $this->access->canSeeParticipants($user, $event);
+        $current = $isTeamEvent && $user !== null ? $this->ownEventTeam($user, $event) : null;
+
+        return [
+            'hostAssigns' => $isTeamEvent && ! $event->players_pick_team,
+            'canChange' => $current !== null && $this->mayChangeTeam($current, $event),
+            'current' => $current?->id,
+            'choices' => ! $choices ? [] : $this->eventTeams($event)
+                ->with('members.user:id,discord_username,nickname')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Team $team) => [
+                    'id' => $team->id,
+                    'name' => $team->name,
+                    'iconUrl' => $team->icon_url,
+                    'memberCount' => $team->members->count(),
+                    'members' => $named ? $team->members->map(fn (TeamMember $member) => $member->user?->nickname ?: $member->user?->discord_username)->filter()->values()->all() : [],
+                ])
+                ->all(),
+        ];
+    }
+
+    /** In, as far as the invite goes, with only one of the event's own teams left to pick. */
+    public function awaitsTeamChoice(User $user, Event $event): bool
+    {
+        return ! $event->isPaused()
+            && ! $event->isEnded()
+            && $event->players_pick_team
+            && $this->needsTeam($user, $event)
+            && $this->access->hasAccess($user, $event)
+            && $this->eventTeams($event)->exists();
+    }
+
+    /** The teams made for this event that are taking part in it. */
+    private function eventTeams(Event $event): Builder
+    {
+        return Team::query()
+            ->where('event_id', $event->id)
+            ->whereIn('id', $event->eventTeams()->select('team_id'));
+    }
+
+    private function ownEventTeam(User $user, Event $event): ?Team
+    {
+        return $this->eventTeams($event)
+            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id))
+            ->first();
+    }
+
+    /** Whether a player may still swap teams without the host. */
+    private function mayChangeTeam(Team $current, Event $event): bool
+    {
+        return $event->players_pick_team && $event->isUpcoming() && ! $event->isPaused() && ! $event->isEnded() && ! $this->hasFleet($current, $event);
+    }
+
+    /** Whoever has seen where a team's ships lie must not end up on the other side. */
+    private function hasFleet(Team $team, Event $event): bool
+    {
+        return $event->battleSea?->ships()->where('team_id', $team->id)->exists() ?? false;
+    }
+
+    /** @throws ValidationException when the team is not open to them */
+    private function pickTeam(User $user, Event $event, Team $team): void
+    {
+        $current = $this->ownEventTeam($user, $event);
+
+        if ($current?->id === $team->id) {
+            return;
+        }
+
+        $refusal = match (true) {
+            ! $event->players_pick_team => 'events.team_host_assigns',
+            ! $this->eventTeams($event)->whereKey($team->id)->exists() => 'events.team_gone',
+            $current !== null && ! $this->mayChangeTeam($current, $event) => 'events.team_change_closed',
+            $current === null && $this->hasTeam($user, $event) => 'events.team_already',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            throw ValidationException::withMessages(['team_id' => trans($refusal)]);
+        }
+
+        $this->moveToTeam($user, $event, $team);
+    }
+
+    /** One of the event's own teams at a time, or none. */
+    private function moveToTeam(User $user, Event $event, ?Team $team): void
+    {
+        DB::transaction(function () use ($user, $event, $team) {
+            TeamMember::where('user_id', $user->id)
+                ->whereIn('team_id', Team::where('event_id', $event->id)->select('id'))
+                ->delete();
+
+            // A team's board carries whoever opened it, and one account can
+            // only be on one board per event.
+            PlayerBoard::where('board_id', $event->board?->id)
+                ->where('user_id', $user->id)
+                ->whereNotNull('team_id')
+                ->update(['user_id' => null]);
+
+            if ($team !== null) {
+                TeamMember::create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => TeamMember::MEMBER]);
+                AuditLog::record('team.member_added', $user, [], $team);
+            }
+        });
+    }
+
+    /**
+     * A host putting a player on one of the event's own teams, or on none.
+     *
+     * For a host the team is the whole answer: on one they play, on none they
+     * only run the event, so nobody has to press Join first.
+     *
+     * @throws ValidationException when the player or the team is not in this event
+     */
+    public function assignTeam(User $player, Event $event, ?string $teamId): void
+    {
+        $team = $teamId === null ? null : $this->eventTeams($event)->whereKey($teamId)->first();
+
+        $current = $this->ownEventTeam($player, $event);
+        $isHost = $this->access->isAuthor($player, $event);
+
+        $refusal = match (true) {
+            $event->isEnded() => 'events.ended_notice',
+            $teamId !== null && $team === null => 'events.team_gone',
+            ! $isHost && ! $this->has($player, $event) => 'participants.assign_not_joined',
+            $isHost && $current !== null && $current->id !== $teamId && $this->hasFleet($current, $event) => 'events.team_change_closed',
+            $current === null && $this->hasTeam($player, $event) => 'participants.assign_has_team',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            throw ValidationException::withMessages(['team_id' => trans($refusal)]);
+        }
+
+        DB::transaction(function () use ($player, $event, $team, $isHost) {
+            $this->moveToTeam($player, $event, $team);
+
+            if (! $isHost) {
+                return;
+            }
+
+            if ($team !== null) {
+                EventParticipant::firstOrCreate(['event_id' => $event->id, 'user_id' => $player->id]);
+            } else {
+                EventParticipant::where(['event_id' => $event->id, 'user_id' => $player->id])->delete();
+            }
+        });
     }
 
     /**
@@ -171,7 +323,13 @@ class EventParticipationService
     {
         $team = Team::find($teamId);
 
-        if ($event->mode !== 'TEAM' || $team === null || ! $team->isManagedBy($user)) {
+        if ($event->mode === 'TEAM' && $team?->event_id === $event->id) {
+            $this->pickTeam($user, $event, $team);
+
+            return;
+        }
+
+        if ($event->mode !== 'TEAM' || $team === null || $team->event_id !== null || ! $team->isManagedBy($user)) {
             throw ValidationException::withMessages(['team_id' => trans('events.team_not_yours')]);
         }
 
@@ -202,10 +360,13 @@ class EventParticipationService
                 $this->standings->leave($event, $user);
             }
 
-            // The player board goes with them, but only because guardProgress
-            // has already established there is nothing on it. A board still
-            // at square one holds no history worth keeping.
-            $this->playerBoards->find($event, $user)?->delete();
+            // guardProgress has established there is nothing on this board. A
+            // team's board stays, its other members are still playing on it.
+            if ($event->mode !== 'TEAM') {
+                $this->playerBoards->find($event, $user)?->delete();
+            }
+
+            $this->moveToTeam($user, $event, null);
         });
     }
 
@@ -237,6 +398,8 @@ class EventParticipationService
                 $this->playerBoards->find($event, $participant)?->delete();
             }
 
+            $this->moveToTeam($participant, $event, null);
+
             if ($event->bingoCard !== null) {
                 BingoCompletion::where('user_id', $participant->id)
                     ->whereIn('bingo_square_id', $event->bingoCard->squares()->select('id'))
@@ -257,6 +420,12 @@ class EventParticipationService
      */
     private function guardProgress(User $user, Event $event): void
     {
+        $team = $this->ownEventTeam($user, $event);
+
+        if ($team !== null && $this->hasFleet($team, $event)) {
+            throw ValidationException::withMessages(['participation' => trans('events.leave_has_fleet')]);
+        }
+
         $playerBoard = $this->playerBoards->find($event, $user);
 
         if ($playerBoard !== null && ($playerBoard->current_position > 0 || $playerBoard->completedTiles()->exists())) {

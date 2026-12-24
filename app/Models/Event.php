@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Support\AnnouncementTrigger;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * A competition: what it is, when it runs, and who may take part.
@@ -84,6 +84,7 @@ class Event extends Model
         // Whether a player's alts count, or only their main. Fixed once the
         // event has started — see altsLocked().
         'allow_alts',
+        'players_pick_team',
         // `paused_at` and `pause_reason` are deliberately absent: pausing is
         // its own action with its own permission check and its own audit
         // entry, not a field somebody can slip into an ordinary settings save.
@@ -93,11 +94,12 @@ class Event extends Model
     protected $hidden = ['share_visits'];
 
     // The column default, known before the first save as well.
-    protected $attributes = ['allow_alts' => true];
+    protected $attributes = ['allow_alts' => true, 'players_pick_team' => true];
 
     protected $casts = [
         'is_listed' => 'boolean',
         'allow_alts' => 'boolean',
+        'players_pick_team' => 'boolean',
         // Cast explicitly — a missed datetime cast on PlayerBoard.last_roll_date
         // was a real 500 (see CLAUDE.md).
         'start_date' => 'datetime',

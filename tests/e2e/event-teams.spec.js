@@ -80,7 +80,6 @@ test('adding a team puts it on the event and leaves the event standing', async (
 
     await dialog.getByRole('combobox').click();
     await owner.getByRole('option', { name: SPARE }).click();
-    await dialog.getByRole('button', { name: 'Add team' }).click();
     await expect(dialog.getByText(SPARE).locator('..').getByRole('button', { name: 'Remove' })).toBeVisible();
 
     expect(teamsOf(id)).toEqual(['E2E Blues', 'E2E Reds', SPARE]);
@@ -96,14 +95,14 @@ test('a team made from the settings goes on the event and keeps unsaved changes'
     await dialog.getByRole('textbox', { name: 'Title' }).fill('E2E Unsaved title');
     await dialog.getByRole('tab', { name: 'Team assignment' }).click();
 
-    await dialog.getByRole('combobox').click();
-    await owner.getByRole('option', { name: 'Create team' }).click();
+    await dialog.getByRole('button', { name: 'New team' }).click();
     const newTeam = owner.getByRole('dialog', { name: 'Create team' });
     await newTeam.getByRole('textbox').first().fill('E2E Fresh Crew');
     await newTeam.getByRole('button', { name: 'Create', exact: true }).click();
 
     await expect(dialog.getByText('E2E Fresh Crew').locator('..').getByRole('button', { name: 'Remove' })).toBeVisible();
     expect(teamsOf(id)).toContain('E2E Fresh Crew');
+    expect(query("SELECT m.id FROM team_members m JOIN teams t ON t.id = m.team_id WHERE t.name = 'E2E Fresh Crew'")).toEqual([]);
     await dialog.getByRole('tab', { name: 'Basics' }).click();
     await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('E2E Unsaved title');
 

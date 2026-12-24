@@ -6,13 +6,14 @@ use App\Support\DiscordCdn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Team extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['name', 'icon_url', 'guild_id', 'guild_name', 'guild_icon'];
+    protected $fillable = ['name', 'icon_url', 'guild_id', 'guild_name', 'guild_icon', 'event_id'];
 
     /**
      * Appended so every payload that ships `icon_url` gets the fallback with
@@ -24,6 +25,12 @@ class Team extends Model
      * than an error.
      */
     protected $appends = ['guild_icon_url'];
+
+    /** Set on a team made for one event, whose hosts run it without being in it. */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
 
     public function members(): HasMany
     {
@@ -58,9 +65,13 @@ class Team extends Model
      * is nobody's business but theirs. That is the whole point of letting a
      * team exist without a server — it is a private group, not an
      * unclaimed one.
+     *
+     * A team made for one event is never listed: it lives on that event's page.
      */
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
+        $query->whereNull('event_id');
+
         if ($user?->isAdmin()) {
             return $query;
         }
@@ -81,6 +92,13 @@ class Team extends Model
     public function boardTeams(): HasMany
     {
         return $this->hasMany(BoardTeam::class);
+    }
+
+    public function hasPlayed(): bool
+    {
+        return $this->playerBoards()->exists()
+            || BingoCompletion::where('team_id', $this->id)->exists()
+            || BattleShot::where('team_id', $this->id)->exists();
     }
 
     public function playerBoards(): HasMany
@@ -121,7 +139,8 @@ class Team extends Model
         // site and was retired in retire_global_team_manager_role — the reason
         // it survived that long, and the reason it is gone, are both there.
         return $user->isAdmin()
-            || in_array($this->roleFor($user), TeamMember::MANAGING_ROLES, true);
+            || in_array($this->roleFor($user), TeamMember::MANAGING_ROLES, true)
+            || ($this->event_id !== null && $this->event !== null && $user->canEditEvent($this->event));
     }
 
     /**

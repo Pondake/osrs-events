@@ -54,7 +54,7 @@
                                 <join-event-button
                                     :event-id="liveBoard.id"
                                     :needs-team="needsTeam"
-                                    :teams="teamOptions"
+                                    :teams="teamOptions" :entry="teamEntry"
                                     :quiet="canEdit"
                                     size="sm"
                                 />
@@ -135,9 +135,9 @@
                     color="warning"
                     variant="subtle"
                     icon="i-lucide-users"
-                    :title="$t('board.no_team_title')"
-                    :description="$t('board.no_team_desc')"
-                    :actions="[{ label: $t('events.choose_team'), color: 'neutral', variant: 'outline', onClick: () => (showTeamEntry = true) }]"
+                    :title="$t(teamEntry.hostAssigns ? 'events.team_waiting_title' : 'board.no_team_title')"
+                    :description="noTeamText"
+                    :actions="teamEntry.hostAssigns ? undefined : [{ label: $t('events.choose_team'), color: 'neutral', variant: 'outline', onClick: () => (showTeamEntry = true) }]"
                     class="mt-8"
                 />
 
@@ -562,7 +562,7 @@
                                 {{ sidebarStateText }}
                             </p>
                             <div v-if="!isPaused && !isEnded" class="mt-3 flex flex-col gap-3">
-                                <join-event-button v-if="!joined && !needsInvite" :event-id="liveBoard.id" :joined="false" :needs-team="needsTeam" :teams="teamOptions" />
+                                <join-event-button v-if="!joined && !needsInvite" :event-id="liveBoard.id" :joined="false" :needs-team="needsTeam" :teams="teamOptions" :entry="teamEntry" />
                                 <!-- No die without a team: rolling creates the
                                      board you play on, and on a team event
                                      that board is the TEAM's — so the server
@@ -572,7 +572,7 @@
                                      a die and a refusal instead of the
                                      reason. -->
                                 <dice-roller v-if="joined && !isUpcoming && !needsTeam" :rolling="rolling" :last-roll="lastRoll" :rolls-today="0" :roll-limit="liveBoard.dice_roll_limit" @roll="roll" />
-                                <u-button v-else-if="joined && needsTeam" color="neutral" variant="outline" block icon="i-lucide-users" :label="$t('events.choose_team')" @click="showTeamEntry = true" />
+                                <u-button v-else-if="joined && needsTeam && !teamEntry.hostAssigns" color="neutral" variant="outline" block icon="i-lucide-users" :label="$t('events.choose_team')" @click="showTeamEntry = true" />
                             </div>
                         </u-card>
 
@@ -1069,7 +1069,7 @@
                 />
                 <quick-fill-panel v-if="quickFill" :quick="quick" :jumps="jumps" />
             </template>
-            <team-entry-modal v-model:open="showTeamEntry" :event-id="liveBoard.id" :teams="teamOptions" />
+            <team-entry-modal v-model:open="showTeamEntry" :event-id="liveBoard.id" :teams="teamOptions" :entry="teamEntry" />
             <!-- The tapped tile, on a width where the sidebar card that
                  normally answers this is far below the board. Same dialog as
                  the claim one below, because it is the same question with
@@ -1133,6 +1133,7 @@ import HostInviteCard from '@/Components/HostInviteCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
 import RequirementRail from '@/Components/RequirementRail.vue';
 import TeamEntryModal from '@/Components/TeamEntryModal.vue';
+import { NO_TEAM_ENTRY } from '@/Support/teamSelect';
 import DiceRoller from '@/Components/DiceRoller.vue';
 import DevForceRoll from '@/Components/DevForceRoll.vue';
 import EventManageMenu from '@/Components/EventManageMenu.vue';
@@ -1193,6 +1194,8 @@ const props = defineProps({
     // Teams this reader runs that are not in the event yet — see
     // TeamEntryModal. Empty for everyone with nothing to offer.
     teamOptions: { type: Array, default: () => [] },
+    // The event's own teams and whether this reader may still pick, see EventParticipationService::teamEntry().
+    teamEntry: { type: Object, default: () => NO_TEAM_ENTRY },
     canEdit: { type: Boolean, default: false },
     // The beta way of filling tiles, on the board itself.
     quickFill: { type: Boolean, default: false },
@@ -1946,13 +1949,19 @@ const sidebarStateText = computed(() => {
     if (isUpcoming.value) return trans('events.not_started');
     if (! props.joined) return trans('events.join_hint');
 
-    return needsTeam.value ? trans('board.no_team_desc') : trans('board.get_started_desc');
+    return needsTeam.value ? noTeamText.value : trans('board.get_started_desc');
 });
 
 // A team event is played per team, so somebody on none of the event's teams
 // has nothing to play on — but plenty to read. Drives the notice above the
 // board and the prompt on the join button, neither of which hides the event.
 const needsTeam = computed(() => liveBoard.value.mode === 'TEAM' && ! props.hasTeam);
+
+const noTeamText = computed(() => {
+    if (props.teamEntry.hostAssigns) return trans('events.team_waiting_desc');
+
+    return trans(props.teamEntry.choices.length ? 'events.team_choose_body' : 'board.no_team_desc');
+});
 
 const showTeamEntry = ref(false);
 
@@ -1993,10 +2002,12 @@ const moreItems = computed(() => [
     ...(otherPlayers.value.length > 0 && !isSpectator.value
         ? [{ key: 'players', label: showOtherPlayers.value ? trans('board.hide_players') : trans('board.show_players'), icon: 'i-lucide-map-pin' }]
         : []),
+    ...(props.teamEntry.canChange ? [{ key: 'team', label: trans('events.team_change'), icon: 'i-lucide-users' }] : []),
     ...(props.joined ? [{ key: 'leave', label: trans('events.leave_event'), icon: 'i-lucide-log-out', color: 'error' }] : []),
 ]);
 
 function onMore(key) {
+    if (key === 'team') showTeamEntry.value = true;
     if (key === 'players') showOtherPlayers.value = ! showOtherPlayers.value;
 
     if (key === 'leave') {

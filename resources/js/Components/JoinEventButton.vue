@@ -32,11 +32,9 @@
     <!-- Said here, at the moment of joining, rather than by the page — a
          team event stays fully readable to somebody with no team, and the
          missing team only matters once they have decided they want in.
-         There is no "join anyway": a team event is played per team, so a
-         membership without one buys nothing. The dialog offers the way in
-         instead — a team of their own to bring with them. -->
+         Where the host assigns players there is nothing to ask. -->
     <client-only>
-        <team-entry-modal v-model:open="teamPromptOpen" :event-id="eventId" :teams="teams" />
+        <team-entry-modal v-model:open="teamPromptOpen" :event-id="eventId" :teams="teams" :entry="entry" />
     </client-only>
 </template>
 
@@ -51,6 +49,7 @@ import ClientOnly from '@/Components/ClientOnly.vue';
 import TeamEntryModal from '@/Components/TeamEntryModal.vue';
 import { useAuth } from '@/Composables/useAuth';
 import { loginHref } from '@/Support/login';
+import { NO_TEAM_ENTRY } from '@/Support/teamSelect';
 
 /**
  * Join or leave, on any event.
@@ -79,6 +78,8 @@ const props = defineProps({
     needsTeam: { type: Boolean, default: false },
     /** Teams this account runs that could be brought in — see TeamEntryModal. */
     teams: { type: Array, default: () => [] },
+    /** The event's own teams, see EventParticipationService::teamEntry(). */
+    entry: { type: Object, default: () => NO_TEAM_ENTRY },
 });
 
 const { user } = useAuth();
@@ -119,7 +120,7 @@ function resumeJoinIntent() {
 }
 
 function join() {
-    if (props.needsTeam) {
+    if (props.needsTeam && !props.entry.hostAssigns) {
         teamPromptOpen.value = true;
 
         return;

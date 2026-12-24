@@ -12,7 +12,7 @@
                     <div v-if="team" class="flex min-w-0 items-center gap-2">
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-semibold text-highlighted">{{ team.name }}</p>
-                            <p class="truncate text-xs text-muted">{{ team.guild_name || $t('teams.private_team') }}</p>
+                            <p class="truncate text-xs text-muted">{{ team.event_id ? $tChoice('events.team_players', team.members_count ?? 0, { count: team.members_count ?? 0 }) : team.guild_name || $t('teams.private_team') }}</p>
                         </div>
                         <u-button v-if="!locked" icon="i-lucide-x" color="neutral" variant="ghost" :aria-label="$t('battleship.team_remove', { team: team.name })" @click="emit('remove', team)" />
                     </div>

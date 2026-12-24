@@ -84,10 +84,15 @@ class BattleshipService
             ->first();
     }
 
-    /** Not Team::isManagedBy(): that lets a site admin in, and a fleet is secret from them too. */
+    /**
+     * Not Team::isManagedBy(): that lets a site admin in, and a fleet is secret from them too.
+     * A team made for the event has no owner, so there every member may do it.
+     */
     public function isCaptain(Team $team, ?User $user): bool
     {
-        return in_array($team->roleFor($user), TeamMember::MANAGING_ROLES, true);
+        $role = $team->roleFor($user);
+
+        return in_array($role, TeamMember::MANAGING_ROLES, true) || ($team->event_id !== null && $role !== null);
     }
 
     public function opponentId(Event $event, string $teamId): ?string

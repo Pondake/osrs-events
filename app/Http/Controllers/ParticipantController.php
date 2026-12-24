@@ -12,9 +12,9 @@ use App\Services\BoardAccessService;
 use App\Services\BoardLeaderboardService;
 use App\Services\EventParticipationService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -71,7 +71,7 @@ class ParticipantController extends Controller
             // either way, so it is never a blank wall.
             'named' => $named,
             'teams' => $this->teams($event, $user, $named),
-            'participants' => $named ? $this->participants($event, $userIds) : [],
+            'participants' => $named ? $this->participants($event, $userIds, $canEdit) : [],
             'participantCount' => $userIds->count(),
             // The Snakes & Ladders ranking, or null for a type without one —
             // bingo and races keep their standings on the event page. Names
@@ -91,6 +91,21 @@ class ParticipantController extends Controller
         }
 
         return back()->with('board-save', trans('participants.removed', ['name' => $user->displayName()]));
+    }
+
+    public function assignTeam(Request $request, Event $event, User $user, EventParticipationService $participation): RedirectResponse
+    {
+        abort_unless($request->user()->canEditEvent($event), 403);
+
+        $data = $request->validate(['team_id' => ['present', 'nullable', 'uuid']]);
+
+        try {
+            $participation->assignTeam($user, $event, $data['team_id']);
+        } catch (ValidationException $e) {
+            return back()->with('board-save-error', collect($e->errors())->flatten()->first());
+        }
+
+        return back()->with('board-save', trans('participants.assigned', ['name' => $user->displayName()]));
     }
 
     /**
@@ -130,6 +145,7 @@ class ParticipantController extends Controller
                 'guildIconUrl' => $team->guild_icon_url,
                 'guildName' => $team->guild_name,
                 'memberCount' => $team->members->count(),
+                'forEvent' => $team->event_id !== null,
                 // Managing a team is decided per team, not per event — a host
                 // does not automatically run somebody else's clan roster.
                 'canManage' => $user !== null && $team->isManagedBy($user),
@@ -145,8 +161,10 @@ class ParticipantController extends Controller
     }
 
     /** @param  Collection<int, string>  $userIds */
-    private function participants(Event $event, Collection $userIds): array
+    private function participants(Event $event, Collection $userIds, bool $canEdit): array
     {
+        $joined = $canEdit ? EventParticipant::where('event_id', $event->id)->pluck('user_id')->all() : [];
+
         $authorIds = $event->authors->pluck('user_id')->all();
 
         return User::whereIn('id', $userIds)
@@ -157,6 +175,7 @@ class ParticipantController extends Controller
                 'name' => $participant->nickname ?: $participant->discord_username,
                 'osrsUsername' => $participant->osrs_username,
                 'avatarUrl' => $participant->avatar_url,
+                'canAssign' => $canEdit && in_array($participant->id, [...$joined, ...$authorIds], true),
                 'isHost' => in_array($participant->id, $authorIds, true),
             ])
             ->values()
