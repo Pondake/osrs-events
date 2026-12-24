@@ -1847,6 +1847,8 @@ const currentClaim = computed(() => (
  * playerBoard rather than with the tiles the live channel pushes to everyone.
  */
 function progressOn(tile) {
+    if (tile && isTileCompleted(tile)) return tile.required_count;
+
     return props.playerBoard?.progress?.[tile?.id] ?? 0;
 }
 

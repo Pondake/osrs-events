@@ -156,6 +156,7 @@ class ClanRouteHistorySeeder extends Seeder
                 'board_id' => $board->id,
                 'position' => $position,
                 'task_id' => $target === null ? $tasks[$position % $tasks->count()]->id : null,
+                'required_count' => $target === null ? $tasks[$position % $tasks->count()]->default_count : 1,
                 'type' => $target === null ? 'NORMAL' : ($target > $position ? 'LADDER' : 'SNAKE'),
                 'target_position' => $target,
                 'created_at' => now(),
@@ -289,7 +290,7 @@ class ClanRouteHistorySeeder extends Seeder
 
         $squares = $card->squares()->orderBy('position')->get();
         foreach ($squares as $i => $square) {
-            $square->update(['task_id' => $tasks[($i + 7) % $tasks->count()]->id, 'points' => mt_rand(1, 3)]);
+            $square->update(['task_id' => $tasks[($i + 7) % $tasks->count()]->id, 'required_count' => $tasks[($i + 7) % $tasks->count()]->default_count, 'points' => mt_rand(1, 3)]);
         }
 
         foreach ($teams as $i => $team) {
@@ -357,7 +358,7 @@ class ClanRouteHistorySeeder extends Seeder
         $sea = BattleSea::create(['event_id' => $event->id, 'size' => 8, 'requires_approval' => false, 'free_shot_every' => 10, 'dealt_at' => $start]);
         $battleship->ensureSquares($sea);
         $squares = $sea->squares()->orderBy('position')->get()->keyBy('position');
-        $squares->each(fn ($square, int $i) => $square->update(['task_id' => $tasks[$i % $tasks->count()]->id]));
+        $squares->each(fn ($square, int $i) => $square->update(['task_id' => $tasks[$i % $tasks->count()]->id, 'required_count' => $tasks[$i % $tasks->count()]->default_count]));
 
         // name => [bow, vertical], per team
         $fleets = [

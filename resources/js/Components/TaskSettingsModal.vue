@@ -5,6 +5,9 @@
                 <u-form-field :label="$t('admin.task_title_label')" required>
                     <u-input v-model="form.title" class="w-full" :placeholder="$t('admin.task_title_placeholder')" />
                 </u-form-field>
+                <u-form-field :label="$t('tile_editor.required_count')" :description="$t('admin.task_count_desc')">
+                    <u-input-number v-model="form.default_count" :min="1" :max="1000" class="w-full" />
+                </u-form-field>
                 <u-form-field :label="$t('admin.task_icon_label')">
                     <wiki-icon-picker v-model="form.icon_url" />
                 </u-form-field>
@@ -38,11 +41,11 @@ const emit = defineEmits(['update:open']);
 const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 const isEdit = computed(() => props.task !== null);
 
-const form = useForm({ title: '', icon_url: '', description: '' });
+const form = useForm({ title: '', icon_url: '', description: '', default_count: 1 });
 
 watch(
     () => props.task,
-    (task) => form.defaults(task ? { title: task.title, icon_url: task.icon_url ?? '', description: task.description ?? '' } : { title: '', icon_url: '', description: '' }).reset(),
+    (task) => form.defaults(task ? { title: task.title, icon_url: task.icon_url ?? '', description: task.description ?? '', default_count: task.default_count } : { title: '', icon_url: '', description: '', default_count: 1 }).reset(),
     { immediate: true },
 );
 

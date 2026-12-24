@@ -57,17 +57,28 @@ class TaskSeederTest extends TestCase
     #[Test]
     public function the_deploy_sync_adds_what_is_missing_and_leaves_the_rest_alone(): void
     {
-        $edited = Task::create(['title' => 'Kill 50 cows', 'description' => 'Edited by an admin']);
-        Task::create(['title' => 'Mine 200 iron ore'])->delete();
+        $edited = Task::create(['title' => 'Kill cows', 'description' => 'Edited by an admin']);
+        Task::create(['title' => 'Mine iron ore'])->delete();
 
         $this->artisan('tasks:sync')->assertSuccessful();
 
         $this->assertSame('Edited by an admin', $edited->fresh()->description);
-        $this->assertFalse(Task::where('title', 'Mine 200 iron ore')->exists());
+        $this->assertFalse(Task::where('title', 'Mine iron ore')->exists());
 
         $count = Task::count();
         $this->artisan('tasks:sync')->expectsOutput('Added 0 tasks.')->assertSuccessful();
         $this->assertSame($count, Task::count());
+    }
+
+    #[Test]
+    public function a_number_goes_in_the_count_and_not_in_the_title(): void
+    {
+        $this->artisan('tasks:sync');
+
+        $this->assertSame(200, Task::firstWhere('title', 'Fletch arrows')->default_count);
+        $this->assertSame([], Task::pluck('title')
+            ->filter(fn (string $title) => preg_match('/\d/', $title) && ! str_starts_with($title, 'Reach level'))
+            ->values()->all());
     }
 
     /** One click has to fill the largest grids: 64 squares of a battle, 81 tiles of a 9x9 board. */

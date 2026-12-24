@@ -197,7 +197,7 @@ test('every host has it, unless the site turned it off', async ({ as }) => {
 test('ideas fill a tile with one click, and Other ideas shows the next ones', async ({ as }) => {
     for (let i = 0; i < 18; i++) {
         run(
-            "INSERT INTO tasks (id, title, icon_url, created_at, updated_at) VALUES (?, ?, '/favicon-48x48.png', datetime('now'), datetime('now'))",
+            "INSERT INTO tasks (id, title, icon_url, default_count, created_at, updated_at) VALUES (?, ?, '/favicon-48x48.png', 200, datetime('now'), datetime('now'))",
             [`e2e00000-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`, `E2E idea ${i}`],
         );
     }
@@ -221,8 +221,10 @@ test('ideas fill a tile with one click, and Other ideas shows the next ones', as
 
         await ideas.first().click();
         await expect(page.getByRole('dialog').getByLabel('Title')).toHaveValue(title);
+        await expect(page.getByRole('dialog').getByLabel('How many times')).toHaveValue('200');
         await save(page);
         await expect(tile(page, 5)).toContainText(title);
+        await expect(tile(page, 5)).toContainText('0 / 200');
     } finally {
         reset();
         removeE2eTasks();

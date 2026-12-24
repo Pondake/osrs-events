@@ -43,6 +43,7 @@ class BoardFillService
             $empty = collect(range(1, $total - 2))->filter(fn (int $position) => $this->isEmpty($tiles->get($position)));
 
             $taskIds = $this->picker->pick($empty->count(), $tiles->pluck('task_id'));
+            $counts = $this->picker->counts($taskIds);
 
             foreach ($empty->values() as $i => $position) {
                 if (! isset($taskIds[$i])) {
@@ -51,7 +52,7 @@ class BoardFillService
 
                 Tile::updateOrCreate(
                     ['board_id' => $board->id, 'position' => $position],
-                    ['task_id' => $taskIds[$i], 'type' => 'NORMAL', 'target_position' => null],
+                    ['task_id' => $taskIds[$i], 'type' => 'NORMAL', 'target_position' => null, 'required_count' => $counts[$taskIds[$i]]],
                 );
             }
 

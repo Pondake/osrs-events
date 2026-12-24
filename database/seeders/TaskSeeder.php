@@ -68,7 +68,7 @@ class TaskSeeder extends Seeder
         return $missing->count();
     }
 
-    /** @return array<string, array{description: string, wiki_url: string, icon_url?: string}> */
+    /** @return array<string, array{description: string, wiki_url: string, icon_url?: string, default_count?: int}> */
     private function catalogue(): array
     {
         // icon_url points at real OSRS Wiki item/NPC thumbnails, looked up
@@ -87,42 +87,50 @@ class TaskSeeder extends Seeder
         // tiles drawing from 14 tasks read as the same handful of cows and
         // shrimp repeated six times over.
         return [
-            'Kill 50 cows' => [
-                'description' => 'Head to Lumbridge or Falador and rack up 50 cow kills.',
+            'Kill cows' => [
+                'default_count' => 50,
+                'description' => 'Head to Lumbridge or Falador and work through the cow fields.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Cow_%281%29.png/100px-Cow_%281%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Cow',
             ],
-            'Fish 100 shrimp' => [
+            'Fish shrimp' => [
+                'default_count' => 100,
                 'description' => 'Small net fishing at any beginner spot. Lumbridge Swamp works.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_shrimps_detail.png/100px-Raw_shrimps_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Shrimps',
             ],
-            'Chop 300 logs' => [
+            'Chop logs' => [
+                'default_count' => 300,
                 'description' => 'Any tree counts. Bring an axe you can actually swing.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Logs_detail.png/100px-Logs_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Woodcutting',
             ],
-            'Mine 200 iron ore' => [
+            'Mine iron ore' => [
+                'default_count' => 200,
                 'description' => 'The Al Kharid mine is usually the least crowded.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Iron_ore_detail.png/100px-Iron_ore_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Iron_ore',
             ],
-            'Cook 100 trout' => [
+            'Cook trout' => [
+                'default_count' => 100,
                 'description' => "Don't forget a fire or range nearby, raw trout doesn't count.",
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_trout_detail.png/100px-Raw_trout_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Trout',
             ],
-            'Craft 30 gold rings' => [
+            'Craft gold rings' => [
+                'default_count' => 30,
                 'description' => 'Needs a furnace and gold bars, and Crafting level 5.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Gold_ring_detail.png/100px-Gold_ring_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Gold_ring',
             ],
-            'Fletch 200 arrows' => [
+            'Fletch arrows' => [
+                'default_count' => 200,
                 'description' => 'Arrowtips on headless arrows, any metal.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Headless_arrow_detail.png/100px-Headless_arrow_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Headless_arrow',
             ],
-            'Smith 50 bronze bars' => [
+            'Smith bronze bars' => [
+                'default_count' => 50,
                 'description' => 'Smithing 1: bronze bars from tin and copper ore.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Bronze_bar_detail.png/100px-Bronze_bar_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Bronze_bar',
@@ -147,24 +155,27 @@ class TaskSeeder extends Seeder
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Barbarian_Assault_gameplay.png/100px-Barbarian_Assault_gameplay.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Barbarian_Assault',
             ],
-            'Catch 50 lobsters' => [
+            'Catch lobsters' => [
+                'default_count' => 50,
                 'description' => 'Lobster pot fishing, Fishing level 40 required.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Lobster_detail.png/100px-Lobster_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lobster',
             ],
-            'Enchant 20 sapphire rings' => [
+            'Enchant sapphire rings' => [
+                'default_count' => 20,
                 'description' => 'Lvl-1 Enchant, the cheapest jewelry enchant in the game.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Sapphire_ring_detail.png/100px-Sapphire_ring_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lvl-1_Enchant',
             ],
 
             // Bossing.
-            'Kill Vorkath once' => [
+            'Kill Vorkath' => [
                 'description' => 'Dragon Slayer II required. Anti-fire and ranged gear recommended.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Vorkath.png/100px-Vorkath.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Vorkath',
             ],
-            'Kill 5 Zulrah' => [
+            'Kill Zulrah' => [
+                'default_count' => 5,
                 'description' => 'Learn the rotation or bring a guide, because it changes phase on you.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Zulrah_%28serpentine%29.png/100px-Zulrah_%28serpentine%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Zulrah',
@@ -179,7 +190,7 @@ class TaskSeeder extends Seeder
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/General_Graardor.png/100px-General_Graardor.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/General_Graardor',
             ],
-            'Kill Cerberus once' => [
+            'Kill Cerberus' => [
                 'description' => 'Taverley Dungeon. Watch the lava pools and the ghost phases.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Cerberus.png/100px-Cerberus.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Cerberus',
@@ -214,8 +225,9 @@ class TaskSeeder extends Seeder
                 'description' => 'Any assigned task, from any Slayer master, finished start to end.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Slayer',
             ],
-            'Kill 50 monsters on a single Slayer task' => [
-                'description' => "Doesn't need to finish the task: 50 kills against the assigned monster is enough.",
+            'Kill monsters on a single Slayer task' => [
+                'default_count' => 50,
+                'description' => "Doesn't need to finish the task. Every kill of the assigned monster counts.",
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Slayer',
             ],
 
@@ -286,25 +298,30 @@ class TaskSeeder extends Seeder
                 'description' => 'Prayer potions open up on the way, at level 38.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Herblore',
             ],
-            'Make 50 prayer potions' => [
+            'Make prayer potions' => [
+                'default_count' => 50,
                 'description' => 'Ranarr weed + snape grass, Herblore level 38.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Prayer_potion%284%29_detail.png/100px-Prayer_potion%284%29_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Prayer_potion',
             ],
-            'Cast High Level Alchemy 100 times' => [
+            'Cast High Level Alchemy' => [
+                'default_count' => 100,
                 'description' => 'Level 55 Magic. An alchemy staff or a bank of nature runes helps.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/High_Level_Alchemy',
             ],
-            'Craft 50 nature runes' => [
+            'Craft nature runes' => [
+                'default_count' => 50,
                 'description' => 'The Nature Altar on Karamja or the Abyss, Runecraft level 44.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Nature_rune_detail.png/100px-Nature_rune_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Nature_rune',
             ],
-            'Complete 20 laps of a rooftop agility course' => [
+            'Run laps of a rooftop agility course' => [
+                'default_count' => 20,
                 'description' => 'Any single rooftop course, any level. Draynor to Ardougne all count.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Agility',
             ],
-            'Catch 30 implings' => [
+            'Catch implings' => [
+                'default_count' => 30,
                 'description' => 'Puro-Puro or the open world, any impling jar counts.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Impling_jar_detail.png/100px-Impling_jar_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Hunter',
@@ -317,17 +334,20 @@ class TaskSeeder extends Seeder
                 'description' => 'Plant, protect and harvest one herb patch start to finish.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Farming',
             ],
-            'Bake 50 chocolate cakes' => [
+            'Bake chocolate cakes' => [
+                'default_count' => 50,
                 'description' => 'Cooking level 50. Add chocolate to a cake that is already baked.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Chocolate_cake_detail.png/100px-Chocolate_cake_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Chocolate_cake',
             ],
-            'Spin 100 bow strings' => [
+            'Spin bow strings' => [
+                'default_count' => 100,
                 'description' => 'Flax at a spinning wheel. Lumbridge or Seers\' Village both work.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Bow_string_detail.png/100px-Bow_string_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Bow_string',
             ],
-            'Kill 20 Hill Giants' => [
+            'Kill Hill Giants' => [
+                'default_count' => 20,
                 'description' => 'Edgeville Dungeon is the usual spot. Big bones are the tell.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Big_bones_detail.png/100px-Big_bones_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Hill_Giant',
@@ -459,119 +479,142 @@ class TaskSeeder extends Seeder
             ],
 
             // Monsters anybody can find.
-            'Kill 50 goblins' => [
+            'Kill goblins' => [
+                'default_count' => 50,
                 'description' => 'Lumbridge has more of them than anybody needs.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Goblin.png/100px-Goblin.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Goblin',
             ],
-            'Kill 25 moss giants' => [
+            'Kill moss giants' => [
+                'default_count' => 25,
                 'description' => 'The Varrock Sewers have them. Fire spells hit them hardest.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Moss_giant.png/100px-Moss_giant.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Moss_giant',
             ],
-            'Kill 20 green dragons' => [
+            'Kill green dragons' => [
+                'default_count' => 20,
                 'description' => 'The Wilderness or the Corsair Cove Dungeon. Bring an anti-dragon shield.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Green_dragon.png/100px-Green_dragon.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Green_dragon',
             ],
-            'Kill 25 fire giants' => [
+            'Kill fire giants' => [
+                'default_count' => 25,
                 'description' => 'Popular for training, and they drop the rune scimitar.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Fire_giant.png/100px-Fire_giant.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Fire_giant',
             ],
-            'Kill 25 lesser demons' => [
+            'Kill lesser demons' => [
+                'default_count' => 25,
                 'description' => 'The Chasm of Fire is one of the best spots.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Lesser_demon.png/100px-Lesser_demon.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lesser_demon',
             ],
-            'Kill 25 ankou' => [
+            'Kill ankou' => [
+                'default_count' => 25,
                 'description' => 'The fourth level of the Stronghold of Security has them.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Ankou.png/100px-Ankou.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Ankou',
             ],
 
             // Gathering and making things.
-            'Mine 100 coal' => [
+            'Mine coal' => [
+                'default_count' => 100,
                 'description' => 'Needs 30 Mining. A coal bag saves you half the walking.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Coal_detail.png/100px-Coal_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Coal',
             ],
-            'Catch 50 swordfish' => [
+            'Catch swordfish' => [
+                'default_count' => 50,
                 'description' => 'Harpoon fishing, level 50 Fishing.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Swordfish_detail.png/100px-Swordfish_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Swordfish',
             ],
-            'Catch 50 karambwan' => [
+            'Catch karambwan' => [
+                'default_count' => 50,
                 'description' => 'Needs 65 Fishing, a karambwan vessel and raw karambwanji as bait.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_karambwan_detail.png/100px-Raw_karambwan_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Raw_karambwan',
             ],
-            'Catch 30 sharks' => [
+            'Catch sharks' => [
+                'default_count' => 30,
                 'description' => 'Harpoon fishing, level 76 Fishing. Catherby and the Fishing Guild both work.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_shark_detail.png/100px-Raw_shark_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Raw_shark',
             ],
-            'Chop 100 yew logs' => [
+            'Chop yew logs' => [
+                'default_count' => 100,
                 'description' => 'Needs 60 Woodcutting.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Yew_logs_detail.png/100px-Yew_logs_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Yew_logs',
             ],
-            'Burn 100 oak logs' => [
+            'Burn oak logs' => [
+                'default_count' => 100,
                 'description' => 'Needs 15 Firemaking.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Oak_logs_detail.png/100px-Oak_logs_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Oak_logs',
             ],
-            'Pick 200 flax' => [
+            'Pick flax' => [
+                'default_count' => 200,
                 'description' => 'One plant gives more than one, so stay at the same field.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Flax_detail.png/100px-Flax_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Flax',
             ],
-            'Smelt 50 steel bars' => [
+            'Smelt steel bars' => [
+                'default_count' => 50,
                 'description' => 'One iron ore and two coal each, level 30 Smithing.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Steel_bar_detail.png/100px-Steel_bar_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Steel_bar',
             ],
-            'Bake 30 apple pies' => [
+            'Bake apple pies' => [
+                'default_count' => 30,
                 'description' => 'Needs 30 Cooking and a range.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Apple_pie_detail.png/100px-Apple_pie_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Apple_pie',
             ],
-            'Fletch 50 willow longbows' => [
+            'Fletch willow longbows' => [
+                'default_count' => 50,
                 'description' => 'Needs 40 Fletching. Strung, not just cut.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Willow_longbow_detail.png/100px-Willow_longbow_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Willow_longbow',
             ],
-            'Make 10 amulets of strength' => [
+            'Make amulets of strength' => [
+                'default_count' => 10,
                 'description' => 'Ruby amulets with Lvl-3 Enchant: 50 Crafting and 49 Magic.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Amulet_of_strength_detail.png/100px-Amulet_of_strength_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Amulet_of_strength',
             ],
-            'Craft 500 air runes' => [
+            'Craft air runes' => [
+                'default_count' => 500,
                 'description' => 'Any amount per trip. More runes per essence as your Runecraft goes up.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Air_rune_detail.png/100px-Air_rune_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Air_rune',
             ],
-            'Bury 50 dragon bones' => [
+            'Bury dragon bones' => [
+                'default_count' => 50,
                 'description' => 'Offering them at an altar counts too.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Dragon_bones_detail.png/100px-Dragon_bones_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Dragon_bones',
             ],
-            'Catch 30 red chinchompas' => [
+            'Catch red chinchompas' => [
+                'default_count' => 30,
                 'description' => 'Box traps, 63 Hunter, after Eagles\' Peak.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Red_chinchompa_detail.png/100px-Red_chinchompa_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Red_chinchompa',
             ],
-            'Harvest 5 herbiboars' => [
+            'Harvest herbiboars' => [
+                'default_count' => 5,
                 'description' => 'Track them on Fossil Island. Needs 80 Hunter and 31 Herblore.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Herbiboar.png/100px-Herbiboar.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Herbiboar',
             ],
-            'Empty 4 bird houses' => [
+            'Empty bird houses' => [
+                'default_count' => 4,
                 'description' => 'Fossil Island. They fill in about 50 minutes.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Bird_house_trapping.png/100px-Bird_house_trapping.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Bird_house_trapping',
             ],
-            'Pickpocket 50 Master Farmers' => [
+            'Pickpocket Master Farmers' => [
+                'default_count' => 50,
                 'description' => 'Needs 38 Thieving. Keep a free slot for the seeds.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Master_Farmer.png/100px-Master_Farmer.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Master_Farmer',
@@ -598,7 +641,8 @@ class TaskSeeder extends Seeder
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Giants%27_Foundry.png/100px-Giants%27_Foundry.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Giants%27_Foundry',
             ],
-            'Complete 5 Mahogany Homes contracts' => [
+            'Complete Mahogany Homes contracts' => [
+                'default_count' => 5,
                 'description' => 'Any tier. Bring planks and steel bars.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Mahogany_Homes_logo.png/100px-Mahogany_Homes_logo.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Mahogany_Homes',
@@ -613,7 +657,8 @@ class TaskSeeder extends Seeder
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Hallowed_Sepulchre_lobby.png/100px-Hallowed_Sepulchre_lobby.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Hallowed_Sepulchre',
             ],
-            'Clean 100 pay-dirt' => [
+            'Clean pay-dirt' => [
+                'default_count' => 100,
                 'description' => 'Motherlode Mine, 30 Mining.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Motherlode_Mine.png/100px-Motherlode_Mine.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Motherlode_Mine',
@@ -623,7 +668,8 @@ class TaskSeeder extends Seeder
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Volcanic_Mine.png/100px-Volcanic_Mine.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Volcanic_Mine',
             ],
-            'Complete 10 orders at Mastering Mixology' => [
+            'Complete orders at Mastering Mixology' => [
+                'default_count' => 10,
                 'description' => 'The Herblore minigame in Aldarin.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Mastering_Mixology_room.png/100px-Mastering_Mixology_room.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Mastering_Mixology',

@@ -467,6 +467,7 @@ class DemoDataSeeder extends Seeder
             'position' => $position,
             'task_id' => $position === $wildcardPosition ? null : $shuffledTasks[$position % $shuffledTasks->count()]->id,
             'title_override' => null,
+            'required_count' => $position === $wildcardPosition ? 1 : $shuffledTasks[$position % $shuffledTasks->count()]->default_count,
             'points' => 1,
             'is_wildcard' => $position === $wildcardPosition,
             'created_at' => now(),
@@ -494,7 +495,8 @@ class DemoDataSeeder extends Seeder
         $shuffledTasks = $this->tasks->shuffle()->values();
 
         $empty->each(function (BingoSquare $square, int $i) use ($shuffledTasks) {
-            $square->update(['task_id' => $shuffledTasks[$i % $shuffledTasks->count()]->id]);
+            $task = $shuffledTasks[$i % $shuffledTasks->count()];
+            $square->update(['task_id' => $task->id, 'required_count' => $task->default_count]);
         });
 
         $this->command->info("Backfilled tasks onto {$empty->count()} empty bingo squares.");
@@ -637,7 +639,7 @@ class DemoDataSeeder extends Seeder
         // Shuffled and cycled rather than drawn at random per tile: a random
         // draw with replacement clusters the same task on the same board far
         // more than it should, and a board is exactly the surface where
-        // players would notice "Kill 50 cows" three tiles in a row.
+        // players would notice "Kill cows" three tiles in a row.
         $shuffledTasks = $this->tasks->shuffle()->values();
         $taskCursor = 0;
 
@@ -657,9 +659,9 @@ class DemoDataSeeder extends Seeder
             // Every NORMAL tile carries a real task now — a seeded board is
             // meant to demo a finished event, and a grid mostly showing
             // generic position labels never looked like one.
-            $taskId = null;
+            $task = null;
             if ($type === 'NORMAL') {
-                $taskId = $shuffledTasks[$taskCursor % $shuffledTasks->count()]->id;
+                $task = $shuffledTasks[$taskCursor % $shuffledTasks->count()];
                 $taskCursor++;
             }
 
@@ -670,7 +672,8 @@ class DemoDataSeeder extends Seeder
                 // TileController::upsert had.
                 'board_id' => $board->id,
                 'position' => $position,
-                'task_id' => $taskId,
+                'task_id' => $task?->id,
+                'required_count' => $task?->default_count ?? 1,
                 'title_override' => null,
                 'type' => $type,
                 'target_position' => $target,
@@ -707,7 +710,8 @@ class DemoDataSeeder extends Seeder
         $shuffledTasks = $this->tasks->shuffle()->values();
 
         $empty->each(function (Tile $tile, int $i) use ($shuffledTasks) {
-            $tile->update(['task_id' => $shuffledTasks[$i % $shuffledTasks->count()]->id]);
+            $task = $shuffledTasks[$i % $shuffledTasks->count()];
+            $tile->update(['task_id' => $task->id, 'required_count' => $task->default_count]);
         });
 
         $this->command->info("Backfilled tasks onto {$empty->count()} empty NORMAL tiles.");

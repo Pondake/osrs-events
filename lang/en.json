@@ -403,6 +403,7 @@
     "admin.step_status": "Status",
     "admin.step_stop": "Stop or delete",
     "admin.step_type": "Type",
+    "admin.task_count_desc": "Filled in when a host picks this task. They can change it.",
     "admin.task_created": "Task created!",
     "admin.task_delete_confirm": "Delete \":title\"? Any tile or bingo square using it will show no task until something else is set.",
     "admin.task_delete_note": "Note (optional)",

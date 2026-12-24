@@ -20,10 +20,12 @@ class Task extends Model
      */
     use SoftDeletes;
 
-    protected $fillable = ['title', 'icon_url', 'description', 'wiki_page_id', 'wiki_url', 'wiki_synced_at', 'wiki_kind'];
+    protected $fillable = ['title', 'icon_url', 'description', 'wiki_page_id', 'wiki_url', 'wiki_synced_at', 'wiki_kind', 'default_count'];
+
+    protected $attributes = ['default_count' => 1];
 
     /** Only set on tasks the OSRS Wiki picker created — see WikiController. */
-    protected $casts = ['wiki_page_id' => 'integer', 'wiki_synced_at' => 'datetime'];
+    protected $casts = ['wiki_page_id' => 'integer', 'default_count' => 'integer', 'wiki_synced_at' => 'datetime'];
 
     /**
      * How long a wiki-sourced task is trusted before it is re-read.
