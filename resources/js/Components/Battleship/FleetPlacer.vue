@@ -233,7 +233,7 @@ function save(locking, quiet = false) {
         showProgress: !quiet,
         preserveScroll: true,
         preserveState: true,
-        only: ['battle', 'fleet', 'joined'],
+        only: ['battle', 'fleet', 'joined', 'flash'],
         onSuccess: () => {
             isSaved.value = !dirty;
             if (locking) fleet.pick(null);
