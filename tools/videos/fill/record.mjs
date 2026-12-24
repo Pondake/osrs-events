@@ -1,4 +1,4 @@
-// A host fills the last tiles of a board (`board`) or a bingo card (`card`).
+// A host fills an empty board (`board`) or bingo card (`card`), start to finish.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,8 @@ const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM,
     proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1' } : undefined,
 });
-const ctx = await browser.newContext({ viewport: { width: 920, height: 1040 }, deviceScaleFactor: ZOOM, colorScheme: 'dark', ignoreHTTPSErrors: true });
+// Ends just below the board, which keeps the panel inside the picture.
+const ctx = await browser.newContext({ viewport: { width: 920, height: 976 }, deviceScaleFactor: ZOOM, colorScheme: 'dark', ignoreHTTPSErrors: true });
 const page = await ctx.newPage();
 page.on('console', (m) => m.type() === 'error' && console.log('ERR', m.text()));
 await page.goto(art('dev:login-link', 'e2e_owner', `--base=${ORIGIN}`).trim().split('\n').pop().trim());
@@ -39,6 +40,8 @@ await page.evaluate(() => {
     addEventListener('pointerup', () => { c.style.transform = ''; }, true);
     document.querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; });
 });
+// The bingo setup banner sits outside the picture, and its leaving would move the card.
+await page.addStyleTag({ content: '.mb-6.ring-primary\\/60 { display: none !important }' });
 const grid = page.locator('[data-tile-scroller]').first();
 // More than once: images that arrive late still move the page.
 for (let i = 0; i < 3; i++) {
@@ -69,8 +72,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 const meta = [];
 let capturing = true;
-// Below the board, out of the picture, where it hovers nothing.
-const REST = { x: box.x + box.width * 0.7, y: box.y + box.height + 30 };
+// Beside the board, out of the picture, where it hovers nothing.
+const REST = { x: box.x + box.width + 19, y: box.y + box.height * 0.6 };
 let mouse = REST;
 await page.mouse.move(mouse.x, mouse.y);
 const t0 = Date.now() / 1000;
@@ -84,7 +87,8 @@ const camera = (async () => {
 })();
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms * K));
-const mark = (name) => console.log(name, ((Date.now() / 1000 - t0) / K).toFixed(2));
+const marks = {};
+const mark = (name) => { marks[name] = (Date.now() / 1000 - t0) / K; console.log(name, marks[name].toFixed(2)); };
 
 async function glide(target, ms = 500) {
     const b = target.boundingBox ? await target.boundingBox() : null;
@@ -99,8 +103,18 @@ async function glide(target, ms = 500) {
     }
     mouse = to;
 }
-async function click(target, ms) {
+// The panel glides from tile to tile; a click aims at where it comes to rest.
+async function settled(target) {
     await target.waitFor();
+    for (let last = null; ;) {
+        const at = JSON.stringify(await target.boundingBox());
+        if (at === last) return;
+        last = at;
+        await new Promise((r) => setTimeout(r, 25 * K));
+    }
+}
+async function click(target, ms) {
+    await settled(target);
     await glide(target, ms);
     await wait(90);
     await page.mouse.down();
@@ -126,6 +140,23 @@ async function find(text, title) {
     await click(hit, 350);
 }
 
+const idea = () => panel.locator('.grid-cols-2 button').first();
+// The rest in ordinary steps; frames.py plays this part faster.
+async function rest(from) {
+    mark('fast');
+    await click(tile(from), 300);
+    for (let left = 25; left; left--) {
+        await click(idea(), 160);
+        const next = button('Save and next');
+        await button('Save').waitFor();
+        const more = await next.count();
+        await click(more ? next : button('Save'), 160);
+        if (!more) break;
+        await button('Save').waitFor({ state: 'detached' });
+    }
+    mark('fastEnd');
+}
+
 // What the wiki answers, asked once up front so the recording never waits for it.
 const icon = 'https://oldschool.runescape.wiki/images/thumb/Vorkath.png/100px-Vorkath.png';
 const task = JSON.parse(art('tinker', '--execute', `echo json_encode(App\\Models\\Task::firstOrCreate(['title' => 'Vorkath'], ['icon_url' => '${icon}', 'wiki_kind' => 'monster'])->only(['id','title','icon_url','wiki_url','wiki_kind']));`).trim().split('\n').pop());
@@ -146,56 +177,56 @@ await wait(700);
 
 if (WHAT === 'board') {
     mark('idea');
-    await click(tile(23));
+    await click(tile(2));
     await panel.waitFor();
     await wait(1100);
-    await click(panel.locator('.grid-cols-2 button').first());
-    await wait(700);
-    await click(button('Increment').first(), 350);
-    await wait(150);
-    await click(button('Increment').first(), 50);
-    await wait(500);
+    await click(idea());
+    await wait(900);
     await click(button('Save and next'), 450);
     mark('search');
-    await wait(900);
+    await wait(700);
     await find('vorkath', 'Vorkath');
-    await wait(900);
+    await wait(800);
     await click(button('Save'), 450);
     mark('ladder');
+    await wait(600);
+    await click(tile(4));
     await wait(700);
-    await click(tile(25));
-    await wait(700);
-    await drag('Ladder', 39);
+    await drag('Ladder', 14);
     mark('snake');
-    await wait(1300);
-    await click(tile(37));
+    await wait(1000);
+    await click(tile(22));
     await wait(700);
-    await drag('Snake', 20);
+    await drag('Snake', 12);
+    await wait(1000);
+    await rest(5);
 } else {
-    mark('search');
-    await click(tile(7));
+    mark('idea');
+    await click(tile(1));
     await panel.waitFor();
+    await wait(1100);
+    await click(idea());
+    await wait(900);
+    await click(button('Save and next'), 450);
+    mark('search');
     await wait(700);
     await find('vorkath', 'Vorkath');
-    await wait(700);
+    await wait(500);
     for (let i = 0; i < 4; i++) {
         await click(button('Increment').last(), i ? 40 : 450);
         await wait(80);
     }
     await wait(500);
-    await click(button('Save and next'), 450);
-    mark('idea');
-    await wait(1100);
-    await click(panel.locator('.grid-cols-2 button').first());
-    await wait(900);
     await click(button('Save'), 450);
     mark('free');
-    await wait(600);
+    await wait(500);
     await click(tile(13));
     await wait(700);
     await click(panel.getByRole('switch'));
-    await wait(700);
+    await wait(600);
     await click(button('Save'), 450);
+    await wait(700);
+    await rest(3);
 }
 await wait(400);
 await glide(REST, 700);
@@ -203,6 +234,6 @@ await wait(1800);
 mark('end');
 capturing = false;
 await camera;
-writeFileSync(path.join(HERE, `frames-${WHAT}.json`), JSON.stringify({ t0, box, meta, K, ZOOM }, null, 1));
+writeFileSync(path.join(HERE, `frames-${WHAT}.json`), JSON.stringify({ t0, box, meta, marks, K, ZOOM }, null, 1));
 await browser.close();
 console.log('frames', meta.length, 'per second', (meta.length / (meta.at(-1).t - t0) * K).toFixed(1));

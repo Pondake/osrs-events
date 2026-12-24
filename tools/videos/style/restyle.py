@@ -143,7 +143,7 @@ def setup():
 
 def fill(what, heading):
     at, end = load('fill').clip(what)
-    return [lambda t=t: st.clip(at(t), heading) for t in span(0.2, end)], 0.6, 5.0 - 0.2
+    return [lambda t=t: st.clip(at(t), heading) for t in span(0.2, end)], 0.6, 2.8 - 0.2
 
 
 CLIPS = {
