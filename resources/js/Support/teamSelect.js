@@ -10,4 +10,4 @@ export const teamItems = (teams, canCreate = true) => [
 ];
 
 /** What a page without its own team choice passes on. */
-export const NO_TEAM_ENTRY = Object.freeze({ hostAssigns: false, canChange: false, current: null, choices: [] });
+export const NO_TEAM_ENTRY = Object.freeze({ hostAssigns: false, playersPick: false, canChange: false, current: null, choices: [] });

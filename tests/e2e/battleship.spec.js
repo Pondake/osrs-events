@@ -296,6 +296,17 @@ test('a full battle offers Join only to members of the two teams', async ({ as }
     await expect(creator.getByRole('button', { name: 'Join event' })).toHaveCount(0);
 });
 
+test('a visitor without an account sees no Join on a full battle, and both teams by name', async ({ page: guest }) => {
+    await guest.setViewportSize({ width: 375, height: 740 });
+    await open(guest, BATTLE);
+    await expect(guest.getByRole('link', { name: 'Participants' })).toBeVisible();
+    await expect(guest.getByRole('link', { name: 'Join event' })).toHaveCount(0);
+
+    const tabs = guest.getByRole('group', { name: 'Teams', exact: true });
+    await expect(tabs.getByRole('button', { name: 'E2E Red Tide', exact: true })).toBeVisible();
+    await expect(tabs.getByRole('button', { name: 'E2E Blue Anchor', exact: true })).toBeVisible();
+});
+
 test('on a phone the task opens under the sea, and the two seas are tabs', async ({ as }) => {
     land('C1', 'E2E Blue Anchor');
 

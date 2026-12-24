@@ -136,11 +136,11 @@
                                 <u-button
                                     v-for="side in seas"
                                     :key="side.key"
-                                    class="justify-center"
+                                    class="min-w-0 justify-center"
                                     color="neutral"
                                     :variant="tab === side.key ? 'solid' : 'outline'"
                                     :aria-pressed="tab === side.key"
-                                    :label="side.title"
+                                    :label="side.tab"
                                     @click="tab = side.key"
                                 />
                             </div>
@@ -348,7 +348,7 @@ const { summary, isOpen: summaryOpen, loading: summaryLoading, load: loadSummary
 const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
 const size = computed(() => battle.value.size);
 // Both places are taken by teams this viewer is not on and cannot join.
-const isFull = computed(() => props.needsTeam && battle.value.teams.length >= 2 && !props.teamEntry.hostAssigns && !props.teamEntry.choices.length);
+const isFull = computed(() => (props.needsTeam || !page.props.auth?.user) && battle.value.teams.length >= 2 && !props.teamEntry.hostAssigns && !props.teamEntry.playersPick);
 
 const breadcrumbs = computed(() => [
     { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
@@ -373,6 +373,8 @@ function sea(key, team) {
         title: props.myTeamId
             ? trans(key === 'near' ? 'battleship.your_waters' : 'battleship.enemy_waters')
             : trans('battleship.waters_of', { team: team?.name ?? '' }),
+        // Two spectator tabs side by side: only the name tells them apart on a phone.
+        tab: props.myTeamId ? trans(key === 'near' ? 'battleship.your_waters' : 'battleship.enemy_waters') : team?.name ?? '',
         flag: flagOf(team?.id),
         ships: (team?.ships ?? []).map((ship) => ({
             ...ship,
