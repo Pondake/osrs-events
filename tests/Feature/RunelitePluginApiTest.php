@@ -8,6 +8,7 @@ use App\Models\BoardTeam;
 use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventParticipant;
+use App\Models\OsrsAccount;
 use App\Models\PlayerBoard;
 use App\Models\PluginCompletion;
 use App\Models\PluginToken;
@@ -546,6 +547,71 @@ class RunelitePluginApiTest extends TestCase
         $this->assertSame(1, TargetProgress::count());
     }
 
+    #[Test]
+    public function a_main_and_an_alt_on_the_same_kill_count_are_two_kills(): void
+    {
+        OsrsAccount::create(['user_id' => $this->player->id, 'username' => 'Second Sample', 'position' => 1]);
+        $card = $this->card([0 => $this->task('Zalcano shard')], ['requires_approval' => false]);
+        $card->squares()->where('position', 0)->update(['required_count' => 3]);
+
+        // The last one is the alt again, spelled the other way.
+        foreach (['Iron Sample' => 1, 'Second Sample' => 2, 'second_sample' => 2] as $rsn => $total) {
+            $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Zalcano shard', [
+                'rsn' => $rsn,
+                'context' => ['kill_count' => 204],
+            ]))->assertCreated();
+
+            $this->assertSame($total, TargetProgress::count(), $rsn);
+        }
+    }
+
+    #[Test]
+    public function an_alts_drop_is_not_an_echo_of_the_mains_log_line(): void
+    {
+        OsrsAccount::create(['user_id' => $this->player->id, 'username' => 'Second Sample', 'position' => 1]);
+        $card = $this->card([0 => $this->task('Beef')], ['requires_approval' => false]);
+        $card->squares()->where('position', 0)->update(['required_count' => 2]);
+
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Beef', [
+            'context' => ['source' => 'collection_log'],
+        ]))->assertCreated();
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Beef', [
+            'rsn' => 'Second Sample',
+            'context' => ['source' => 'npc_kill', 'kill_count' => 12],
+        ]))->assertCreated()->assertJsonPath('claims.0.status', 'APPROVED');
+    }
+
+    /** The team is brought in by its owner; its members never press Join themselves. */
+    #[Test]
+    public function a_team_member_who_never_joined_is_tracked_and_counts_for_the_team(): void
+    {
+        $event = Event::create(['title' => 'Team board', 'type' => 'SNAKES_LADDERS', 'mode' => 'TEAM', 'access_mode' => 'INVITE', 'is_listed' => true]);
+        $board = $event->board()->create(['size' => 'SIZE_5X5', 'requires_approval' => false]);
+        Tile::create(['board_id' => $board->id, 'position' => 0, 'type' => 'NORMAL', 'task_id' => $this->task('Zalcano shard')->id, 'required_count' => 2]);
+
+        $owner = User::factory()->create(['osrs_username' => 'Team Owner']);
+        $team = Team::create(['name' => 'Blue', 'owner_id' => $owner->id]);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $owner->id, 'role' => 'OWNER']);
+        TeamMember::create(['team_id' => $team->id, 'user_id' => $this->player->id, 'role' => 'MEMBER']);
+
+        $this->api()->getJson('/api/plugin/v1/events')->assertJsonCount(0, 'events');
+
+        BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+        EventParticipant::create(['event_id' => $event->id, 'user_id' => $owner->id]);
+
+        $this->api()->getJson('/api/plugin/v1/events')
+            ->assertJsonPath('events.0.title', 'Team board')
+            ->assertJsonPath('watch', ['zalcano shard']);
+
+        $report = fn (string $rsn) => $this->completion('Zalcano shard', ['rsn' => $rsn, 'context' => ['kill_count' => 50]]);
+        $this->api()->postJson('/api/plugin/v1/completions', $report('Iron Sample'))->assertJsonPath('progress.0.done', 1);
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.PluginToken::issueFor($owner))
+            ->postJson('/api/plugin/v1/completions', $report('Team Owner'))
+            ->assertJsonPath('claims.0.status', 'APPROVED');
+    }
+
     /** No kill count - a plain item drop - so each report is its own event. */
     #[Test]
     public function reports_without_a_kill_count_each_count_once(): void
@@ -1047,6 +1113,27 @@ class RunelitePluginApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('claims.0.status', 'PENDING');
 
+        $this->assertSame(['kill_count_dropped'], PluginCompletion::whereNotNull('doubts')->sole()->doubts);
+    }
+
+    #[Test]
+    public function an_alts_kill_count_is_not_judged_against_the_mains(): void
+    {
+        OsrsAccount::create(['user_id' => $this->player->id, 'username' => 'Second Sample', 'position' => 1]);
+        $this->trustingCard();
+        $kill = fn (string $rsn, int $killCount, int $minutesAgo) => $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Tanzanite fang', [
+            'kind' => 'npc_kill',
+            'rsn' => $rsn,
+            'occurred_at' => now()->subMinutes($minutesAgo)->toIso8601String(),
+            'context' => ['npc_name' => 'Zulrah', 'kill_count' => $killCount],
+        ]))->assertCreated();
+
+        $kill('Iron Sample', 2170, 4);
+        $kill('Second Sample', 12, 3);
+        $kill('Iron Sample', 2171, 2);
+        $this->assertSame(0, PluginCompletion::whereNotNull('doubts')->count());
+
+        $kill('second_sample', 11, 1);
         $this->assertSame(['kill_count_dropped'], PluginCompletion::whereNotNull('doubts')->sole()->doubts);
     }
 

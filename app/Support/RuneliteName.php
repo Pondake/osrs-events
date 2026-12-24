@@ -90,8 +90,11 @@ class RuneliteName
     /** Spaces, underscores and hyphens are the same character in an OSRS name. */
     public static function sameRsn(?string $a, ?string $b): bool
     {
-        $clean = fn (?string $rsn) => mb_strtolower(trim(preg_replace('/[\s_\-]+/u', ' ', (string) $rsn)));
+        return self::normalizeRsn($a) !== '' && self::normalizeRsn($a) === self::normalizeRsn($b);
+    }
 
-        return $clean($a) !== '' && $clean($a) === $clean($b);
+    public static function normalizeRsn(?string $rsn): string
+    {
+        return mb_strtolower(trim(preg_replace('/[\s_\-]+/u', ' ', (string) $rsn)));
     }
 }
