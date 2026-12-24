@@ -23,7 +23,7 @@
                         class="h-3 w-auto sm:h-4"
                         :class="ship.sunk ? 'opacity-30 grayscale' : ''"
                     />
-                    <span v-if="battle.dealtAt" class="text-xs text-muted tabular-nums max-md:hidden">{{ $t('battleship.counts', { shots: team.shots, hits: team.hits }) }}</span>
+                    <span v-if="battle.dealtAt" class="text-xs text-muted tabular-nums max-md:hidden">{{ $tChoice('battleship.shots_count', team.shots, { count: team.shots }) + ', ' + $tChoice('battleship.hits_count', team.hits, { count: team.hits }) }}</span>
                     <span v-else class="inline-flex items-center gap-1 text-xs" :class="team.ready ? 'text-success' : 'text-muted'">
                         <u-icon :name="team.ready ? 'i-lucide-check' : 'i-lucide-clock'" class="size-3.5 shrink-0" />
                         {{ $t(team.ready ? 'battleship.fleet_ready' : 'battleship.fleet_waiting') }}
