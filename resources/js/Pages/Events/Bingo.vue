@@ -47,7 +47,7 @@
                         <!-- Bingo had no way of saying you were playing at
                              all: taking part was inferred from having claimed
                              a square, so an empty card meant an empty event. -->
-                        <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && status !== 'deleted'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
+                        <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && status !== 'deleted'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :entry="teamEntry" :quiet="canEdit" size="sm" />
 
                         <u-button
                             v-if="status === 'ended' && rows.length && !replay.active.value"
@@ -164,7 +164,9 @@
                     color="warning"
                     variant="subtle"
                     class="mb-6"
-                    :title="$t('bingo.no_team')"
+                    :title="$t(teamEntry.hostAssigns ? 'events.team_waiting_title' : 'bingo.no_team')"
+                    :description="teamEntry.hostAssigns ? $t('events.team_waiting_desc') : undefined"
+                    :actions="teamEntry.choices.length ? [{ label: $t('events.choose_team'), color: 'neutral', variant: 'outline', onClick: () => (showTeamEntry = true) }] : undefined"
                 />
 
                 <!-- Closing the list right after creating the event left a
@@ -691,6 +693,10 @@
             </template>
         </client-only>
     </u-main>
+
+    <client-only>
+        <team-entry-modal v-model:open="showTeamEntry" :event-id="liveEvent.id" :teams="teamOptions" :entry="teamEntry" />
+    </client-only>
 </template>
 
 <script setup>
@@ -719,6 +725,8 @@ import EventNotices from '@/Components/EventNotices.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
+import TeamEntryModal from '@/Components/TeamEntryModal.vue';
+import { NO_TEAM_ENTRY } from '@/Support/teamSelect';
 import RequirementRail from '@/Components/RequirementRail.vue';
 import EventReplayBar from '@/Components/EventReplayBar.vue';
 import { useBingoTimeline } from '@/Composables/useBingoTimeline';
@@ -783,6 +791,8 @@ const props = defineProps({
     // could be brought in — see TeamEntryModal.
     needsTeam: { type: Boolean, default: false },
     teamOptions: { type: Array, default: () => [] },
+    // The event's own teams and whether this reader may still pick, see EventParticipationService::teamEntry().
+    teamEntry: { type: Object, default: () => NO_TEAM_ENTRY },
     // The podium, in the order it was earned — see EventFinishService.
     // `hasWon` above is still computed live because it drives this card's own
     // highlighting; this is the recorded, ordered version of the same fact,
@@ -1488,11 +1498,15 @@ function warmDialog() {
 const squareReviewModalOpen = ref(false);
 const squareReviewClaims = ref([]);
 
+const showTeamEntry = ref(false);
+
 const moreItems = computed(() => [
+    ...(props.teamEntry.canChange ? [{ key: 'team', label: trans('events.team_change'), icon: 'i-lucide-users' }] : []),
     { key: 'leave', label: trans('events.leave_event'), icon: 'i-lucide-log-out', color: 'error' },
 ]);
 
 function onMore(key) {
+    if (key === 'team') showTeamEntry.value = true;
     if (key === 'leave') {
         router.delete(`/events/${liveEvent.value.id}/join`, {
             preserveScroll: true,

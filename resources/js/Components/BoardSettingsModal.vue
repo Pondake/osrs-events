@@ -113,17 +113,16 @@
                 </template>
                 <template #teams>
                     <team-fields
-                        v-model="teamToAdd"
+                        :form="form"
                         :assigned="assignedTeams"
                         :available="availableTeams"
                         :loading="loadingTeams"
                         :adding="addingTeam"
                         :is-pair="isBattle"
                         :locked="Boolean(board?.sea?.dealt)"
-                        is-edit
                         @add="addTeam"
                         @remove="removeTeam"
-                        @create="createTeam"
+                        @create="creatingTeam = true"
                     />
                 </template>
             </u-tabs>
@@ -182,7 +181,7 @@
 
                 <template #teams>
                     <team-fields
-                        v-model="teamToAdd"
+                        :form="form"
                         :assigned="assignedTeams"
                         :available="availableTeams"
                         :loading="loadingTeams"
@@ -191,12 +190,12 @@
                         :locked="Boolean(board?.sea?.dealt)"
                         @add="addTeam"
                         @remove="removeTeam"
-                        @create="createTeam"
+                        @create="creatingTeam = true"
                     />
                 </template>
             </u-stepper>
 
-            <team-settings-modal v-if="creatingTeam !== null" v-model:open="creatingTeam" :reload="['flash']" @created="pickNewTeam" />
+            <team-settings-modal v-if="creatingTeam !== null" v-model:open="creatingTeam" for-event @draft="addNewTeam" />
         </template>
 
         <template #footer>
@@ -384,6 +383,9 @@ function blankForm() {
         // removed one at a time against their own endpoints, because those
         // writes have to land immediately rather than wait for a save.
         team_ids: [],
+        // Teams that will exist for this event only, stored along with it.
+        new_teams: [],
+        players_pick_team: true,
         // Which template this started from. The settings it carries are
         // applied here in the browser and arrive as ordinary fields; the
         // BOARD cannot work that way — it is up to 81 rows written after the
@@ -645,7 +647,6 @@ watch(() => form.access_mode, (mode) => {
 const assignedTeams = ref([]);
 const availableTeams = ref([]);
 const isBattle = computed(() => form.type === 'BATTLESHIP');
-const teamToAdd = ref(null);
 const addingTeam = ref(false);
 // null until it is asked for the first time.
 const creatingTeam = ref(null);
@@ -784,7 +785,6 @@ function seedFromBoard(board) {
         // assigned one to read back.
         assignedTeams.value = [];
         availableTeams.value = [];
-        teamToAdd.value = null;
         if (props.open && (board?.mode ?? 'SOLO') === 'TEAM') loadTeams();
 
         // The backend always keeps the true owner(s) as an editor regardless
@@ -1100,7 +1100,10 @@ function submit() {
                 delete payload.trust_runelite_completions;
             }
 
-            if (data.mode !== 'TEAM') delete payload.team_ids;
+            if (data.mode !== 'TEAM') {
+                delete payload.team_ids;
+                delete payload.new_teams;
+            }
 
             payload.draft_id = draftId.value;
 
@@ -1129,6 +1132,7 @@ function submit() {
         // team_ids is a create-only staging field; on edit the teams are
         // written one at a time against their own endpoints.
         delete payload.team_ids;
+        delete payload.new_teams;
 
         if (data.type !== 'BINGO') {
             delete payload.bingo_size;
@@ -1203,6 +1207,7 @@ const FIELD_TABS = {
     discord_webhook_url: 'announcements',
     discord_announcements: 'announcements',
     team_ids: 'teams',
+    new_teams: 'teams',
 };
 
 const stepFor = (field) => (field === 'type' ? 'type' : FIELD_TABS[field]);
@@ -1256,7 +1261,7 @@ async function loadTeams() {
             // the same lifetime the rest of the form has.
             const staged = new Set(form.team_ids);
             const teams = data.teams ?? [];
-            assignedTeams.value = teams.filter((t) => staged.has(t.id));
+            assignedTeams.value = [...teams.filter((t) => staged.has(t.id)), ...form.new_teams.map(stagedTeam)];
             availableTeams.value = teams.filter((t) => !staged.has(t.id));
         }
     } catch (error) {
@@ -1274,18 +1279,22 @@ watch(() => form.mode, (mode) => {
     if (props.open && mode === 'TEAM' && !loadingTeams.value && !assignedTeams.value.length && !availableTeams.value.length) loadTeams();
 });
 
-let knownTeams = new Set();
+/** A new team belongs to this event alone, so there is nothing to find it by until it is stored. */
+async function addNewTeam(team) {
+    if (isEdit.value) {
+        await postTeam(team);
 
-function createTeam() {
-    knownTeams = new Set([...assignedTeams.value, ...availableTeams.value].map((team) => team.id));
-    creatingTeam.value = true;
+        return;
+    }
+
+    form.new_teams = [...form.new_teams, { ...team, id: crypto.randomUUID() }];
+    syncStagedTeams();
 }
 
-/** A team made from the select goes straight onto the event. */
-async function pickNewTeam() {
-    await loadTeams();
-    const fresh = availableTeams.value.filter((team) => !knownTeams.has(team.id));
-    if (fresh.length === 1) await addTeam(fresh[0].id);
+const stagedTeam = (team) => ({ ...team, event_id: 'new' });
+
+function syncStagedTeams() {
+    assignedTeams.value = [...assignedTeams.value.filter((team) => team.event_id !== 'new'), ...form.new_teams.map(stagedTeam)];
 }
 
 async function addTeam(id) {
@@ -1297,25 +1306,27 @@ async function addTeam(id) {
     if (!isEdit.value) {
         assignedTeams.value = [...assignedTeams.value, team];
         availableTeams.value = availableTeams.value.filter((t) => t.id !== team.id);
-        form.team_ids = assignedTeams.value.map((t) => t.id);
-        teamToAdd.value = null;
+        form.team_ids = [...form.team_ids, team.id];
 
         return;
     }
 
+    await postTeam({ team_id: team.id });
+}
+
+async function postTeam(body) {
     addingTeam.value = true;
 
     try {
         const response = await fetch(`${eventPath.value}/teams`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...xsrfHeader() },
-            body: JSON.stringify({ team_id: team.id }),
+            body: JSON.stringify(body),
             redirect: 'error',
         });
 
         if (!response.ok) throw new Error(`add team failed: ${response.status}`);
 
-        teamToAdd.value = null;
         await loadTeams();
     } catch (error) {
         console.error(error);
@@ -1328,8 +1339,9 @@ async function addTeam(id) {
 async function removeTeam(team) {
     if (!isEdit.value) {
         assignedTeams.value = assignedTeams.value.filter((t) => t.id !== team.id);
-        availableTeams.value = [...availableTeams.value, team].sort((a, b) => a.name.localeCompare(b.name));
-        form.team_ids = assignedTeams.value.map((t) => t.id);
+        form.new_teams = form.new_teams.filter((t) => t.id !== team.id);
+        form.team_ids = form.team_ids.filter((id) => id !== team.id);
+        if (team.event_id !== 'new') availableTeams.value = [...availableTeams.value, team].sort((a, b) => a.name.localeCompare(b.name));
 
         return;
     }

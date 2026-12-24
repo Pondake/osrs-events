@@ -21,11 +21,11 @@ class EventParticipationController extends Controller
     {
         $data = $request->validate([
             'token_or_code' => ['nullable', 'string'],
-            // A team of theirs to bring in with them. Whether they may is the
-            // service's call — owning or managing that team, not editing the
-            // event.
+            // Whether they may play in it is the service's call.
             'team_id' => ['nullable', 'uuid', 'exists:teams,id'],
         ]);
+
+        $wasIn = $participation->has($request->user(), $event);
 
         try {
             $participation->join($request->user(), $event, $data['token_or_code'] ?? null, $data['team_id'] ?? null);
@@ -37,11 +37,15 @@ class EventParticipationController extends Controller
                 return back()->withErrors($e->errors());
             }
 
+            if (filled($data['token_or_code'] ?? null) && $participation->awaitsTeamChoice($request->user(), $event)) {
+                return redirect()->route('events.show', [$event, 'join' => 1]);
+            }
+
             return back()->with('board-save-error', collect($e->errors())->flatten()->first());
         }
 
         return redirect()->route('events.show', $event)
-            ->with('board-save', trans('events.joined'));
+            ->with('board-save', trans($wasIn && isset($data['team_id']) ? 'events.team_changed' : 'events.joined'));
     }
 
     public function destroy(Request $request, Event $event, EventParticipationService $participation): RedirectResponse

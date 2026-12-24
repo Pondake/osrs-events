@@ -33,7 +33,7 @@
                             v-if="!joined && !needsInvite && !isPaused && status !== 'ended'"
                             :event-id="liveEvent.id"
                             :needs-team="needsTeam"
-                            :teams="teamOptions"
+                            :teams="teamOptions" :entry="teamEntry"
                             :quiet="canEdit || isCaptain"
                             size="sm"
                         />
@@ -70,7 +70,7 @@
                     :icon="notice.icon"
                     :title="$t(`battleship.${notice.key}`)"
                     :description="notice.desc ? $t(`battleship.${notice.desc}`) : undefined"
-                    :actions="canEdit && notice.key === 'blocked_teams' ? [{ label: $t('battleship.pick_teams'), color: 'neutral', variant: 'outline', onClick: () => openSettings('teams') }] : undefined"
+                    :actions="canEdit && notice.key === 'blocked_teams' ? [{ label: $t('battleship.pick_teams'), color: 'neutral', variant: 'outline', onClick: () => openSettings('teams') }] : notice.key === 'no_team' && teamEntry.choices.length ? [{ label: $t('events.choose_team'), color: 'neutral', variant: 'outline', onClick: () => (showTeamEntry = true) }] : undefined"
                     orientation="horizontal"
                     class="mb-6"
                 />
@@ -230,6 +230,10 @@
             </template>
         </client-only>
     </u-main>
+
+    <client-only>
+        <team-entry-modal v-model:open="showTeamEntry" :event-id="liveEvent.id" :teams="teamOptions" :entry="teamEntry" />
+    </client-only>
 </template>
 
 <script setup>
@@ -260,6 +264,8 @@ import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
+import TeamEntryModal from '@/Components/TeamEntryModal.vue';
+import { NO_TEAM_ENTRY } from '@/Support/teamSelect';
 import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
 
@@ -287,6 +293,8 @@ const props = defineProps({
     canStream: { type: Boolean, default: true },
     needsTeam: { type: Boolean, default: false },
     teamOptions: { type: Array, default: () => [] },
+    // The event's own teams and whether this reader may still pick, see EventParticipationService::teamEntry().
+    teamEntry: { type: Object, default: () => NO_TEAM_ENTRY },
     joined: { type: Boolean, default: false },
     canEdit: { type: Boolean, default: false },
     shareVisits: { type: Number, default: null },
@@ -416,7 +424,7 @@ const notice = computed(() => {
     if ((status.value === 'live' || (props.canEdit && battle.value.blocker === 'teams')) && battle.value.blocker) return { key: `blocked_${battle.value.blocker}`, color: 'warning', icon: 'i-lucide-triangle-alert' };
     if (status.value === 'live') return { key: 'starting', color: 'primary', icon: 'i-lucide-hourglass' };
 
-    return props.joined && !props.myTeamId && !props.canEdit ? { key: 'no_team', color: 'warning', icon: 'i-lucide-users' } : null;
+    return props.joined && !props.myTeamId && !props.canEdit ? { key: props.teamEntry.hostAssigns ? 'team_waiting' : 'no_team', color: 'warning', icon: 'i-lucide-users' } : null;
 });
 
 // ------------------------------------------------------------------ live
@@ -543,11 +551,15 @@ function onManage(key) {
     if (key === 'review') reviewAll();
 }
 
+const showTeamEntry = ref(false);
+
 const moreItems = computed(() => [
+    ...(props.teamEntry.canChange ? [{ key: 'team', label: trans('events.team_change'), icon: 'i-lucide-users' }] : []),
     { key: 'leave', label: trans('events.leave_event'), icon: 'i-lucide-log-out', color: 'error' },
 ]);
 
 function onMore(key) {
+    if (key === 'team') showTeamEntry.value = true;
     if (key !== 'leave') return;
 
     router.delete(`/events/${liveEvent.value.id}/join`, {

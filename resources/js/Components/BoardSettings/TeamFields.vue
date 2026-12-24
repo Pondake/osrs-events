@@ -2,18 +2,8 @@
     <div class="py-2 space-y-4">
         <p class="text-sm text-muted">{{ $t(isPair ? 'battleship.teams_step_desc' : 'admin.team_assignment_desc') }}</p>
 
-        <u-alert
-            v-if="!isPair && !loading && !assigned.length && !available.length"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-users"
-            :title="$t('admin.teams_none_title')"
-            :description="isEdit ? $t('admin.teams_none_desc_edit') : $t('admin.teams_none_desc')"
-            :actions="[{ label: $t('teams.create_team'), color: 'neutral', variant: 'outline', onClick: () => emit('create') }]"
-        />
-
         <team-pair
-            v-else-if="isPair"
+            v-if="isPair"
             :assigned="assigned"
             :available="available"
             :loading="loading"
@@ -25,16 +15,19 @@
         />
 
         <template v-else>
-            <div class="flex gap-2">
+            <div class="flex flex-col sm:flex-row gap-2">
+                <u-button icon="i-lucide-plus" class="shrink-0 justify-center" :label="$t('admin.new_team')" :loading="adding" @click="emit('create')" />
                 <u-select
-                    :model-value="modelValue"
-                    :items="teamItems(available)"
+                    v-if="available.length"
+                    :model-value="null"
+                    :items="teamItems(available, false)"
                     :placeholder="$t('admin.select_team_placeholder')"
+                    :aria-label="$t('admin.select_team_placeholder')"
                     :loading="loading"
+                    :disabled="adding"
                     class="w-full"
-                    @update:model-value="(v) => (v === CREATE_TEAM ? emit('create') : emit('update:modelValue', v))"
+                    @update:model-value="(id) => emit('add', id)"
                 />
-                <u-button icon="i-lucide-plus" :aria-label="$t('admin.add_team')" :disabled="!modelValue" :loading="adding" @click="emit('add', modelValue)" />
             </div>
 
             <!-- Headed and counted. The list was an unlabelled box under a
@@ -50,11 +43,8 @@
                     <div v-for="team in assigned" :key="team.id" class="flex items-center gap-3 px-3 py-2">
                         <u-icon name="i-lucide-users" class="size-4 text-primary shrink-0" />
                         <span class="text-sm min-w-0 flex-1 truncate">{{ team.name }}</span>
-                        <!-- Which Discord server it belongs to, since that
-                             is what decides who can see it at all. A team
-                             without one is private to its members. -->
                         <u-badge
-                            :label="team.guild_name || $t('teams.private_team')"
+                            :label="team.event_id ? $tChoice('events.team_players', team.members_count ?? 0, { count: team.members_count ?? 0 }) : team.guild_name || $t('teams.private_team')"
                             :color="team.guild_name ? 'info' : 'neutral'"
                             variant="subtle"
                             size="sm"
@@ -66,37 +56,30 @@
                 </div>
             </div>
 
-            <!-- Says the two things people were left guessing at: this is not
-                 the last chance, and members are managed elsewhere. Adding a
-                 whole team-builder to this step would put a second CRUD
-                 inside a five-step form. -->
-            <u-alert
-                color="neutral"
-                variant="subtle"
-                icon="i-lucide-info"
-                :description="isEdit ? $t('admin.team_assignment_later_edit') : $t('admin.team_assignment_later')"
-                :actions="[{ label: $t('nav.teams'), color: 'neutral', variant: 'outline', to: '/teams', target: '_blank' }]"
-            />
         </template>
+
+        <u-switch
+            v-model="form.players_pick_team"
+            :label="$t('admin.players_pick_team')"
+            :description="$t(form.players_pick_team ? 'admin.players_pick_team_on' : 'admin.players_pick_team_off')"
+        />
     </div>
 </template>
 
 <script setup>
 import TeamPair from '@/Components/BoardSettings/TeamPair.vue';
-import { CREATE_TEAM, teamItems } from '@/Support/teamSelect';
+import { teamItems } from '@/Support/teamSelect';
 
 defineProps({
+    form: { type: Object, required: true },
     assigned: { type: Array, default: () => [] },
     available: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     adding: { type: Boolean, default: false },
-    isEdit: { type: Boolean, default: false },
     // A battle: exactly two places.
     isPair: { type: Boolean, default: false },
     locked: { type: Boolean, default: false },
-    // The team currently picked in the dropdown, not yet added.
-    modelValue: { type: String, default: null },
 });
 
-const emit = defineEmits(['update:modelValue', 'add', 'remove', 'create']);
+const emit = defineEmits(['add', 'remove', 'create']);
 </script>

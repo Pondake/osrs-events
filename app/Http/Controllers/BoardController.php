@@ -22,8 +22,8 @@ use App\Services\BattleshipService;
 use App\Services\BingoService;
 use App\Services\BoardAccessService;
 use App\Services\BoardLeaderboardService;
-use App\Services\BoardRouteService;
 use App\Services\BoardReviewService;
+use App\Services\BoardRouteService;
 use App\Services\DiscordAnnouncer;
 use App\Services\EventFinishService;
 use App\Services\EventNotificationService;
@@ -55,7 +55,7 @@ class BoardController extends Controller
     /** How many of your own events the hub shows before "view all". */
     private const HUB_SLICE = 3;
 
-    private const EVENT_FIELDS = ['title', 'type', 'metric', 'description', 'mode', 'access_mode', 'required_guild_id', 'is_listed', 'start_date', 'end_date', 'finish_rule', 'discord_webhook_url', 'discord_announcements', 'allow_alts'];
+    private const EVENT_FIELDS = ['title', 'type', 'metric', 'description', 'mode', 'access_mode', 'required_guild_id', 'is_listed', 'start_date', 'end_date', 'finish_rule', 'discord_webhook_url', 'discord_announcements', 'allow_alts', 'players_pick_team'];
 
     private const BOARD_FIELDS = ['size', 'dice_roll_limit', 'requires_approval', 'trust_runelite_completions'];
 
@@ -582,6 +582,7 @@ class BoardController extends Controller
             // it. Empty for everyone else, including a plain member, who is
             // pointed at their team's owner instead.
             'teamOptions' => $user === null ? [] : app(EventParticipationService::class)->enterableTeams($user, $event),
+            'teamEntry' => app(EventParticipationService::class)->teamEntry($user, $event),
             'joined' => $user !== null && ! $event->trashed() && app(EventParticipationService::class)->has($user, $event),
             'canEdit' => $canEdit,
             'quickFill' => $canEdit && $user->hasQuickFill(),
@@ -833,6 +834,7 @@ class BoardController extends Controller
             // per team too, so joining one needs a team the same way.
             'needsTeam' => $user !== null && app(EventParticipationService::class)->needsTeam($user, $event),
             'teamOptions' => $user === null ? [] : app(EventParticipationService::class)->enterableTeams($user, $event),
+            'teamEntry' => app(EventParticipationService::class)->teamEntry($user, $event),
             'joined' => ! $event->trashed() && app(EventParticipationService::class)->has($user, $event),
             'standings' => $bingoNamesArePublic
                 ? $bingo->standings($event, $card)
@@ -938,6 +940,7 @@ class BoardController extends Controller
             'canStream' => $namesArePublic,
             'needsTeam' => $user !== null && $participation->needsTeam($user, $event),
             'teamOptions' => $user === null ? [] : $participation->enterableTeams($user, $event),
+            'teamEntry' => app(EventParticipationService::class)->teamEntry($user, $event),
             'joined' => $participation->has($user, $event),
             'canEdit' => $canEdit,
             'shareVisits' => $canEdit ? $event->share_visits : null,
@@ -1003,6 +1006,10 @@ class BoardController extends Controller
             // to press Join on arrival would be asking twice.
             $participation->join($request->user(), $event, $token);
         } catch (ValidationException $e) {
+            if ($participation->awaitsTeamChoice($request->user(), $event)) {
+                return redirect()->route('events.show', [$event, 'join' => 1]);
+            }
+
             return redirect()->route('events.show', $event)->with('board-save-error', collect($e->errors())->flatten()->first() ?? trans('events.join_failed'));
         }
 
@@ -1081,6 +1088,10 @@ class BoardController extends Controller
             // against yet, so they ride along with the form that creates it.
             'team_ids' => ['nullable', 'array'],
             'team_ids.*' => ['uuid', 'exists:teams,id'],
+            'new_teams' => ['nullable', 'array', 'max:50'],
+            'new_teams.*.name' => ['required', 'string', 'max:255'],
+            'new_teams.*.icon_url' => ['nullable', 'string'],
+            'players_pick_team' => ['sometimes', 'boolean'],
             // Which template this started from, if any. Only its BOARD is
             // read here — the settings the form shows were applied in the
             // browser and arrive as ordinary fields, already validated above.
@@ -1103,7 +1114,7 @@ class BoardController extends Controller
             $data['mode'] = 'TEAM';
             $data['finish_rule'] = 'STOP';
 
-            if ($teamIds->count() > 2) {
+            if ($teamIds->count() + count($data['new_teams'] ?? []) > 2) {
                 throw ValidationException::withMessages(['team_ids' => trans('battleship.two_teams_only')]);
             }
         }
@@ -1192,6 +1203,12 @@ class BoardController extends Controller
                 BoardTeam::insert($teamIds->map(fn ($id) => [
                     'id' => (string) str()->uuid(), 'event_id' => $event->id, 'team_id' => $id,
                 ])->all());
+            }
+
+            if ($event->mode === 'TEAM') {
+                foreach ($data['new_teams'] ?? [] as $team) {
+                    $this->createEventTeam($event, $team);
+                }
             }
 
             // The board the template brought with it, if it brought one.
@@ -1286,6 +1303,7 @@ class BoardController extends Controller
             'win_lines.*' => [Rule::in(BingoCard::LINE_KINDS)],
             'free_shot_every' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:64'],
             'mode' => ['sometimes', 'in:SOLO,TEAM'],
+            'players_pick_team' => ['sometimes', 'boolean'],
             // Editable mid-event on purpose: a host who set out to run a
             // race and finds half the clan still playing can let it run on,
             // and one who wants to call it can say so. Changing the rule
@@ -1748,12 +1766,12 @@ class BoardController extends Controller
             // Already assigned, so already this event's business — listed
             // whether or not the viewer could otherwise see them, or a host
             // could not remove a team somebody else attached.
-            'assigned' => $event->eventTeams()->with('team')->get()->pluck('team'),
+            'assigned' => $event->eventTeams()->with(['team' => fn ($q) => $q->withCount('members')])->get()->pluck('team'),
             'available' => Team::query()
-                ->visibleTo($request->user())
+                ->where(fn ($q) => $q->where(fn ($visible) => $visible->visibleTo($request->user()))->orWhere('event_id', $event->id))
                 ->whereNotIn('id', $assignedTeamIds)
                 ->orderBy('name')
-                ->get(['id', 'name', 'guild_name']),
+                ->get(['id', 'name', 'guild_name', 'event_id']),
         ]);
     }
 
@@ -1762,9 +1780,30 @@ class BoardController extends Controller
     {
         $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
-        $data = $request->validate(['team_id' => ['required', 'uuid', 'exists:teams,id']]);
+        $data = $request->validate([
+            'team_id' => ['required_without:name', 'uuid', 'exists:teams,id'],
+            'name' => ['required_without:team_id', 'string', 'max:255'],
+            'icon_url' => ['nullable', 'string'],
+        ]);
 
-        abort_unless($asAdmin || Team::visibleTo($request->user())->whereKey($data['team_id'])->exists(), 403);
+        if (! isset($data['team_id'])) {
+            if ($refusal = app(BattleshipService::class)->teamChangeRefusal($event, '')) {
+                throw ValidationException::withMessages(['name' => trans($refusal)]);
+            }
+
+            $team = DB::transaction(fn () => $this->createEventTeam($event, $data));
+
+            return $request->expectsJson()
+                ? response()->json(['added' => true, 'id' => $team->id])
+                : back()->with('board-save', trans('admin.team_added'));
+        }
+
+        abort_unless(
+            Team::whereKey($data['team_id'])->where('event_id', $event->id)->exists()
+                || Team::visibleTo($request->user())->whereKey($data['team_id'])->exists()
+                || ($asAdmin && Team::whereKey($data['team_id'])->whereNull('event_id')->exists()),
+            403,
+        );
 
         if ($refusal = app(BattleshipService::class)->teamChangeRefusal($event, $data['team_id'])) {
             throw ValidationException::withMessages(['team_id' => trans($refusal)]);
@@ -1786,6 +1825,21 @@ class BoardController extends Controller
         return back()->with('board-save', trans('admin.team_added'));
     }
 
+    /**
+     * A team that exists for this event only. Its hosts run it, nobody is in it yet.
+     *
+     * @param  array{name: string, icon_url?: ?string}  $data
+     */
+    private function createEventTeam(Event $event, array $data): Team
+    {
+        $team = Team::create(['name' => $data['name'], 'icon_url' => $data['icon_url'] ?? null, 'event_id' => $event->id]);
+        BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+
+        AuditLog::record('board.team_added', $event, [], $team);
+
+        return $team;
+    }
+
     /** Ported from BoardsService::removeTeamFromBoard(). */
     public function removeTeam(Request $request, Event $event, Team $team, bool $asAdmin = false): RedirectResponse|JsonResponse
     {
@@ -1799,6 +1853,11 @@ class BoardController extends Controller
         $event->battleSea?->ships()->where('team_id', $team->id)->delete();
 
         AuditLog::record('board.team_removed', $event, [], $team);
+
+        // One somebody is in, or has played with, stays around to be put back.
+        if ($team->event_id === $event->id && ! $team->members()->exists() && ! $team->hasPlayed()) {
+            $team->delete();
+        }
 
         // Never a redirect to fetch(): it follows a 302 with the same method,
         // so back() turned this DELETE into DELETE /events/{event} and the
