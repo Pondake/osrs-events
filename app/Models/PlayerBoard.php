@@ -17,6 +17,12 @@ class PlayerBoard extends Model
         'last_roll_date' => 'datetime',
     ];
 
+    /** The stored counter is only reset by the next roll, so yesterday's still reads as used. */
+    public function rollsToday(): int
+    {
+        return $this->last_roll_date?->isToday() ? (int) $this->dice_rolls_today : 0;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
