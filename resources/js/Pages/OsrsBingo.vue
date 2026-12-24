@@ -44,8 +44,8 @@
         <guide-fill id="fill" :title="$t('landing.bingo.fill_title')" :body="$t('landing.bingo.fill_body')" :items="fillPoints">
             <guide-screenshot
                 corners
-                src="/videos/fill-card-poster-9a58b48f.webp"
-                :videos="['/videos/fill-card-9a3d61a4.webm', '/videos/fill-card-5c7748ae.mp4']"
+                src="/videos/fill-card-poster-be1ebceb.webp"
+                :videos="['/videos/fill-card-585fb876.webm', '/videos/fill-card-c423533b.mp4']"
                 :width="1288"
                 :height="1376"
                 :alt="$t('landing.bingo.video_fill_alt')"

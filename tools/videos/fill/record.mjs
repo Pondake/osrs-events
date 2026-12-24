@@ -166,11 +166,16 @@ await page.route('**/wiki/search*', (route) => route.fulfill({ json: { results: 
 ] } }));
 await page.route('**/wiki/tasks', (route) => route.fulfill({ json: { task } }));
 
-// Not offered as an idea as well, a moment before it is searched for.
+const first = JSON.parse(art('tinker', '--execute', "echo App\\Models\\Task::firstWhere('title', 'Fletch arrows')->toJson();").trim().split('\n').pop());
+let asked = false;
+
+// Opens with a task that has a count, and does not offer the one that is searched for next.
 await page.route('**/tasks/suggestions', async (route) => {
     const response = await route.fetch();
     const { tasks } = await response.json();
-    await route.fulfill({ response, json: { tasks: tasks.filter(({ title }) => title !== 'Vorkath') } });
+    const others = tasks.filter(({ title }) => !['Vorkath', first.title].includes(title));
+    await route.fulfill({ response, json: { tasks: asked ? others : [first, ...others] } });
+    asked = true;
 });
 
 await wait(700);
