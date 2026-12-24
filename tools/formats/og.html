@@ -1,0 +1,23 @@
+<!doctype html><html><head><style>
+@font-face { font-family: 'Cinzel Variable'; font-weight: 400 900; src: url('/resources/fonts/cinzel/cinzel-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url('fonts/InstrumentSans-Regular.ttf'); }
+body { margin: 0; width: 1200px; height: 630px; position: relative; overflow: hidden; background: #17110c center / cover; }
+.shade { position: absolute; inset: 0; background: linear-gradient(90deg, #17110c 0%, rgba(23, 17, 12, .92) 30%, rgba(23, 17, 12, .55) 46%, rgba(23, 17, 12, 0) 60%); }
+.text { position: absolute; left: 72px; top: 0; bottom: 0; width: 500px; display: flex; flex-direction: column; justify-content: center; }
+.brand { display: flex; align-items: center; gap: 12px; font: 700 26px 'Cinzel Variable'; color: #e8c46a; letter-spacing: .02em; margin-bottom: 34px; }
+.brand svg { width: 40px; height: 40px; shape-rendering: crispEdges; }
+h1 { margin: 0; font: 700 112px/0.95 'Cinzel Variable'; color: #f4e7c8; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+p { margin: 26px 0 0; font: 400 30px/1.35 'Instrument Sans'; color: #d6c7a8; }
+</style></head><body><div class="shade"></div>
+<div class="text"><div class="brand" id="brand">OSRS Events</div><h1 id="title"></h1><p id="line"></p></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+document.body.style.backgroundImage = `url(${q.get('img')})`;
+title.textContent = q.get('title');
+title.style.fontSize = `${q.get('size')}px`;
+line.textContent = q.get('line');
+brand.insertAdjacentHTML('afterbegin', await (await fetch('/resources/images/logo/osrs-events-logo-color.svg')).text());
+await Promise.all(['700 40px "Cinzel Variable"', '400 30px "Instrument Sans"'].map((f) => document.fonts.load(f)));
+await new Promise((r) => { const i = new Image(); i.onload = r; i.src = q.get('img'); });
+window.ready = true;
+</script></body></html>

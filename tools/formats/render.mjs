@@ -1,17 +1,29 @@
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SCENES = { battleship: 'battleship', bingo: 'bingo', snakes: 'snakes-ladders', 'ge-skill': 'skill-race', 'ge-drop': 'drop-race' };
-const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);
+// Link previews for the guides: the same scene, pushed right (shift) and
+// zoomed out to leave room for the title on the left.
+const OG = {
+    bingo: { scene: 'bingo', shift: 0.5, zoom: 0.56, size: 112, title: 'Bingo', line: 'Kills, drops and quests on one card. Clear a line with your clan.' },
+    'snakes-ladders': { scene: 'snakes', shift: 0.5, zoom: 0.6, size: 76, title: 'Snakes & Ladders', line: 'A task on every tile and a daily roll. Climb the ladders, dodge the snakes.' },
+    'skill-race': { scene: 'ge-skill', shift: 0.35, zoom: 0.74, size: 76, title: 'Skill of the Week', line: 'One skill, one week. The XP comes straight from the hiscores.' },
+    'drop-race': { scene: 'ge-drop', shift: 0.6, zoom: 0.8, size: 80, title: 'Drop Race', line: 'Pick a boss and race on kill count. Nobody has to post a screenshot.' },
+    battleship: { scene: 'battleship', shift: 0.5, zoom: 0.78, size: 84, title: 'Battleship', line: 'Finish a task to fire a shot. Sink their fleet before they sink yours.' },
+};
+const og = process.argv.includes('--og');
+const args = process.argv.slice(2).filter((a) => a !== '--og');
+const wanted = args.length ? args : Object.keys(og ? OG : SCENES);
 
 // Module scripts need http, not file://.
-const types = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
+const types = { '.svg': 'image/svg+xml', '.webp': 'image/webp', '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (shots.has(path)) return res.writeHead(200, { 'content-type': 'image/webp' }).end(shots.get(path));
     const file = /^\/(node_modules|resources)\//.test(path) ? join(ROOT, path) : join(import.meta.dirname, path);
     const body = await readFile(file).catch(() => null);
     if (!body) return res.writeHead(404).end();
@@ -21,7 +33,8 @@ const port = server.address().port;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 await mkdir(join(ROOT, 'public/images/formats'), { recursive: true });
-for (const scene of wanted) {
+const shots = new Map();
+for (const scene of og ? [] : wanted) {
     const page = await browser.newPage();
     page.on('pageerror', (e) => console.error(scene, e.message));
     await page.goto(`http://127.0.0.1:${port}/harness.html?scene=${scene}`);
@@ -31,6 +44,33 @@ for (const scene of wanted) {
     await writeFile(join(ROOT, 'public/images/formats', name), bytes);
     console.log(`/images/formats/${name}`);
     await page.close();
+}
+
+if (og) {
+    const MANIFEST = join(ROOT, 'resources/js/og-images.json');
+    const OUT = join(ROOT, 'public/images/og');
+    const manifest = JSON.parse(await readFile(MANIFEST, 'utf8'));
+    const existing = await readdir(OUT);
+    for (const name of wanted) {
+        const card = OG[name];
+        const page = await browser.newPage();
+        page.on('pageerror', (e) => console.error(name, e.message));
+        await page.goto(`http://127.0.0.1:${port}/harness.html?scene=${card.scene}&w=1200&h=630&shift=${card.shift}&zoom=${card.zoom}`);
+        const data = await page.waitForFunction(() => window.result, null, { timeout: 60000 }).then((h) => h.jsonValue());
+        shots.set(`/scene-${name}.webp`, Buffer.from(data.split(',')[1], 'base64'));
+        await page.setViewportSize({ width: 1200, height: 630 });
+        await page.goto(`http://127.0.0.1:${port}/og.html?${new URLSearchParams({ img: `/scene-${name}.webp`, title: card.title, line: card.line, size: card.size })}`);
+        await page.waitForFunction(() => window.ready, null, { timeout: 30000 });
+        // JPEG: a rendered scene as PNG is around a megabyte, and WhatsApp skips large previews.
+        const bytes = await page.screenshot({ type: 'jpeg', quality: 88 });
+        const file = `${name}-${createHash('md5').update(bytes).digest('hex').slice(0, 8)}.jpg`;
+        for (const old of existing.filter((f) => f !== file && new RegExp(`^${name}-[0-9a-f]{8}\\.(png|jpg)$`).test(f))) await rm(join(OUT, old));
+        await writeFile(join(OUT, file), bytes);
+        manifest[name] = `/images/og/${file}`;
+        console.log(manifest[name]);
+        await page.close();
+    }
+    await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 4)}\n`);
 }
 await browser.close();
 server.close();

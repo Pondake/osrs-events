@@ -76,6 +76,7 @@ export function useSeoData(options) {
         const image = resolved.value.image ?? DEFAULT_OG_IMAGE;
         return new URL(ogImages[image] ?? image, origin.value).toString();
     });
+    const imageType = computed(() => (/\.jpe?g$/.test(imageUrl.value) ? 'image/jpeg' : 'image/png'));
 
     /**
      * Anything that is not production says noindex, whatever the page asked.
@@ -100,5 +101,5 @@ export function useSeoData(options) {
         }));
     });
 
-    return { resolved, canonical, imageUrl, robots, jsonLdBlocks, Head };
+    return { resolved, canonical, imageUrl, imageType, robots, jsonLdBlocks, Head };
 }

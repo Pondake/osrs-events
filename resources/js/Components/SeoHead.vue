@@ -15,7 +15,7 @@
         <meta property="og:image" :content="imageUrl" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:type" :content="imageType" />
         <meta property="og:image:alt" :content="resolved.title" />
 
         <meta name="twitter:card" content="summary_large_image" />
@@ -47,5 +47,5 @@ const props = defineProps({
     options: { type: Object, required: true },
 });
 
-const { resolved, canonical, imageUrl, robots, Head } = useSeoData(() => props.options);
+const { resolved, canonical, imageUrl, imageType, robots, Head } = useSeoData(() => props.options);
 </script>
