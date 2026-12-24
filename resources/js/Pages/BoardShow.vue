@@ -46,7 +46,7 @@
                                 :label="$t('participants.open')"
                             />
                             <u-button
-                                v-if="canEdit"
+                                v-if="canEdit || adminEditUrl"
                                 :href="`/events/${liveBoard.id}/progress`"
                                 color="neutral"
                                 variant="outline"

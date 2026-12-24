@@ -116,6 +116,16 @@ test('a host sees a claim on the progress page and approves it there', async ({ 
 
     const row = host.locator('[data-progress-row]').filter({ hasText: 'Creator' });
     await expect(row).toContainText('1 of 25');
+
+    // An admin who does not host may look, and leaves the claim to the host.
+    const admin = await as('admin');
+    await admin.goto(`/events/${eventId(LADDER)}`);
+    await hydrated(admin);
+    await admin.getByRole('link', { name: 'Player progress' }).click();
+    const seen = admin.locator('[data-progress-row]').filter({ hasText: 'Creator' });
+    await expect(seen).toContainText('Waiting for review');
+    await expect(seen.getByRole('button', { name: /^Review/ })).toHaveCount(0);
+
     await row.getByRole('button', { name: 'Review the open claims of Creator' }).click();
     await host.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
 

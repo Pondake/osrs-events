@@ -8,6 +8,7 @@ use App\Models\BoardTeam;
 use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\PlayerBoard;
+use App\Models\Role;
 use App\Models\TargetProgress;
 use App\Models\Team;
 use App\Models\Tile;
@@ -187,6 +188,19 @@ class BoardProgressTest extends TestCase
 
         $this->get($url)->assertRedirect('/login');
         $this->actingAs(User::factory()->create(['osrs_username' => 'Player']))->get($url)->assertForbidden();
+    }
+
+    #[Test]
+    public function an_admin_who_does_not_host_may_look_but_gets_no_claims_to_review(): void
+    {
+        $this->claim($this->team('Waiting', 1), 1, 'PENDING');
+        $admin = User::factory()->create(['osrs_username' => 'Admin']);
+        $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
+
+        $props = $this->actingAs($admin)->get("/events/{$this->event->id}/progress")->assertOk()->viewData('page')['props'];
+
+        $this->assertSame('pending', $props['rows'][0]['state']);
+        $this->assertSame([], $props['pending']);
     }
 
     #[Test]
