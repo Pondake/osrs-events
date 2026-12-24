@@ -346,7 +346,7 @@
                                 <requirement-rail
                                     :required-count="square.requiredCount"
                                     :min-quantity="square.minQuantity"
-                                    :progress="progress[square.position] ?? 0"
+                                    :progress="progressOn(square)"
                                 />
                                 <!-- The icon grows when there is no label to
                                      share the square with — an unnamed square
@@ -668,7 +668,7 @@
                 :claim="claims[claimingSquare.position] ?? null"
                 :locked-by="lockLabel(claimingSquare)"
                 :requires-approval="liveCard.requiresApproval"
-                :progress="progress[claimingSquare.position] ?? 0"
+                :progress="progressOn(claimingSquare)"
                 :detail="detailFor(claimingSquare)"
                 :detail-loading="detailLoading"
                 :can-claim="canPlay && !isPaused && status !== 'upcoming' && !claimingSquare.hidden"
@@ -1246,6 +1246,10 @@ function onSquareFocus(event, square) {
 
 const mine = computed(() => new Set(props.completed));
 
+function progressOn(square) {
+    return mine.value.has(square?.position) ? square.requiredCount : props.progress[square?.position] ?? 0;
+}
+
 /**
  * The line the hovered square would finish, as positions.
  *
@@ -1401,7 +1405,7 @@ function squareTitle(square) {
     // corner — the badge is a reminder, this is what it means.
     const notices = [
         square.requiredCount > 1
-            ? trans('common.progress_notice', { done: props.progress[square.position] ?? 0, total: square.requiredCount })
+            ? trans('common.progress_notice', { done: progressOn(square), total: square.requiredCount })
             : null,
         square.minQuantity > 1 ? trans('common.min_quantity_notice', { n: square.minQuantity }) : null,
     ].filter(Boolean);

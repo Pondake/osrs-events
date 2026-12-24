@@ -156,7 +156,7 @@ class TileController extends Controller
         return response()->json([
             'tasks' => Task::whereIn('id', $ids)
                 ->whereNotNull('icon_url')
-                ->get(['id', 'title', 'icon_url', 'wiki_url', 'wiki_kind'])
+                ->get(['id', 'title', 'icon_url', 'wiki_url', 'wiki_kind', 'default_count'])
                 ->shuffle()
                 ->values(),
         ]);

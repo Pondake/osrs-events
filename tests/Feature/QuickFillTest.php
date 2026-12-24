@@ -8,7 +8,9 @@ use App\Models\Setting;
 use App\Models\Task;
 use App\Models\Tile;
 use App\Models\User;
+use App\Services\BingoFillService;
 use App\Services\BingoService;
+use App\Services\BoardFillService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\Test;
@@ -105,14 +107,29 @@ class QuickFillTest extends TestCase
     {
         [$owner, $event] = $this->event();
         $used = Task::create(['title' => 'Used', 'icon_url' => 'https://example.test/a.png']);
-        $free = Task::create(['title' => 'Free', 'icon_url' => 'https://example.test/b.png']);
+        $free = Task::create(['title' => 'Free', 'icon_url' => 'https://example.test/b.png', 'default_count' => 200]);
         $event->board->tiles()->create(['position' => 1, 'type' => 'NORMAL', 'task_id' => $used->id]);
 
         $this->actingAs($owner)->getJson("/events/{$event->id}/tasks/suggestions")
             ->assertOk()
             ->assertJsonCount(1, 'tasks')
-            ->assertJsonPath('tasks.0.id', $free->id);
+            ->assertJsonPath('tasks.0.id', $free->id)
+            ->assertJsonPath('tasks.0.default_count', 200);
 
         $this->actingAs(User::factory()->create())->getJson("/events/{$event->id}/tasks/suggestions")->assertForbidden();
+    }
+
+    #[Test]
+    public function random_tasks_bring_their_own_count(): void
+    {
+        [, $event] = $this->event();
+        [, $bingo] = $this->event('BINGO');
+        Task::create(['title' => 'Fletch arrows', 'default_count' => 200]);
+
+        app(BoardFillService::class)->fill($event->board);
+        app(BingoFillService::class)->fill($bingo->bingoCard);
+
+        $this->assertSame([200], $event->board->tiles()->whereNotNull('task_id')->pluck('required_count')->unique()->values()->all());
+        $this->assertSame([200], $bingo->bingoCard->squares()->whereNotNull('task_id')->pluck('required_count')->all());
     }
 }

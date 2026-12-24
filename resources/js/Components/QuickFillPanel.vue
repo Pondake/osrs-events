@@ -505,7 +505,7 @@ function change(changes) {
 }
 
 function fill(what) {
-    change({ ...what, count: 1, min: 1, type: 'NORMAL', target: null, free: false });
+    change({ ...what, count: what.task?.default_count ?? 1, min: 1, type: 'NORMAL', target: null, free: false });
     lookingAtTasks.value = false;
     reset();
     nextTick(() => focusOn(countField));

@@ -46,6 +46,17 @@ class RandomTaskPicker
     }
 
     /**
+     * How many times each of these tasks is asked for unless a host says otherwise.
+     *
+     * @param  array<int, string>  $taskIds
+     * @return Collection<string, int>
+     */
+    public function counts(array $taskIds): Collection
+    {
+        return Task::whereIn('id', $taskIds)->pluck('default_count', 'id');
+    }
+
+    /**
      * Tasks that are not in use yet, in random order, never repeating.
      * Fewer than asked for when the library runs out.
      *

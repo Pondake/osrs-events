@@ -35,6 +35,7 @@ class BingoFillService
             // The squares being rerolled count as in use too, so a new roll
             // lands on a different task rather than the one it replaces.
             $taskIds = $this->picker->pickUnused($targets->count(), $squares->pluck('task_id'));
+            $counts = $this->picker->counts($taskIds);
 
             foreach ($targets as $i => $square) {
                 if (! isset($taskIds[$i])) {
@@ -45,7 +46,7 @@ class BingoFillService
                     'task_id' => $taskIds[$i],
                     'title_override' => null,
                     'min_quantity' => 1,
-                    'required_count' => 1,
+                    'required_count' => $counts[$taskIds[$i]],
                 ]);
             }
 

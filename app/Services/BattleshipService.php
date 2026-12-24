@@ -55,9 +55,10 @@ class BattleshipService
                 ? $square->task_id === null && blank($square->title_override)
                 : in_array($square->position, $positions, true))->values();
             $taskIds = $this->picker->pickUnused($targets->count(), $squares->pluck('task_id'));
+            $counts = $this->picker->counts($taskIds);
 
             foreach ($taskIds as $i => $taskId) {
-                $targets[$i]->update(['task_id' => $taskId, 'title_override' => null, 'min_quantity' => 1, 'required_count' => 1]);
+                $targets[$i]->update(['task_id' => $taskId, 'title_override' => null, 'min_quantity' => 1, 'required_count' => $counts[$taskId]]);
             }
 
             return ['filled' => count($taskIds), 'left' => $targets->count() - count($taskIds)];

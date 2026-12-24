@@ -66,6 +66,7 @@ class TaskController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'icon_url' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
+            'default_count' => ['sometimes', 'integer', 'min:1', 'max:1000'],
         ]);
 
         Task::create(['id' => (string) str()->uuid(), ...$data]);
@@ -81,6 +82,7 @@ class TaskController extends Controller
             'title' => ['sometimes', 'string', 'max:255'],
             'icon_url' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
+            'default_count' => ['sometimes', 'integer', 'min:1', 'max:1000'],
         ]);
 
         $task->update($data);
