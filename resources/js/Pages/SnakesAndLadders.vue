@@ -60,16 +60,7 @@
         <section id="how-it-works">
             <h2 :class="prose.title">{{ $t('landing.snakes.how_title') }}</h2>
 
-            <guide-steps class="mt-10" :title="$t('landing.snakes.host_title')" :subtitle="$t('landing.snakes.host_subtitle')" :steps="hostSteps">
-                <template #media>
-                    <guide-screenshot
-                        src="/images/guides/snakes-tiles.webp"
-                        :width="1344"
-                        :height="1584"
-                        :alt="$t('landing.snakes.screenshot_editor_alt')"
-                    />
-                </template>
-            </guide-steps>
+            <guide-steps class="mt-10" :title="$t('landing.snakes.host_title')" :subtitle="$t('landing.snakes.host_subtitle')" :steps="hostSteps" />
 
             <guide-steps class="mt-16" :title="$t('landing.snakes.player_title')" :subtitle="$t('landing.snakes.player_subtitle')" :steps="playerSteps">
                 <template #media>
@@ -82,6 +73,19 @@
                 </template>
             </guide-steps>
         </section>
+
+        <section-divider />
+
+        <guide-fill id="fill" :title="$t('landing.snakes.fill_title')" :body="$t('landing.snakes.fill_body')" :items="fillPoints">
+            <guide-screenshot
+                corners
+                src="/videos/fill-board-poster-0d1f56ed.webp"
+                :videos="['/videos/fill-board-597cdb4b.webm', '/videos/fill-board-b6bd7c49.mp4']"
+                :width="1288"
+                :height="1376"
+                :alt="$t('landing.snakes.video_fill_alt')"
+            />
+        </guide-fill>
 
         <section-divider />
 
@@ -122,6 +126,7 @@ import { useSeoData } from '@/Composables/useSeo';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import GuideLayout from '@/Components/GuideLayout.vue';
 import GuideCta from '@/Components/GuideCta.vue';
+import GuideFill from '@/Components/GuideFill.vue';
 import GuideSteps from '@/Components/GuideSteps.vue';
 import GuideRows from '@/Components/GuideRows.vue';
 import GuideScreenshot from '@/Components/GuideScreenshot.vue';
@@ -151,8 +156,14 @@ const { resolved, canonical, imageUrl, imageType, robots, Head } = useSeoData({
 
 const BOARD_SIZES = ['SIZE_5X5', 'SIZE_7X7', 'SIZE_9X9'];
 
+const fillPoints = [1, 2, 3, 4].map((i) => ({
+    title: trans(`landing.snakes.fill_point${i}_title`),
+    description: trans(`landing.snakes.fill_point${i}_desc`),
+}));
+
 const sections = [
     { id: 'how-it-works', label: trans('landing.snakes.how_title') },
+    { id: 'fill', label: trans('landing.snakes.fill_title') },
     { id: 'why', label: trans('landing.snakes.why_title') },
     { id: 'sizes', label: trans('landing.snakes.sizes_title') },
     { id: 'modes', label: trans('landing.snakes.modes_title') },

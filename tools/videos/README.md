@@ -42,7 +42,7 @@ python tools/videos/plugin/styled.py render            # plugin demo, 16:9 and 9
 `restyle.py` wraps the frames from each clip's own `frames.py`, so the steps
 below still produce the raw material. Names: `intro`, `plugin-setup`,
 `bingo-review`, `sl-board`, `skill-race`, `drop-race`, `team-push`,
-`create-event`. Output lands in `styled/`.
+`create-event`, `fill-board`, `fill-card`. Output lands in `styled/`.
 
 The plugin demo holds the game for 2 s after each claim so the chat line can be
 read. `plugin/reddit.jsonl` is the 9:16 cut with sound; its claim and medal
@@ -100,6 +100,7 @@ committed.
 | `drop` | Drop race guide | as `race`, Zulrah kills |
 | `bingo` | Bingo guide | player and host recorded at once |
 | `create` | Clan events guide | `reset.php` seeds templates |
+| `fill` | S&L and bingo guides, host steps | `record.mjs board` or `card`; seeds itself, screenshots at `K=8` |
 | `push` | Bingo guide, teams | the notification is drawn on top; `score.php` |
 | `vertical` | 9:16 cuts for sharing | `bingo_seq.py` is the one-page-at-a-time bingo cut the guide and intro use |
 | `intro` | Home | built from the clips above; `cards.mjs` renders the title and step cards |

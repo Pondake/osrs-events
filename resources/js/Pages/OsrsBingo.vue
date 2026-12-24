@@ -24,17 +24,7 @@
         <section id="how-it-works">
             <h2 :class="prose.title">{{ $t('landing.bingo.how_title') }}</h2>
 
-            <guide-steps class="mt-10" :title="$t('landing.bingo.host_title')" :subtitle="$t('landing.bingo.host_subtitle')" :steps="hostSteps">
-                <template #media>
-                    <guide-screenshot
-                        src="/images/guides/bingo-editor.webp"
-                        :width="1024"
-                        :height="2232"
-                        crop="aspect-[4/5]"
-                        :alt="$t('landing.bingo.screenshot_editor_alt')"
-                    />
-                </template>
-            </guide-steps>
+            <guide-steps class="mt-10" :title="$t('landing.bingo.host_title')" :subtitle="$t('landing.bingo.host_subtitle')" :steps="hostSteps" />
 
             <guide-steps class="mt-16" :title="$t('landing.bingo.player_title')" :subtitle="$t('landing.bingo.player_subtitle')" :steps="playerSteps">
                 <template #media>
@@ -48,6 +38,19 @@
                 </template>
             </guide-steps>
         </section>
+
+        <section-divider />
+
+        <guide-fill id="fill" :title="$t('landing.bingo.fill_title')" :body="$t('landing.bingo.fill_body')" :items="fillPoints">
+            <guide-screenshot
+                corners
+                src="/videos/fill-card-poster-9a58b48f.webp"
+                :videos="['/videos/fill-card-9a3d61a4.webm', '/videos/fill-card-5c7748ae.mp4']"
+                :width="1288"
+                :height="1376"
+                :alt="$t('landing.bingo.video_fill_alt')"
+            />
+        </guide-fill>
 
         <section-divider />
 
@@ -104,6 +107,7 @@ import { trans } from 'laravel-vue-i18n';
 import SeoHead from '@/Components/SeoHead.vue';
 import GuideLayout from '@/Components/GuideLayout.vue';
 import GuideCta from '@/Components/GuideCta.vue';
+import GuideFill from '@/Components/GuideFill.vue';
 import GuideSteps from '@/Components/GuideSteps.vue';
 import BingoPreview from '@/Components/BingoPreview.vue';
 import GuideRows from '@/Components/GuideRows.vue';
@@ -135,8 +139,14 @@ const MODE_CARDS = [
     { completed: [0, 6, 18, 24], free: [12] },
 ];
 
+const fillPoints = [1, 2, 3, 4].map((i) => ({
+    title: trans(`landing.bingo.fill_point${i}_title`),
+    description: trans(`landing.bingo.fill_point${i}_desc`),
+}));
+
 const sections = [
     { id: 'how-it-works', label: trans('landing.bingo.how_title') },
+    { id: 'fill', label: trans('landing.bingo.fill_title') },
     { id: 'why', label: trans('landing.bingo.why_title') },
     { id: 'win-conditions', label: trans('landing.bingo.modes_title') },
     { id: 'teams', label: trans('landing.bingo.teams_title') },

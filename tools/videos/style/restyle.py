@@ -141,7 +141,14 @@ def setup():
     return m.frames, None, 5.0
 
 
+def fill(what, heading):
+    at, end = load('fill').clip(what)
+    return [lambda t=t: st.clip(at(t), heading) for t in span(0.2, end)], 0.6, 2.8 - 0.2
+
+
 CLIPS = {
+    'fill-board': lambda: fill('board', 'h-fill'),
+    'fill-card': lambda: fill('card', 'h-fill-card'),
     'sl-board': lambda: simple('sl-video', 'h-sl', span(0.3, 19.6), 0.7, 0.0),
     'skill-race': lambda: simple('race', 'h-race', fast([(2.99, 3.63), (5.99, 6.64), (8.82, 9.49), (11.83, 12.51)]), 0.6, 0.0),
     'drop-race': lambda: simple('drop', 'h-drop', fast([(3.03, 3.73), (6.03, 6.73), (8.87, 9.57), (11.87, 12.57)]), 0.6, 0.0),

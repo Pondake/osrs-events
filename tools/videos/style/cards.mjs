@@ -42,6 +42,8 @@ const pieces = {
   'h-drop': heading('Drop race', 'Kill counts ranked live, no screenshots'),
   'h-bingo': heading('Clan bingo', 'The player claims, the host approves'),
   'h-create': heading('Create an event', 'From a template to an invite link'),
+  'h-fill': heading('Fill the board', 'Click a tile, pick a task, drag a ladder into place'),
+  'h-fill-card': heading('Fill the card', 'Click a square, pick a task, on to the next'),
   'h-push': heading('Team push', 'Your phone knows when your team scores', 'center'),
   'tag-player': `<div class="tag"><i></i>Player view</div>`,
   'tag-host': `<div class="tag"><i></i>Host view</div>`,
@@ -60,8 +62,8 @@ const pieces = {
   'setup-5': step(5, 'Play', 'A kill that matches a square is claimed for you.'),
 };
 const only = process.argv.slice(2);
-const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM, proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined });
+const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, ignoreHTTPSErrors: true });
 for (const [name, html] of Object.entries(pieces)) {
   if (only.length && !only.includes(name)) continue;
   await p.setContent(`<html><head>${head}</head><body><div class="wrap">${html}</div></body></html>`);

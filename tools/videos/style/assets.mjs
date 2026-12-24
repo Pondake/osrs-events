@@ -44,8 +44,8 @@ const pieces = {
   vhead: `<div class="col">${brand('vbrand')}</div>`,
   vfoot: `<div class="col"><div class="url">osrs-events.com</div></div>`,
 };
-const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 1600, height: 600 }, deviceScaleFactor: 1 });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM, proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined });
+const p = await b.newPage({ viewport: { width: 1600, height: 600 }, deviceScaleFactor: 1, ignoreHTTPSErrors: true });
 for (const [name, html] of Object.entries(pieces)) {
   await p.setContent(`<html><head>${head}</head><body><div class="wrap">${html}</div></body></html>`);
   await p.waitForLoadState('networkidle'); await p.evaluate(() => document.fonts.ready);
