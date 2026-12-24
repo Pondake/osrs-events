@@ -22,7 +22,7 @@
         <meta property="og:image" :content="imageUrl" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:type" :content="imageType" />
         <meta property="og:image:alt" :content="resolved.title" />
 
         <meta name="twitter:card" content="summary_large_image" />
@@ -194,7 +194,7 @@ const discordInviteUrl = computed(() => page.value.props?.site?.discordInviteUrl
 
 const prose = GUIDE_PROSE;
 
-const { resolved, canonical, imageUrl, robots, Head } = useSeoData({
+const { resolved, canonical, imageUrl, imageType, robots, Head } = useSeoData({
     title: trans('beta.meta_title'),
     description: trans('beta.meta_desc'),
     image: 'beta',

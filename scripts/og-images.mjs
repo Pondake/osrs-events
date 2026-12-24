@@ -6,7 +6,8 @@
  *
  * Writes public/images/og/<name>-<hash>.png per variant and records the paths
  * in resources/js/og-images.json, which useSeoData reads: `default` for every
- * page without its own, the other names for pages that pass `image`.
+ * page without its own, `beta` for /beta. The format guides get theirs from
+ * tools/formats (`node tools/formats/render.mjs --og`), in the same manifest.
  *
  * The content hash is in the file name because Discord, X and Reddit cache a
  * preview by its URL for days, and WhatsApp ignores an og:image whose URL has
@@ -56,7 +57,6 @@ const C = {
     green: '#22c55e',
     greenFill: '#183823',
     goldFill: '#55462c',
-    ember: '#e0762f',
 };
 
 const TYPES = ['Snakes & Ladders', 'Bingo', 'Skill races', 'Drop races'];
@@ -78,34 +78,6 @@ const VARIANTS = [
         subtitle: 'Testers welcome',
         chips: TYPES,
         art: snakesBoard,
-    },
-    {
-        name: 'bingo',
-        subtitle: 'Bingo for OSRS clans',
-        detail: 'A card of goals, claimed with a screenshot. Line or full house wins.',
-        features: ['Discord', 'RuneLite plugin'],
-        art: bingoCard,
-    },
-    {
-        name: 'skill-race',
-        subtitle: 'Skill races for OSRS clans',
-        detail: 'Pick a skill, race on XP gained. Tracked from the hiscores.',
-        features: ['Discord', 'Wise Old Man'],
-        art: (assets) => raceBoard(assets.skillIcon),
-    },
-    {
-        name: 'drop-race',
-        subtitle: 'Drop races for OSRS clans',
-        detail: 'Pick a boss, race on kills. Tracked from the hiscores.',
-        features: ['Discord', 'Wise Old Man'],
-        art: (assets) => raceBoard(assets.bossIcon),
-    },
-    {
-        name: 'battleship',
-        subtitle: 'Battleship for OSRS clans',
-        detail: 'Hide your fleet, finish tasks, sink theirs.',
-        features: ['Discord', 'RuneLite plugin'],
-        art: seaBattle,
     },
 ];
 
@@ -151,99 +123,6 @@ function snakesBoard() {
         <path d="M${rx} ${ry + 34} C${rx} ${ry + 100} ${sx} ${sy - 90} ${sx} ${sy - 4}" stroke="#cf3d3d" stroke-width="3" fill="none" stroke-linecap="round"/>
         <path d="M${sx - 9} ${sy - 14} L${sx} ${sy - 1} L${sx + 9} ${sy - 13}" stroke="#cf3d3d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     `);
-}
-
-function bingoCard() {
-    const lineRow = 3;
-    const claimed = new Set(['left,0,1', 'left,1,0', 'left,5,1', 'left,7,0', 'right,0,0', 'right,2,1', 'right,5,0', 'right,6,1']);
-    const special = (band, row, col) => {
-        if (row === lineRow) return { fill: C.goldFill, edge: C.gold };
-        if (claimed.has(`${band},${row},${col}`)) return { fill: C.greenFill, edge: C.green };
-        return null;
-    };
-    const check = ([x, y], color) =>
-        `<path d="M${x - 12} ${y} L${x - 3} ${y + 9} L${x + 13} ${y - 9}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    let marks = '';
-    for (const band of Object.keys(BANDS)) for (let col = 0; col < 2; col++) marks += check(centre(band, lineRow, col), C.gold);
-    for (const key of claimed) {
-        const [band, row, col] = key.split(',');
-        marks += check(centre(band, Number(row), Number(col)), C.green);
-    }
-    return bands(special, marks);
-}
-
-/**
- * What is raced on, large, on the left; four ranked bars standing up on the
- * right. No names — a preview has no room to make them legible, and a
- * made-up name can turn out to be somebody's character.
- */
-function raceBoard(icon) {
-    const fills = [C.gold, C.ember, C.green, C.red];
-    const shares = [1, 0.78, 0.56, 0.38];
-    const [ix, iy] = [BANDS.left + (STEP + TILE) / 2, BAND_TOP + 3.5 * STEP + TILE / 2];
-    const floor = BAND_TOP + BAND_ROWS * STEP - 8;
-    const maxHeight = floor - BAND_TOP;
-    const barWidth = (STEP + TILE - 3 * 8) / 4;
-    const bars = shares
-        .map((share, i) => {
-            const h = Math.round(maxHeight * share);
-            return `<rect x="${BANDS.right + i * (barWidth + 8)}" y="${floor - h}" width="${barWidth}" height="${h}" rx="6" fill="${fills[i]}" opacity=".85"/>`;
-        })
-        .join('');
-    return `<svg class="art" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">
-        <rect x="${BANDS.left}" y="${BAND_TOP}" width="${STEP + TILE}" height="${maxHeight}" rx="8" fill="${C.tile}" stroke="${C.tileEdge}"/>
-        <image href="${icon.src}" x="${ix - icon.width * 2}" y="${iy - icon.height * 2}" width="${icon.width * 4}" height="${icon.height * 4}" style="image-rendering:pixelated"/>
-        <rect x="${BANDS.right}" y="${BAND_TOP}" width="${STEP + TILE}" height="${maxHeight}" rx="8" fill="${C.tile}" stroke="${C.tileEdge}"/>
-        ${bars}
-    </svg>`;
-}
-
-/** Two strips of sea with a ship standing in each, one of them under fire. */
-function seaBattle() {
-    const water = { fill: '#1f5a73', edge: '#0f3546' };
-    const unit = TILE / 16;
-    const rects = (band, row, col, list) => list
-        .map(([color, x, y, w, h]) => `<rect x="${BANDS[band] + col * STEP + x * unit}" y="${BAND_TOP + row * STEP + y * unit}" width="${w * unit}" height="${h * unit}" fill="${color}"/>`)
-        .join('');
-    const fire = [
-        ['#a31d0e', 5, 7, 6, 5], ['#d8371a', 4, 5, 3, 6], ['#d8371a', 9, 4, 3, 7],
-        ['#ff7a1f', 6, 3, 4, 8], ['#ffc83d', 7, 6, 3, 5], ['#fff3c4', 8, 8, 1, 3],
-    ];
-    const splash = [
-        ['#8cc3d6', 5, 3, 6, 1], ['#8cc3d6', 3, 4, 2, 2], ['#8cc3d6', 11, 4, 2, 2], ['#8cc3d6', 2, 6, 1, 4], ['#8cc3d6', 13, 6, 1, 4],
-        ['#8cc3d6', 3, 10, 2, 2], ['#8cc3d6', 11, 10, 2, 2], ['#8cc3d6', 5, 12, 6, 1], ['#d9f0f7', 7, 7, 2, 2],
-    ];
-    // Bow up: four tiles tall, narrowing at the top.
-    const ship = (flag) => {
-        const height = (STEP * 3 + TILE) / unit;
-        const hull = [];
-        for (let y = 0; y < height; y++) {
-            const half = y < 16 ? Math.max(1, Math.round(6 * Math.sqrt(1 - ((16 - y) / 17) ** 2))) : 6;
-            hull.push(['#2b1a10', 8 - half, y, half * 2, 1.05]);
-            if (half > 1) hull.push(['#6f4322', 9 - half, y, half * 2 - 2, 1.05]);
-            if (half > 3) hull.push([y % 5 ? '#96663a' : '#7f532c', 11 - half, y, half * 2 - 6, 1.05]);
-        }
-        for (const y of [16, 32, 48]) hull.push(['#8d836d', 1, y + 4, 14, 1], ['#efe6cd', 1, y, 14, 4], ['#fffaf0', 2, y + 1, 12, 1], [flag, 7, y + 1, 2, 2]);
-        return hull;
-    };
-    const misses = [['left', 1, 1], ['left', 6, 0], ['right', 0, 0], ['right', 5, 1], ['right', 7, 0]];
-
-    return bands(() => water, [
-        rects('left', 2, 0, ship('#c0392b')),
-        rects('right', 1, 1, ship('#2d6cc0')),
-        rects('right', 2, 1, fire),
-        rects('right', 3, 1, fire),
-        ...misses.map(([band, row, col]) => rects(band, row, col, splash)),
-    ].join(''));
-}
-
-async function pngIcon(path) {
-    const buffer = await readFile(join(root, path));
-    return {
-        src: `data:image/png;base64,${buffer.toString('base64')}`,
-        width: buffer.readUInt32BE(16),
-        height: buffer.readUInt32BE(20),
-    };
 }
 
 function page(variant, assets) {
@@ -394,8 +273,6 @@ const logoSvg = (await readFile(join(root, 'resources/images/logo/osrs-events-lo
     .replace(/<svg[^>]*>/, '<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">');
 const assets = {
     logo: logoSvg,
-    skillIcon: await pngIcon('public/images/osrs/skills/woodcutting.png'),
-    bossIcon: await pngIcon('public/images/osrs/bosses/vorkath.png'),
 };
 
 const OUT_DIR = 'public/images/og';

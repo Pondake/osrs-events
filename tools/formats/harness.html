@@ -8,13 +8,18 @@
 import * as THREE from 'three';
 await Promise.all(['700 40px "Cinzel Variable"', '400 40px "Instrument Sans"', '700 40px "Instrument Sans"'].map((f) => document.fonts.load(f)));
 const q = new URLSearchParams(location.search);
-const w = 960, h = 540;
+const w = Number(q.get('w') ?? 960), h = Number(q.get('h') ?? 540);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(2); renderer.setSize(w, h);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 const { scene, camera } = await (await import(`./${q.get('scene')}.js`)).default(THREE, w, h);
+// ?shift=0.4 pushes the scene right, leaving room for text on the left.
+const shift = Number(q.get('shift') ?? 0);
+camera.zoom = Number(q.get('zoom') ?? 1);
+if (shift) { camera.aspect = (w * (1 + shift)) / h; camera.setViewOffset(w * (1 + shift), h, 0, 0, w, h); camera.updateProjectionMatrix(); }
+camera.updateProjectionMatrix();
 renderer.render(scene, camera);
 // Rendered at twice the size and scaled down: smoother edges than MSAA alone.
 const out = document.createElement('canvas'); out.width = w; out.height = h;

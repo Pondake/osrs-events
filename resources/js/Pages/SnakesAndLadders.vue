@@ -20,7 +20,7 @@
         <meta property="og:image" :content="imageUrl" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:type" :content="imageType" />
         <meta property="og:image:alt" :content="resolved.title" />
 
         <meta name="twitter:card" content="summary_large_image" />
@@ -143,9 +143,10 @@ const prose = GUIDE_PROSE;
 // via View::share('jsonLd', ...) straight into app.blade.php, specifically
 // to sidestep Inertia's own JSON-LD SSR gotcha (see that controller method's
 // own comment).
-const { resolved, canonical, imageUrl, robots, Head } = useSeoData({
+const { resolved, canonical, imageUrl, imageType, robots, Head } = useSeoData({
     title: trans('landing.snakes.meta_title'),
     description: trans('landing.snakes.meta_desc'),
+    image: 'snakes-ladders',
 });
 
 const BOARD_SIZES = ['SIZE_5X5', 'SIZE_7X7', 'SIZE_9X9'];
