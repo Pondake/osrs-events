@@ -120,7 +120,7 @@ class EventParticipationService
     /**
      * What the join dialog needs to know about the event's own teams.
      *
-     * @return array{hostAssigns: bool, canChange: bool, current: ?string, choices: list<array<string, mixed>>}
+     * @return array{hostAssigns: bool, playersPick: bool, canChange: bool, current: ?string, choices: list<array<string, mixed>>}
      */
     public function teamEntry(?User $user, Event $event): array
     {
@@ -131,6 +131,8 @@ class EventParticipationService
 
         return [
             'hostAssigns' => $isTeamEvent && ! $event->players_pick_team,
+            // Known without an account, unlike the choices below.
+            'playersPick' => $isTeamEvent && $event->players_pick_team && $this->eventTeams($event)->exists(),
             'canChange' => $current !== null && $this->mayChangeTeam($current, $event),
             'current' => $current?->id,
             'choices' => ! $choices ? [] : $this->eventTeams($event)

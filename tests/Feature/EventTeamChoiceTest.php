@@ -291,6 +291,25 @@ class EventTeamChoiceTest extends TestCase
     }
 
     #[Test]
+    public function a_visitor_without_an_account_learns_whether_there_is_a_team_to_pick(): void
+    {
+        $this->teamEvent();
+        $url = "/events/{$this->event->id}";
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('teamEntry.playersPick', false));
+
+        $this->eventTeam('Reds');
+        $this->app['auth']->forgetGuards();
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('teamEntry.playersPick', true)
+            ->where('teamEntry.choices', []));
+
+        $this->event->update(['players_pick_team' => false]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('teamEntry.playersPick', false)
+            ->where('teamEntry.hostAssigns', true));
+    }
+
+    #[Test]
     public function creating_an_event_makes_its_new_teams_too(): void
     {
         $host = User::factory()->create();
