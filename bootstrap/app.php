@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureSiteUnlocked;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireOsrsUsername;
 use App\Http\Middleware\SeeOtherAfterWrite;
+use App\Http\Middleware\StartSession;
 use App\Http\Middleware\ThrottlePerRoute;
 use App\Http\Middleware\TrackLastSeen;
 use Illuminate\Foundation\Application;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [SeeOtherAfterWrite::class]);
+        $middleware->web(prepend: [SeeOtherAfterWrite::class], replace: [BaseStartSession::class => StartSession::class]);
 
         $middleware->web(append: [
             // Changing a password signs you out everywhere else.

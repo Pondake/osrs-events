@@ -202,7 +202,7 @@ function submit() {
     if (isEdit.value) {
         form.patch(`/teams/${props.team.id}`, options);
     } else {
-        form.post('/teams', { ...options, ...(props.reload ? { only: props.reload } : {}), onSuccess: () => { isOpen.value = false; form.reset(); emit('created'); } });
+        form.post('/teams', { ...options, ...(props.reload ? { only: [...props.reload, 'flash'] } : {}), onSuccess: () => { isOpen.value = false; form.reset(); emit('created'); } });
     }
 }
 </script>
