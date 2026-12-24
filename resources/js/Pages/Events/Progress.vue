@@ -1,5 +1,5 @@
 <template>
-    <Head :title="$t('progress.title', { event: event.title })">
+    <Head :title="$t('progress.title', { heading, event: event.title })">
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
@@ -8,7 +8,7 @@
             <u-container class="py-12">
                 <u-breadcrumb :items="breadcrumbs" class="mb-4" />
 
-                <h1 class="text-3xl font-bold text-highlighted mb-8">{{ $t('progress.heading') }}</h1>
+                <h1 class="text-3xl font-bold text-highlighted mb-8">{{ heading }}</h1>
 
                 <u-card :ui="{ body: 'p-0 sm:p-0' }">
                     <p v-if="!rows.length" class="px-4 py-8 text-center text-sm text-muted">{{ $t('progress.nobody') }}</p>
@@ -138,6 +138,8 @@ const props = defineProps({
     pending: { type: Array, default: () => [] },
 });
 
+const heading = computed(() => trans(props.event.mode === 'TEAM' ? 'progress.heading_team' : 'progress.heading_solo'));
+
 const columns = 'lg:grid-cols-[minmax(0,1.2fr)_7rem_minmax(0,2fr)_minmax(0,1.2fr)_13rem]';
 
 const STATE_CLASS = {
@@ -181,6 +183,6 @@ const breadcrumbs = computed(() => [
     { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
     { label: trans('nav.events'), href: '/events' },
     { label: props.event.title, href: `/events/${props.event.id}` },
-    { label: trans('progress.heading') },
+    { label: heading.value },
 ]);
 </script>

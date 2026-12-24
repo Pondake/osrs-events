@@ -52,7 +52,7 @@
                                 variant="outline"
                                 size="sm"
                                 icon="i-lucide-chart-no-axes-gantt"
-                                :label="$t('progress.heading')"
+                                :label="$t(liveBoard.mode === 'TEAM' ? 'progress.heading_team' : 'progress.heading_solo')"
                             />
 
                             <!-- Phone and tablet only: from lg the sidebar's
