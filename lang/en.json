@@ -1388,6 +1388,7 @@
     "cms.too_deep": "Blocks are nested too deeply to render.",
     "cms.untitled": "Untitled page",
     "cms.view_live": "View live",
+    "common.beta": "Beta",
     "common.app_name": "OSRS Events",
     "common.back": "Back",
     "common.cancel": "Cancel",

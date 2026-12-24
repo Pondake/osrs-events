@@ -32,7 +32,7 @@ export const GUIDE_LINKS = [
     { to: '/osrs-bingo-tile-ideas', key: 'tile_ideas', labelKey: 'nav.tile_ideas', icon: 'i-lucide-list-checks' },
     { to: '/osrs-skill-race', key: 'skill_race', labelKey: 'nav.skill_race', icon: 'i-lucide-trophy' },
     { to: '/osrs-drop-race', key: 'drop_race', labelKey: 'nav.drop_race', icon: 'i-lucide-swords' },
-    { to: '/osrs-battleship', key: 'battleship', labelKey: 'nav.battleship', icon: 'i-lucide-ship' },
+    { to: '/osrs-battleship', key: 'battleship', labelKey: 'nav.battleship', icon: 'i-lucide-ship', beta: true },
     { to: '/osrs-clan-events', key: 'clan_events', labelKey: 'nav.clan_events', icon: 'i-lucide-users' },
     { to: '/osrs-event-ideas', key: 'event_ideas', labelKey: 'nav.event_ideas', icon: 'i-lucide-lightbulb' },
 ];

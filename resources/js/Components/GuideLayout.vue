@@ -4,6 +4,7 @@
             <header class="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div :class="$slots.media ? 'lg:col-span-6' : 'lg:col-span-7'">
                     <h1 class="text-4xl font-bold text-highlighted text-balance sm:text-5xl">{{ title }}</h1>
+                    <beta-badge v-if="beta" class="mt-3" />
                     <p class="mt-5 max-w-xl text-lg text-muted text-pretty">{{ description }}</p>
                     <div class="mt-8 flex flex-wrap gap-3 max-sm:*:grow max-sm:*:justify-center">
                         <slot name="cta" />
@@ -52,6 +53,7 @@ import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import GuideFacts from '@/Components/GuideFacts.vue';
 import SectionDivider from '@/Components/SectionDivider.vue';
+import BetaBadge from '@/Components/BetaBadge.vue';
 import { useGuides } from '@/Composables/useGuides';
 
 const { guideLinks } = useGuides();
@@ -64,6 +66,7 @@ const props = defineProps({
     // { label, value }[]
     quickFacts: { type: Array, default: () => [] },
     mediaClass: { type: String, default: 'max-w-lg' },
+    beta: { type: Boolean, default: false },
     // This page's own path, so it doesn't link to itself.
     currentPath: { type: String, required: true },
 });

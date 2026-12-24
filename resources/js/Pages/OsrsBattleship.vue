@@ -3,6 +3,7 @@
 
     <guide-layout
         current-path="/osrs-battleship"
+        beta
         :title="$t('landing.battleship.title')"
         :description="$t('landing.battleship.lead')"
         :sections="sections"

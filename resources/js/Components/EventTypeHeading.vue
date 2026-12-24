@@ -18,6 +18,7 @@
                 <u-icon :name="typeMeta.icon" class="size-4 text-primary shrink-0" />
                 <span class="text-sm font-medium text-primary">{{ typeMeta.label }}</span>
             </span>
+            <beta-badge v-if="typeMeta?.beta" />
 
             <!-- A dot rather than another pill, so status reads as state and
                  not as a second category.
@@ -87,6 +88,7 @@ import { computed, onMounted } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import { eventStatus } from '@/Support/board';
 import EventDateSpan from '@/Components/EventDateSpan.vue';
+import BetaBadge from '@/Components/BetaBadge.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
 import { reportShareVisit } from '@/Support/shareVisit';
 import { eventTypeMeta } from '@/Support/eventTypes';

@@ -18,7 +18,7 @@
                         <img v-if="idea.image" :src="idea.image" alt="" width="640" :height="idea.height" loading="lazy" class="aspect-square w-full shrink-0 self-start object-cover object-top ring ring-default sm:w-44" />
                         <battle-sea v-else v-bind="BATTLE_EXAMPLE" aria-hidden="true" class="w-full shrink-0 self-start sm:w-44!" />
                         <div class="flex flex-col">
-                            <h3 class="text-xl text-highlighted">{{ idea.title }}</h3>
+                            <h3 class="flex items-center gap-3 text-xl text-highlighted">{{ idea.title }}<beta-badge v-if="idea.beta" /></h3>
                             <p class="mt-1 text-sm text-primary">{{ idea.meta }}</p>
                             <p class="mt-3 grow text-muted text-pretty">{{ idea.desc }}</p>
                             <span class="mt-4 inline-flex items-center gap-1 font-medium text-primary">
@@ -69,6 +69,7 @@ import SeoHead from '@/Components/SeoHead.vue';
 import GuideLayout from '@/Components/GuideLayout.vue';
 import GuideCta from '@/Components/GuideCta.vue';
 import SectionDivider from '@/Components/SectionDivider.vue';
+import BetaBadge from '@/Components/BetaBadge.vue';
 import BattleSea from '@/Components/Battleship/BattleSea.vue';
 import { useGuides } from '@/Composables/useGuides';
 import { BATTLE_EXAMPLE } from '@/Support/battleship';
@@ -95,7 +96,7 @@ const supported = [
     idea(2, { to: '/osrs-bingo', image: '/videos/preview-bingo-poster-06a0891f.webp', height: 640 }),
     idea(3, { to: '/osrs-drop-race', image: '/videos/preview-drop-race-poster-9f0a46dd.webp', height: 804 }),
     idea(4, { to: '/osrs-skill-race', image: '/videos/preview-skill-race-poster-21db0f45.webp', height: 804 }),
-    ...(battleshipOpen.value ? [idea(7, { to: '/osrs-battleship', desc: trans('landing.event_ideas.idea7_desc_live') })] : []),
+    ...(battleshipOpen.value ? [idea(7, { to: '/osrs-battleship', beta: true, desc: trans('landing.event_ideas.idea7_desc_live') })] : []),
 ];
 
 // No event type behind these yet.

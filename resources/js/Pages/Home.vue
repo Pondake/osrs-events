@@ -89,6 +89,7 @@
                             <h3 class="flex items-center gap-2 text-lg text-highlighted" :class="{ 'sm:self-end': format.wide }">
                                 <u-icon :name="format.icon" class="size-5 shrink-0 text-primary" />
                                 {{ format.title }}
+                                <beta-badge v-if="format.beta" />
                             </h3>
                             <p class="mt-2 grow text-sm text-muted">{{ format.description }}</p>
                             <span class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
@@ -236,6 +237,7 @@ import BingoPreview from '@/Components/BingoPreview.vue';
 import BoardPreview from '@/Components/BoardPreview.vue';
 import EventTime from '@/Components/EventTime.vue';
 import SectionDivider from '@/Components/SectionDivider.vue';
+import BetaBadge from '@/Components/BetaBadge.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
@@ -282,7 +284,7 @@ const formats = [
     { key: 'snakes', to: '/osrs-snakes-and-ladders', icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
     { key: 'skill_race', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc'), bars: [{ width: 60, label: '+1.4M xp' }, { width: 48, label: '+1.1M xp' }, { width: 33, label: '+760K xp' }, { width: 19, label: '+430K xp' }] },
     { key: 'drop_race', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc'), bars: [{ width: 60, label: '312 kc' }, { width: 50, label: '258 kc' }, { width: 46, label: '241 kc' }, { width: 17, label: '87 kc' }] },
-    ...(battleshipOpen.value ? [{ key: 'battleship', wide: true, to: '/osrs-battleship', icon: 'i-lucide-ship', title: trans('home.feature_battleship_title'), description: trans('home.feature_battleship_desc') }] : []),
+    ...(battleshipOpen.value ? [{ key: 'battleship', wide: true, beta: true, to: '/osrs-battleship', icon: 'i-lucide-ship', title: trans('home.feature_battleship_title'), description: trans('home.feature_battleship_desc') }] : []),
 ];
 
 const guides = guideLinks.value.map((link) => ({
