@@ -78,23 +78,62 @@ export function geScene(THREE, w, h, screen, prop = 'logs', view = { from: [0.9,
     scene.add(scr);
     const glow = new THREE.PointLight('#ffc98a', 30, 12, 1.4); glow.position.set(0, 3.6, 4.8); scene.add(glow);
 
-    // Crowd, mostly backs to us, looking up at the screen.
-    const shirts = ['#6b4f8a', '#8a2f2f', '#2f5d8a', '#5f6b3a', '#7d7a80', '#a0702a', '#3a3a3a', '#2f7a5a', '#8a5a7a', '#4a4f8a', '#b0a080', '#5a3a2a'];
-    const hairs = ['#2a1a10', '#d9c38a', '#5a3a1a', '#111', '#8a3a1a', '#bbb'];
+    // Crowd: packed around the booth like the real one, most looking up at the
+    // screen, dressed the way a busy world is: robes, capes, armour, staffs.
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const pick = (list) => list[Math.floor(rand() * list.length)];
     const skins = ['#c99a6e', '#8a5a3a', '#e0b48a', '#6b4429', '#d6a77a'];
-    const hats = [null, null, 'santa', null, '#5a3a8a', null, 'party', null, null, '#2a5a2a', null, null];
-    const spots = [[-3.6, 6.0], [-2.2, 6.4], [-0.7, 6.6], [0.8, 6.5], [2.3, 6.2], [3.7, 5.8], [-4.4, 7.4], [-2.8, 7.8], [-1.3, 8.1], [0.3, 8.2], [1.8, 8.0], [3.3, 7.6], [4.7, 7.1], [-5.2, 5.6], [5.2, 5.3]];
-    spots.forEach(([x, z], i) => {
+    const hairs = ['#2a1a10', '#d9c38a', '#5a3a1a', '#111', '#8a3a1a', '#bbb'];
+    const outfits = [
+        { gear: { cape: 'fire' }, shirt: '#3a3a3a', legs: '#2a2a2a', hat: 'helm', hatColor: '#9aa0a8' },
+        { gear: { cape: 'fire' }, shirt: '#6b4f8a', legs: '#4a3a6a' },
+        { gear: { cape: 'fire', weapon: 'spear' }, shirt: '#c8c8c0', legs: '#c8c8c0', hat: 'helm', hatColor: '#c8c8c0' },
+        { gear: { robe: '#a8201c', trim: '#e0b030', weapon: 'staff', orb: '#ffd34a', shaft: '#c9a23a' }, hat: 'party', hatColor: '#e8d84a' },
+        { gear: { robe: '#1c1a1a', trim: '#a8201c', cape: '#1c1a1a' } },
+        { gear: { robe: '#262a3a', trim: '#8a8fa8', weapon: 'staff', orb: '#a050e0', shaft: '#3a2a4a' }, hat: 'wizard', hatColor: '#3a2a4a' },
+        { gear: { robe: '#e8e4da', trim: '#2a9a5a' } },
+        { gear: { cape: '#2f5d8a', trim: '#e8d84a' }, shirt: '#2f5d8a', legs: '#2a2a3a', hat: 'party', hatColor: '#2a52c9' },
+        { gear: { cape: '#8a2f2f', trim: '#f0f0f0', weapon: 'sword' }, shirt: '#4a4f58', legs: '#3a3f48', hat: 'helm', hatColor: '#4a4f58' },
+        { gear: { cape: '#2a6a3a', trim: '#c9a23a' }, shirt: '#3a6a3a', legs: '#2a4a2a' },
+        { gear: { weapon: 'staff', orb: '#4ad0e8' }, shirt: '#8a5a7a', legs: '#3a3328', hat: 'party', hatColor: '#c9302c' },
+        { gear: { pet: '#5a3a2a' }, shirt: '#111', legs: '#111', hat: '#111' },
+        { gear: { cape: '#c8c8c8', trim: '#5a5a5a' }, shirt: '#b0a080', legs: '#5a3a2a' },
+        { gear: { robe: '#6a1a5a', trim: '#e8d84a' }, hat: 'party', hatColor: '#f0f0f0' },
+    ];
+    const keepClear = (x, z) => Math.hypot(x - cx, z - cz) < 3.2 || Math.hypot(x, z) < 3.6;
+    const spots = [];
+    for (let tries = 0; spots.length < 46 && tries < 600; tries++) {
+        const a = (rand() - 0.5) * Math.PI * 1.5, r = 3.9 + rand() * 5.2;
+        const x = Math.sin(a) * r, z = Math.cos(a) * r;
+        if (!keepClear(x, z) && z >= -1.5) spots.push({ x, z, o: outfits[spots.length % outfits.length], watching: rand() < 0.75 });
+    }
+    // Cheering in the rows the camera sees whole: not the heads cut off at the
+    // bottom edge, not the far side of the booth.
+    spots.filter((p) => p.watching && Math.hypot(p.x - cx, p.z - cz) > 4.6 && Math.hypot(p.x - cx, p.z - cz) < 11)
+        .filter((p, k) => k % 2 === 0).slice(0, 8).forEach((p) => { p.cheer = true; });
+    for (const { x, z, o, watching, cheer } of spots) {
         const p = L.person({
-            shirt: shirts[i % shirts.length], hair: hairs[i % hairs.length], skin: skins[i % skins.length],
-            legs: i % 3 ? '#3a3328' : '#2a2a3a', hat: hats[i % hats.length],
-            arms: i === 2 || i === 9 ? 'cheer' : i === 4 ? 'up' : 'down',
+            skin: pick(skins), hair: pick(hairs), shirt: o.shirt ?? '#6b4f8a', legs: o.legs ?? '#3a3328',
+            hat: o.hat ?? null, hatColor: o.hatColor, gear: cheer ? { ...o.gear, weapon: null } : o.gear,
+            arms: cheer ? 'cheer' : 'down',
         });
         p.position.set(x, 0, z);
-        p.rotation.y = Math.PI + Math.atan2(x, z - 2) * 0.9;
-        p.children.forEach((c) => { if (c.position.y > 1.3) c.rotation.x = -0.25; });
+        p.rotation.y = watching ? Math.PI + Math.atan2(x, z - 2) * 0.9 : rand() * Math.PI * 2;
+        if (watching) p.children.forEach((c) => { if (c.position.y > 1.3 && !c.isGroup) c.rotation.x = -0.25; });
         scene.add(p);
-    });
+    }
+
+    // Fires on the floor: someone is always training Firemaking here.
+    const fire = (x, z) => {
+        const f = new THREE.Group();
+        for (let k = 0; k < 3; k++) { const log = box(0.5, 0.1, 0.12, '#4a2a14', 0, 0.06, 0); log.rotation.y = k * 1.05; f.add(log); }
+        f.add(cyl(0.01, 0.2, 0.5, 5, '#f08a1c', 0, 0.32, 0), cyl(0.01, 0.12, 0.34, 5, '#ffd85a', 0.05, 0.25, 0.04));
+        f.children.slice(3).forEach((m) => { m.material = new THREE.MeshBasicMaterial({ color: m.material.color }); });
+        const light = new THREE.PointLight('#ff9a3a', 4, 3.5, 1.6); light.position.y = 0.5; f.add(light);
+        f.position.set(x, 0, z); scene.add(f);
+    };
+    [[-6.8, 4.2], [6.4, 3.6], [-7.5, 1.0], [7.2, 0.4]].forEach(([x, z]) => fire(x, z));
 
     // A prop on the counter that says which race this is.
     const P = new THREE.Group();

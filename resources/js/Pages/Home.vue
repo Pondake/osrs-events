@@ -275,8 +275,8 @@ const { guideLinks, battleshipOpen } = useGuides();
 const formats = [
     { key: 'bingo', image: '/images/formats/bingo-9b08a62f.webp', to: '/osrs-bingo', icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
     { key: 'snakes', image: '/images/formats/snakes-ladders-a0d29f80.webp', to: '/osrs-snakes-and-ladders', icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
-    { key: 'skill_race', image: '/images/formats/skill-race-afb56ba7.webp', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc') },
-    { key: 'drop_race', image: '/images/formats/drop-race-cd8f62f5.webp', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc') },
+    { key: 'skill_race', image: '/images/formats/skill-race-1c6fd5e8.webp', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc') },
+    { key: 'drop_race', image: '/images/formats/drop-race-280d3e22.webp', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc') },
     ...(battleshipOpen.value ? [{ key: 'battleship', image: '/images/formats/battleship-36596e59.webp', wide: true, beta: true, to: '/osrs-battleship', icon: 'i-lucide-ship', title: trans('home.feature_battleship_title'), description: trans('home.feature_battleship_desc') }] : []),
 ];
 
