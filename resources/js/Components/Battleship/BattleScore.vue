@@ -12,6 +12,7 @@
                         <span class="block">{{ $t('battleship.starts') }}</span>
                         <event-time :at="startsAt" relative />
                     </span>
+                    <start-battle-button v-if="startsAt && startsEvent" class="mt-2" :event-id="startsEvent" :battle="battle" />
                 </template>
             </p>
             <div v-if="team" class="flex min-w-0 flex-col gap-1.5" :class="i ? 'items-end text-right' : ''" :data-side="team.id">
@@ -44,6 +45,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import StartBattleButton from '@/Components/Battleship/StartBattleButton.vue';
 import EventTime from '@/Components/EventTime.vue';
 import PixelArt from '@/Components/Battleship/PixelArt.vue';
 
@@ -52,6 +54,8 @@ const props = defineProps({
     myTeamId: { type: String, default: null },
     flagOf: { type: Function, required: true },
     startsAt: { type: String, default: null },
+    // The event to start by hand, for its hosts only.
+    startsEvent: { type: String, default: null },
 });
 
 const afloat = (team) => team?.ships.filter((ship) => !ship.sunk).length ?? 0;

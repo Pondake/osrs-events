@@ -246,6 +246,31 @@ class BattleshipService
         });
     }
 
+    /** Bring the start forward to this moment. Returns a translation key saying why not, or null. */
+    public function startNow(Event $event, BattleSea $sea): ?string
+    {
+        if ($event->isEnded()) {
+            return 'battleship.ended';
+        }
+
+        if ($sea->isDealt() || ! $event->isUpcoming()) {
+            return 'battleship.already_started';
+        }
+
+        if ($event->isPaused()) {
+            return 'events.paused_notice';
+        }
+
+        if ($blocker = $this->blocker($event, $sea)) {
+            return "battleship.blocked_{$blocker}";
+        }
+
+        $event->update(['start_date' => now()]);
+        $this->dealIfDue($event, $sea);
+
+        return null;
+    }
+
     private function shuffleSquares(BattleSea $sea): void
     {
         $ids = $sea->squares()->pluck('id')->all();
@@ -285,6 +310,7 @@ class BattleshipService
                 }
 
                 [$ship->position, $ship->vertical] = $spots[random_int(0, count($spots) - 1)];
+                $ship->placed_at_random = true;
                 $taken = [...$taken, ...self::shipCells($sea, $ship)];
             }
 
@@ -539,6 +565,7 @@ class BattleshipService
             'length' => $length,
             'position' => $ships->get($name)?->position,
             'vertical' => (bool) $ships->get($name)?->vertical,
+            'random' => (bool) $ships->get($name)?->placed_at_random,
         ])->values()->all();
     }
 

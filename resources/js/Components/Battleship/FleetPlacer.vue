@@ -163,7 +163,7 @@ import { trans } from 'laravel-vue-i18n';
 import PixelArt from '@/Components/Battleship/PixelArt.vue';
 import SeaFrame from '@/Components/Battleship/SeaFrame.vue';
 import TaskWatermark from '@/Components/Battleship/TaskWatermark.vue';
-import { shipName, useFleet } from '@/Composables/useFleet';
+import { shipName, shipNames, useFleet } from '@/Composables/useFleet';
 import { boxOf, cellsOf, clampToSea, coordinate, isPlaced, placementProblem, spanOf } from '@/Support/battleship';
 import { formatShort, toMoment } from '@/Support/eventTime';
 
@@ -211,10 +211,7 @@ const lockProblem = computed(() => {
     if (saveProblem.value) return saveProblem.value;
     if (!showMissing.value || !fleet.missing.value.length) return '';
 
-    const names = fleet.missing.value.map((ship) => shipName(ship.name));
-    const last = names.pop();
-
-    return trans('battleship.missing_ships', { ships: names.length ? trans('battleship.ships_and', { a: names.join(', '), b: last }) : last });
+    return trans('battleship.missing_ships', { ships: shipNames(fleet.missing.value) });
 });
 
 function lock() {

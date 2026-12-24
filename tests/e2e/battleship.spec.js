@@ -242,6 +242,32 @@ test('a captain places, turns, moves and locks the fleet', async ({ as }) => {
     await expect(blue.getByText('Fleet ready')).toBeVisible();
 });
 
+test('a host starts the battle early, and is told whose fleet is not ready', async ({ as }) => {
+    const host = await as('owner');
+    await open(host, SETUP);
+    await host.getByRole('button', { name: 'Start now' }).click();
+    const confirm = host.locator('[data-start-battle]');
+    await expect(confirm).toContainText('Both teams are still placing their fleet.');
+    await confirm.getByRole('button', { name: 'Start battle' }).click();
+    await expect(host.getByText('The battle has started', { exact: true })).toBeVisible();
+    await expect(host.locator('[data-sea="far"]')).toBeVisible();
+    await expect(host.getByRole('button', { name: 'Start now' })).toHaveCount(0);
+
+    const red = await as('red');
+    await open(red, SETUP);
+    await expect(red.locator('[data-sea="near"] [data-square]').first()).toBeVisible();
+    await expect(red.getByRole('button', { name: 'Start now' })).toHaveCount(0);
+
+    // Said once: closing it is for good.
+    const late = red.locator('[data-random-fleet]');
+    await expect(late).toContainText('These ships were placed at random when the battle started: Sloop, Skiff, Longboat and Raft.');
+    await late.getByRole('button').click();
+    await expect(late).toHaveCount(0);
+    await red.reload();
+    await hydrated(red);
+    await expect(late).toHaveCount(0);
+});
+
 test('a host who plays along has the tasks beside the fleet', async ({ as }) => {
     const id = eventId(SETUP);
     const [{ team }] = query("SELECT id AS team FROM teams WHERE name = 'E2E Red Tide'");
