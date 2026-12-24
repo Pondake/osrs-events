@@ -49,9 +49,37 @@
 
                 <div class="overflow-y-auto overscroll-contain p-4 grid gap-4" :class="expanded ? 'sm:grid-cols-2 sm:gap-6' : ''">
                     <div class="space-y-4 min-w-0">
+                        <!-- What the tile is. Snakes and ladders can also be dragged onto the board. -->
+                        <div v-if="jumpTypes.length" class="grid grid-cols-3 gap-2" role="group" :aria-label="$t('tile_editor.tile_type')">
+                            <button
+                                type="button"
+                                class="flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium cursor-pointer"
+                                :class="kindClass('NORMAL')"
+                                :aria-pressed="kind === 'NORMAL'"
+                                @click="showTask"
+                            >
+                                <u-icon name="i-lucide-scroll-text" class="size-8 p-1 text-muted" />
+                                {{ $t('tile_editor.quick_task') }}
+                            </button>
+                            <button
+                                v-for="type in jumpTypes"
+                                :key="type"
+                                type="button"
+                                class="quick-fill-piece flex flex-col items-center gap-1 rounded-lg py-2 text-sm font-medium touch-none select-none cursor-grab active:cursor-grabbing"
+                                :class="kindClass(type)"
+                                :aria-pressed="kind === type"
+                                :title="isPhone ? undefined : $t('tile_editor.quick_drag')"
+                                @pointerdown="onGrab(type, $event)"
+                                @click="onKind(type)"
+                            >
+                                <jump-piece :type="type" class="quick-fill-piece__art size-8" />
+                                {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
+                            </button>
+                        </div>
+
                         <!-- What is on it now -->
-                        <div v-if="!choosing" class="flex items-center gap-3 min-h-11">
-                            <jump-piece v-if="jumping" :type="draft.type" class="size-9 shrink-0" />
+                        <div v-if="kind !== 'NORMAL' || (!empty && !jumping)" class="flex items-center gap-3 min-h-11">
+                            <jump-piece v-if="kind !== 'NORMAL'" :type="draft.type" class="size-9 shrink-0" />
                             <u-icon v-else-if="draft.free" name="i-lucide-star" class="size-7 text-warning shrink-0" />
                             <img v-else-if="draft.task?.icon_url" :src="draft.task.icon_url" alt="" class="size-9 object-contain shrink-0" />
                             <u-icon v-else name="i-lucide-scroll-text" class="size-7 text-muted shrink-0" />
@@ -59,27 +87,28 @@
                             <p class="grow min-w-0 text-sm font-medium text-highlighted line-clamp-2">{{ summary }}</p>
 
                             <u-button
-                                v-if="!draft.free"
+                                v-if="kind !== 'NORMAL'"
                                 color="neutral"
                                 variant="outline"
                                 size="sm"
-                                :label="$t('tile_editor.quick_change')"
-                                @click="startSearching"
+                                :label="$t('tile_editor.quick_other_tile')"
+                                @click="onPick(kind)"
                             />
                         </div>
 
-                        <!-- Finding a task -->
-                        <div v-else class="space-y-2">
-                            <u-button
-                                v-if="!empty"
-                                icon="i-lucide-arrow-left"
-                                color="neutral"
-                                variant="ghost"
-                                size="sm"
-                                class="-ml-2 max-w-full"
-                                :label="$t('tile_editor.quick_keep', { name: summary })"
-                                @click="searching = false"
+                        <u-form-field v-if="named && !jumping && !draft.free" :label="$t(counting.countKey)" :ui="{ root: 'flex items-center justify-between gap-3', container: 'mt-0' }">
+                            <u-input-number
+                                ref="countField"
+                                v-model="draft.count"
+                                :min="1"
+                                :max="1000"
+                                class="w-32"
+                                @keydown.enter.prevent="goNext"
                             />
+                        </u-form-field>
+
+                        <!-- Finding a task -->
+                        <div v-if="kind === 'NORMAL' && !draft.free" class="space-y-2">
                             <u-input
                                 ref="searchField"
                                 v-model="search"
@@ -90,7 +119,7 @@
                                 :aria-expanded="options.length > 0"
                                 :aria-activedescendant="options.length ? `quick-fill-option-${highlighted}` : undefined"
                                 :aria-label="$t('tile_editor.search_wiki_placeholder')"
-                                :placeholder="$t('tile_editor.search_wiki_placeholder')"
+                                :placeholder="$t(named ? 'tile_editor.quick_search_other' : 'tile_editor.search_wiki_placeholder')"
                                 :loading="loading || importing"
                                 @update:model-value="onType"
                                 @keydown.down.prevent="move(1)"
@@ -126,7 +155,7 @@
                                 <p v-if="failed" class="text-xs text-error px-2 pt-1">{{ $t('tile_editor.wiki_unavailable') }}</p>
                             </div>
 
-                            <div v-else-if="shownSuggestions.length" class="space-y-1">
+                            <div v-else-if="!named && shownSuggestions.length" class="space-y-1">
                                 <p class="text-xs font-medium text-muted">{{ $t('tile_editor.quick_ideas') }}</p>
                                 <div class="grid grid-cols-2 gap-1">
                                     <button
@@ -153,47 +182,6 @@
                             </div>
                         </div>
 
-                        <u-form-field v-if="named && !jumping && !draft.free && !searching" :label="$t(counting.countKey)" :ui="{ root: 'flex items-center justify-between gap-3', container: 'mt-0' }">
-                            <u-input-number
-                                ref="countField"
-                                v-model="draft.count"
-                                :min="1"
-                                :max="1000"
-                                class="w-32"
-                                @keydown.enter.prevent="goNext"
-                            />
-                        </u-form-field>
-
-                        <button
-                            v-if="jumping && !choosing"
-                            type="button"
-                            class="w-full flex items-center justify-center gap-2 rounded-lg bg-elevated/60 hover:bg-elevated py-2 max-sm:min-h-11 text-sm font-medium touch-none select-none cursor-grab active:cursor-grabbing"
-                            :title="isPhone ? undefined : $t('tile_editor.quick_drag')"
-                            @pointerdown="onGrab(draft.type, $event)"
-                            @click="onPick(draft.type)"
-                        >
-                            <u-icon name="i-lucide-move" class="size-4 text-muted" />
-                            {{ $t('tile_editor.quick_lead_elsewhere') }}
-                        </button>
-
-                        <!-- Snakes and ladders, to be dragged onto the board -->
-                        <div v-if="choosing && jumpTypes.length" class="border-t border-default pt-3">
-                            <div class="grid grid-cols-2 gap-2">
-                                <button
-                                    v-for="type in jumpTypes"
-                                    :key="type"
-                                    type="button"
-                                    class="quick-fill-piece flex items-center justify-center gap-2 rounded-lg bg-elevated/60 hover:bg-elevated py-2 text-sm font-medium touch-none select-none cursor-grab active:cursor-grabbing"
-                                    @pointerdown="onGrab(type, $event)"
-                                    @click="onPick(type)"
-                                >
-                                    <jump-piece :type="type" class="quick-fill-piece__art size-10" />
-                                    {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
-                                </button>
-                            </div>
-                            <p class="text-xs text-muted text-center mt-2">{{ $t(isPhone ? 'tile_editor.quick_tap' : 'tile_editor.quick_drag') }}</p>
-                        </div>
-
                         <u-switch
                             v-if="quick.kind === 'bingo'"
                             v-model="draft.free"
@@ -206,7 +194,7 @@
                     <!-- Everything the small panel leaves out -->
                     <div v-if="expanded" class="quick-fill-extra space-y-4 min-w-0">
                         <u-form-field
-                            v-if="jumping && !choosing"
+                            v-if="kind !== 'NORMAL'"
                             :label="$t('tile_editor.target_tile')"
                             :description="$t('tile_editor.target_tile_desc', targetRange)"
                         >
@@ -353,7 +341,7 @@ import JumpPiece from '@/Components/JumpPiece.vue';
 import { usePhone } from '@/Composables/usePhone';
 import { useWikiTasks } from '@/Composables/useWikiTasks';
 import { canHoldJump } from '@/Support/board';
-import { blankDraft, isEmptyDraft, isJump, placeBeside } from '@/Support/quickFill';
+import { DETAIL_CLOSES_IN, blankDraft, isEmptyDraft, isJump, placeBeside } from '@/Support/quickFill';
 import { countingFor } from '@/Support/taskKind';
 
 /**
@@ -376,7 +364,8 @@ const searchField = ref(null);
 const countField = ref(null);
 const expanded = ref(false);
 const isPhone = usePhone();
-const searching = ref(false);
+// Looking at tasks for a tile that still is a snake or ladder.
+const lookingAtTasks = ref(false);
 const highlighted = ref(0);
 const draft = ref(blankDraft());
 
@@ -386,7 +375,11 @@ const placing = computed(() => props.jumps?.active ?? null);
 const named = computed(() => Boolean(draft.value.task || draft.value.title));
 const jumping = computed(() => isJump(draft.value));
 const empty = computed(() => isEmptyDraft(draft.value));
-const choosing = computed(() => empty.value || searching.value);
+const kind = computed(() => (jumping.value && !lookingAtTasks.value ? draft.value.type : 'NORMAL'));
+
+const kindClass = (type) => (kind.value === type
+    ? 'bg-primary/10 ring-2 ring-primary text-highlighted'
+    : 'bg-elevated/60 hover:bg-elevated');
 const counting = computed(() => countingFor(draft.value.task));
 const next = computed(() => (isOpen.value ? props.quick.nextEmpty() : null));
 
@@ -531,26 +524,38 @@ function change(changes) {
 
 function fill(what) {
     change({ ...what, count: 1, min: 1, type: 'NORMAL', target: null, free: false });
-    searching.value = false;
+    lookingAtTasks.value = false;
     reset();
     nextTick(() => focusOn(countField));
 }
 
-function startSearching() {
-    searching.value = true;
+function findTask() {
     reset();
     loadSuggestions();
     nextTick(() => focusOn(searchField));
 }
 
+function showTask() {
+    if (kind.value === 'NORMAL') return;
+
+    lookingAtTasks.value = true;
+    findTask();
+}
+
+/** Back to the snake or ladder it still is, or on to choosing where one leads. */
+function onKind(type) {
+    if (lookingAtTasks.value && draft.value.type === type) lookingAtTasks.value = false;
+    else onPick(type);
+}
+
 function clear() {
     change(blankDraft(draft.value));
-    startSearching();
+    findTask();
 }
 
 function onFree(free) {
     change({ free, ...(free ? { task: null, count: 1, min: 1 } : {}) });
-    if (!free) startSearching();
+    if (!free) findTask();
 }
 
 function setTarget(printed) {
@@ -757,7 +762,7 @@ function showTile() {
 function load() {
     draft.value = props.quick.draftAt(props.quick.position);
     opened.value = fingerprint(draft.value);
-    searching.value = false;
+    lookingAtTasks.value = false;
     highlighted.value = 0;
     enterWaiting = false;
     reset();
@@ -809,6 +814,18 @@ function close() {
     if (hadFocus && !isOpen.value) tile?.focus({ preventScroll: true });
 }
 
+// The tile that was clicked while there were unsaved changes, opened once those are dealt with.
+let goingTo = null;
+
+watch(() => props.quick.leaving, (leaving) => {
+    if (leaving || !goingTo) return;
+
+    const target = goingTo;
+
+    goingTo = null;
+    if (!isOpen.value) setTimeout(() => target.click(), DETAIL_CLOSES_IN);
+});
+
 const OWN = '[data-quick-fill], [data-sonner-toast], [data-slot="viewport"], [role="menu"], [role="dialog"], li[role="alert"]';
 const TAP = 10;
 
@@ -827,22 +844,27 @@ function onPointerUp(event) {
 
     pressed = null;
     if (!press || !listening() || Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP) return;
-    // Left to the click, which has to be kept from opening the tile as well.
+    // Left to the click, which also opens that tile.
     if (event.target.closest?.('[data-tile-position]')) return;
 
     close();
 }
 
-/** A click on a tile only leaves this one, and no click gets past unsaved changes. */
+/** A click on another tile goes on to open it, unless there is something to save first. */
 function onOutsideClick(event) {
     if (!listening() || !isOutside(event.target)) return;
 
-    const onTile = event.target.closest?.('[data-tile-position]');
+    const tile = event.target.closest?.('[data-tile-position]');
+    const isOpenTile = tile !== null && tile === tileElement();
 
-    if (!onTile && !props.quick.unsaved) return;
+    if (isOpenTile || props.quick.unsaved) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
 
-    event.preventDefault();
-    event.stopPropagation();
+    if (isOpenTile || (!tile && !props.quick.unsaved)) return;
+
+    goingTo = props.quick.unsaved && event.type === 'click' && tile ? event.target.closest('button') : null;
     close();
 }
 
