@@ -566,7 +566,19 @@ function setTarget(printed) {
     draft.value.target = printed - 1;
 }
 
-async function goNext() {
+// The panel changes size as it moves on, so the second tap of a double tap
+// lands next to it, or on the next tile's own button.
+const DOUBLE_TAP = 350;
+let movedOnAt = -DOUBLE_TAP;
+
+const isDoubleTap = () => performance.now() - movedOnAt < DOUBLE_TAP;
+
+async function goNext(event) {
+    if (event.type === 'click') {
+        if (isDoubleTap()) return;
+        movedOnAt = performance.now();
+    }
+
     await settleFields();
     commit();
 
@@ -814,7 +826,7 @@ function close() {
     if (hadFocus && !isOpen.value) tile?.focus({ preventScroll: true });
 }
 
-// The tile that was clicked while there were unsaved changes, opened once those are dealt with.
+// What was clicked while there were unsaved changes, followed once those are dealt with.
 let goingTo = null;
 
 watch(() => props.quick.leaving, (leaving) => {
@@ -835,8 +847,10 @@ const isOutside = (target) => !target.closest?.(OWN);
 let pressed = null;
 
 function onPointerDown(event) {
-    pressed = listening() && !props.quick.leaving && isOutside(event.target) ? { x: event.clientX, y: event.clientY } : null;
+    pressed = listening() && !props.quick.leaving && !isDoubleTap() && isOutside(event.target) ? { x: event.clientX, y: event.clientY } : null;
 }
+
+const whatToFollow = (event) => (props.quick.unsaved && event.button === 0 ? event.target.closest?.('button, a[href]') : null);
 
 /** On release and only without movement, so scrolling the board is not leaving. */
 function onPointerUp(event) {
@@ -847,12 +861,21 @@ function onPointerUp(event) {
     // Left to the click, which also opens that tile.
     if (event.target.closest?.('[data-tile-position]')) return;
 
+    goingTo = whatToFollow(event);
     close();
 }
 
 /** A click on another tile goes on to open it, unless there is something to save first. */
 function onOutsideClick(event) {
     if (!listening() || !isOutside(event.target)) return;
+
+    // While leaving, this is the click of the press that asked to.
+    if (isDoubleTap() || props.quick.leaving) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        return;
+    }
 
     const tile = event.target.closest?.('[data-tile-position]');
     const isOpenTile = tile !== null && tile === tileElement();
@@ -864,7 +887,7 @@ function onOutsideClick(event) {
 
     if (isOpenTile || (!tile && !props.quick.unsaved)) return;
 
-    goingTo = props.quick.unsaved && event.type === 'click' && tile ? event.target.closest('button') : null;
+    goingTo = whatToFollow(event);
     close();
 }
 

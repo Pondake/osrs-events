@@ -152,11 +152,11 @@ export const test = base.extend({
      *
      *     const host = await as('owner');
      */
-    as: async ({ browser, baseURL, viewport, colorScheme, stream, watchers }, use) => {
+    as: async ({ browser, baseURL, viewport, colorScheme, hasTouch, isMobile, stream, watchers }, use) => {
         const contexts = [];
 
         await use(async (name, { allow = [], console: logged = [] } = {}) => {
-            const context = await browser.newContext({ baseURL, viewport, colorScheme, storageState: authFile(name) });
+            const context = await browser.newContext({ baseURL, viewport, colorScheme, hasTouch, isMobile, storageState: authFile(name) });
 
             contexts.push(context);
             await isolate(context, new URL(baseURL).origin, { live: stream === 'live' });
