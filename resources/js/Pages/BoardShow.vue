@@ -123,7 +123,7 @@
                 </client-only>
 
                 <div v-if="reviewQueue.length" class="hidden sm:block mb-6">
-                    <review-queue-bar :claims="reviewQueue" @open="showReviewModal = true" />
+                    <review-queue-bar :claims="reviewQueue" :href="`/events/${liveBoard.id}/progress`" />
                 </div>
 
                 <!-- The way in, for a listed invite-only event. Since
@@ -1010,7 +1010,7 @@
                     </div>
                 </div>
 
-                <review-queue-bar placement="sticky" :claims="reviewQueue" @open="showReviewModal = true" />
+                <review-queue-bar placement="sticky" :claims="reviewQueue" :href="`/events/${liveBoard.id}/progress`" />
             </u-container>
         </u-page>
 
@@ -1036,7 +1036,6 @@
                     :items="tiles"
                     :total="tileCount"
                 />
-                <tile-review-modal v-model:open="showReviewModal" :event-id="liveBoard.id" :claims="livePending" />
                 <!-- The single-claim path onViewClaim() takes for a claim
                      that has already been approved — see BingoReviewModal's
                      equivalent on the bingo page for the same reasoning. -->
@@ -1365,7 +1364,6 @@ const editingTile = ref(null);
 // "not mounted". Matches Bingo's editingSquare/squareModalOpen pair.
 const tileEditOpen = ref(false);
 const showClaimModal = ref(false);
-const showReviewModal = ref(false);
 // A host reviewing this one tile's claim rather than the whole pending
 // queue — see onViewClaim() below.
 const tileReviewModalOpen = ref(false);
@@ -1582,8 +1580,7 @@ const hasFinished = computed(() => myFinish.value !== null && !arriving.value);
 const finishIsProvisional = computed(() => myFinish.value?.provisional === true);
 
 /** Any dialog that a celebration must not land on top of — or behind. */
-const aDialogIsOpen = computed(() => showReviewModal.value
-    || showClaimModal.value
+const aDialogIsOpen = computed(() => showClaimModal.value
     || tileReviewModalOpen.value
     || showSettingsModal.value
     || showTileList.value
@@ -2006,7 +2003,7 @@ function onManage(key) {
     if (key === 'edit') editMode.value = ! editMode.value;
     if (key === 'tiles') showTileList.value = true;
     if (key === 'settings') showSettingsModal.value = true;
-    if (key === 'review') showReviewModal.value = true;
+    if (key === 'review') router.visit(`/events/${liveBoard.value.id}/progress`);
 
     // The same dialog, opened on the tab that was asked for. `settingsTab`
     // is read by BoardSettingsModal only when it opens, so setting it in the

@@ -150,7 +150,8 @@ test.describe('with a host who reviews', () => {
 
         const host = await visit(as, 'admin');
 
-        await host.getByRole('button', { name: 'Review claims' }).click();
+        await host.getByRole('link', { name: 'Review claims' }).click();
+        await host.getByRole('button', { name: /^Review the open claims of/ }).click();
         await expect(host.getByRole('dialog').getByRole('button', { name: 'Approve' })).toBeVisible();
         expect(await cheers(player)).toEqual([]);
         await expect(player.locator('.winner-card')).toHaveCount(0);
