@@ -9,7 +9,7 @@ import { useReplay } from '@/Composables/useReplay';
  * things built on it: the claim order of one competitor, and the replay of a
  * finished card.
  */
-export function useBingoTimeline({ props, card, squares, winLines }) {
+export function useBingoTimeline({ props, card, squares, winLines, onReplayEnd = null }) {
     const timeline = ref(null);
     const waiting = [];
     let requested = false;
@@ -71,6 +71,7 @@ export function useBingoTimeline({ props, card, squares, winLines }) {
             applyReplay(count);
             freshPosition.value = null;
         },
+        onEnd: onReplayEnd,
     });
 
     const orderByPosition = computed(() => {

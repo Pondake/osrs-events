@@ -41,7 +41,7 @@
                     />
                 </div>
 
-                <div class="min-w-0 flex-1 sm:pr-24">
+                <div class="min-w-0 flex-1" :class="replayable || summarised ? '' : 'sm:pr-24'">
                     <p class="osrs-game-font text-primary [text-shadow:2px_2px_0_#000]">{{ $t('events.winner_congrats') }}</p>
                     <h2 class="mt-1.5 text-2xl font-black! text-white text-balance break-words [text-shadow:2px_2px_0_#000] sm:text-3xl">
                         {{ winner.label }}
@@ -67,6 +67,21 @@
                         </li>
                     </ol>
                 </div>
+
+                <div v-if="replayable || summarised" class="relative z-10 flex w-full flex-col gap-2 sm:w-auto sm:shrink-0 sm:self-end">
+                    <u-button v-if="replayable" color="primary" size="lg" icon="i-lucide-play" :label="$t('events.replay_watch')" class="justify-center" @click="$emit('replay')" />
+                    <u-button
+                        v-if="summarised"
+                        color="neutral"
+                        variant="outline"
+                        size="lg"
+                        icon="i-lucide-scroll-text"
+                        :label="$t('events.summary_title')"
+                        :loading="summaryLoading"
+                        class="justify-center bg-stone-900/60 text-stone-100 ring-stone-500 hover:bg-stone-700"
+                        @click="$emit('summary')"
+                    />
+                </div>
             </div>
         </div>
     </section>
@@ -86,7 +101,14 @@ const props = defineProps({
     eventTitle: { type: String, required: true },
     finishedAt: { type: String, default: null },
     note: { type: String, default: null },
+    replayable: { type: Boolean, default: false },
+    summarised: { type: Boolean, default: false },
+    summaryLoading: { type: Boolean, default: false },
+    // Fetches the summary, so the shared image can name the MVP.
+    loadSummary: { type: Function, default: null },
 });
+
+defineEmits(['replay', 'summary']);
 
 const SPARKLE = 'M12 0c.6 5.6 6.4 11.4 12 12-5.6.6-11.4 6.4-12 12-.6-5.6-6.4-11.4-12-12C5.6 11.4 11.4 5.6 12 0Z';
 
@@ -123,9 +145,10 @@ const rendering = ref(false);
 async function image() {
     rendering.value = true;
     try {
-        const { renderWinnerImage } = await import('@/Support/winnerImage');
+        const [{ renderWinnerImage }, summary] = await Promise.all([import('@/Support/winnerImage'), props.summarised ? props.loadSummary?.() : null]);
+        const mvp = props.team && summary?.mvps.length === 1 ? summary.mvps[0] : null;
 
-        return await renderWinnerImage({ eventTitle: props.eventTitle, places: props.places, finishedAt: props.finishedAt, team: props.team });
+        return await renderWinnerImage({ eventTitle: props.eventTitle, places: props.places, finishedAt: props.finishedAt, team: props.team, mvp });
     } finally {
         rendering.value = false;
     }

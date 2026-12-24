@@ -37,6 +37,16 @@
                             :quiet="canEdit || isCaptain"
                             size="sm"
                         />
+                        <u-button
+                            v-if="summarised && !hasSettledWinner(liveFinishes)"
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            icon="i-lucide-scroll-text"
+                            :label="$t('events.summary_title')"
+                            :loading="summaryLoading"
+                            @click="showSummary"
+                        />
                         <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
                         <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
@@ -50,8 +60,16 @@
                     :viewing-as-admin="viewingAsAdmin"
                     :admin-edit-url="adminEditUrl"
                     :webhook-failed-at="webhookFailedAt"
+                    :summarised="summarised"
+                    :summary-loading="summaryLoading"
+                    :load-summary="loadSummary"
+                    @summary="showSummary"
                     class="mb-6"
                 />
+
+                <client-only>
+                    <event-summary-modal v-if="summary" v-model:open="summaryOpen" :summary="summary" />
+                </client-only>
 
                 <client-only>
                     <event-launchpad v-if="launchpad" :event="liveEvent" :launchpad="launchpad" class="mb-6" @settings="openSettings" />
@@ -241,10 +259,11 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
-import { eventStatus } from '@/Support/board';
+import { eventStatus, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { cellsOf, coordinate, squaresNearHits } from '@/Support/battleship';
 import { useQuickFill } from '@/Composables/useQuickFill';
+import { useEventSummary } from '@/Composables/useEventSummary';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import BattleScore from '@/Components/Battleship/BattleScore.vue';
@@ -269,6 +288,7 @@ import { NO_TEAM_ENTRY } from '@/Support/teamSelect';
 import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import ShareEventButton from '@/Components/ShareEventButton.vue';
 
+const EventSummaryModal = defineAsyncComponent(() => import('@/Components/EventSummaryModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 const BingoReviewModal = defineAsyncComponent(() => import('@/Components/BingoReviewModal.vue'));
@@ -278,6 +298,8 @@ const props = defineProps({
     event: { type: Object, required: true },
     // Public: the shots, and the ships that have been sunk. See BattleshipService::state().
     battle: { type: Object, required: true },
+    // Who did what, once the event is over. See EventSummaryService.
+    summary: { type: Object, default: null },
     squares: { type: Array, default: () => [] },
     myTeamId: { type: String, default: null },
     isCaptain: { type: Boolean, default: false },
@@ -321,6 +343,8 @@ const liveFinishes = live(() => props.finishes, (value) => [...value]);
 
 const page = usePage();
 const status = computed(() => eventStatus(liveEvent.value));
+const summarised = computed(() => status.value === 'ended');
+const { summary, isOpen: summaryOpen, loading: summaryLoading, load: loadSummary, show: showSummary } = useEventSummary(props);
 const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
 const size = computed(() => battle.value.size);
 // Both places are taken by teams this viewer is not on and cannot join.

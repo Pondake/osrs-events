@@ -7,6 +7,7 @@ use App\Models\BoardMove;
 use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventParticipant;
+use App\Models\LostTile;
 use App\Models\PlayerBoard;
 use App\Models\Tile;
 use App\Services\BoardAccessService;
@@ -138,7 +139,7 @@ class PlayerBoardController extends Controller
                 return false;
             }
 
-            BoardMove::create([
+            $move = BoardMove::create([
                 'player_board_id' => $playerBoard->id,
                 'user_id' => Auth::id(),
                 'seq' => $playerBoard->move_seq + 1,
@@ -158,6 +159,8 @@ class PlayerBoardController extends Controller
                 $tileIdsToUncomplete = $tiles
                     ->filter(fn ($t) => $t->position >= $newPosition)
                     ->pluck('id');
+
+                $move->update(['tiles_lost' => LostTile::keep($playerBoard, $tileIdsToUncomplete)]);
 
                 CompletedTile::where('player_board_id', $playerBoard->id)
                     ->whereIn('tile_id', $tileIdsToUncomplete)

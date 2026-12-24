@@ -18,6 +18,7 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\BattleshipService;
+use App\Services\EventSummaryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\Test;
@@ -622,5 +623,23 @@ class BattleshipTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.PluginToken::issueFor($this->redMember))->getJson('/api/plugin/v1/events')
             ->assertOk()->assertJsonPath('events.0.type', 'BATTLESHIP')->assertJsonPath('events.0.standing.at', 3)
             ->assertJsonMissingPath('events.0.targets.0.hit');
+    }
+
+    #[Test]
+    public function the_summary_counts_shots_per_member_but_not_the_free_ones(): void
+    {
+        $this->start();
+        $squares = $this->sea->squares()->pluck('id', 'position');
+
+        foreach ([[0, $this->redMember, false], [40, $this->redMember, false], [1, $this->redCaptain, false], [41, $this->redCaptain, true]] as [$position, $user, $free]) {
+            BattleShot::create(['battle_square_id' => $squares[$position], 'team_id' => $this->reds->id, 'marked_by' => $user->id, 'completed_via' => $free ? 'FREE' : 'MANUAL', 'is_free' => $free, 'status' => 'APPROVED']);
+        }
+        $this->event->fresh()->forceFill(['closed_at' => now()])->save();
+
+        $summary = app(EventSummaryService::class)->for($this->event->fresh(), true);
+
+        $this->assertSame(3, $summary['competitors'][0]['tiles']);
+        $this->assertSame(['shots' => 4, 'hits' => 2, 'sunk' => 0], $summary['competitors'][0]['stats']);
+        $this->assertSame($this->redMember->displayName(), $summary['mvps'][0]['name']);
     }
 }

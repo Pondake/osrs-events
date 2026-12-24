@@ -12,7 +12,7 @@ class BoardMove extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['player_board_id', 'user_id', 'seq', 'rolled', 'from_position', 'landed_position', 'to_position', 'jump', 'created_at'];
+    protected $fillable = ['player_board_id', 'user_id', 'seq', 'rolled', 'from_position', 'landed_position', 'to_position', 'jump', 'tiles_lost', 'created_at'];
 
     protected $casts = [
         'created_at' => 'datetime',

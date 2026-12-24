@@ -3598,5 +3598,21 @@
     "progress.review_aria": "Review the open claims of :name",
     "progress.route": "Route",
     "progress.route_aria": "Show the route of :name on the board",
-    "progress.nobody": "Nobody is playing yet."
+    "progress.nobody": "Nobody is playing yet.",
+    "events.replay_watch": "Watch the replay",
+    "events.summary_title": "Event summary",
+    "events.summary_mvp": "MVP",
+    "events.summary_tiles": ":count tile|:count tiles",
+    "events.summary_tiles_for": ":tiles for :team",
+    "events.summary_rolls": ":count roll|:count rolls",
+    "events.summary_ladders": ":count ladder|:count ladders",
+    "events.summary_snakes": ":count snake|:count snakes",
+    "events.summary_shots": ":count shot|:count shots",
+    "events.summary_hits": ":count hit|:count hits",
+    "events.summary_sunk": ":count ship sunk|:count ships sunk",
+    "events.summary_busiest_day": "Busiest day:",
+    "events.summary_most_lost": "Most tiles lost to snakes:",
+    "events.summary_incomplete": "There is no MVP for this event, because tiles lost to snakes were not saved yet when it was played.",
+    "events.summary_empty": "Nobody completed a tile in this event.",
+    "events.summary_image_mvp": "MVP: :name (:tiles)"
 }

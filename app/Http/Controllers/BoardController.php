@@ -29,6 +29,7 @@ use App\Services\EventFinishService;
 use App\Services\EventNotificationService;
 use App\Services\EventParticipationService;
 use App\Services\EventStandingsService;
+use App\Services\EventSummaryService;
 use App\Services\PlayerBoardService;
 use App\Services\RaceAnnouncer;
 use App\Services\TargetDetailService;
@@ -542,6 +543,7 @@ class BoardController extends Controller
             // Every roll of every piece. Optional: it grows with the event, and
             // the page only needs it once somebody picks a player.
             'routes' => Inertia::optional(fn () => app(BoardRouteService::class)->forEvent($event, $namesArePublic)),
+            'summary' => Inertia::optional(fn () => app(EventSummaryService::class)->for($event, $namesArePublic)),
             // Who has the one tile the detail dialog is open on, and who is
             // on the way to it. Optional, so it costs a normal render
             // nothing — see TargetDetailService and squareDetail() above.
@@ -822,6 +824,7 @@ class BoardController extends Controller
             // Every approved claim in order. Optional: only the claim order
             // and the replay need it.
             'timeline' => Inertia::optional(fn () => $bingo->timeline($card, $bingoNamesArePublic)),
+            'summary' => Inertia::optional(fn () => app(EventSummaryService::class)->for($event, $bingoNamesArePublic)),
             'needsInvite' => app(BoardAccessService::class)->needsInvite($user, $event),
             'canStream' => ! $event->trashed() && app(BoardAccessService::class)->canSeeParticipants($user, $event),
             'approvedBy' => $bingoNamesArePublic
@@ -934,6 +937,7 @@ class BoardController extends Controller
             'claims' => (object) ($team === null ? [] : $battleship->claimsFor($sea, $team, $user)),
             'progress' => (object) app(TargetProgressService::class)->forSea($sea, $team),
             'finishes' => $finishes->places($event, $namesArePublic),
+            'summary' => Inertia::optional(fn () => app(EventSummaryService::class)->for($event, $namesArePublic)),
             'pending' => $canEdit ? $battleship->pendingQueue($sea) : [],
             'settled' => $canEdit ? $battleship->settledClaims($sea) : [],
             'needsInvite' => $access->needsInvite($user, $event),

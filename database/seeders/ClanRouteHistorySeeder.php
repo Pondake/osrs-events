@@ -12,6 +12,7 @@ use App\Models\CompletedTile;
 use App\Models\Event;
 use App\Models\EventFinish;
 use App\Models\EventParticipant;
+use App\Models\LostTile;
 use App\Models\PlayerBoard;
 use App\Models\Task;
 use App\Models\Team;
@@ -204,8 +205,11 @@ class ClanRouteHistorySeeder extends Seeder
             $jump = $tile?->target_position === null ? null : strtolower($tile->type);
             $to = $jump === null ? $landed : $tile->target_position;
 
+            $lost = null;
+
             if ($jump === 'snake') {
                 $swallowed = $tiles->filter(fn ($t) => $t->position >= $to)->pluck('id');
+                $lost = LostTile::keep($playerBoard, $swallowed);
                 CompletedTile::where('player_board_id', $playerBoard->id)->whereIn('tile_id', $swallowed)->delete();
             }
 
@@ -218,6 +222,7 @@ class ClanRouteHistorySeeder extends Seeder
                 'landed_position' => $landed,
                 'to_position' => $to,
                 'jump' => $jump,
+                'tiles_lost' => $lost,
                 'created_at' => $at,
             ]);
 
