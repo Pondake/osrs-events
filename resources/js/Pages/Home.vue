@@ -71,21 +71,18 @@
                     <li v-for="format in formats" :key="format.key" :class="{ 'sm:col-span-2': format.wide }">
                         <u-link
                             :to="format.to"
-                            class="group flex h-full flex-col rounded-xl bg-default/70 p-5 ring ring-default backdrop-blur-md transition hover:bg-elevated/80 hover:ring-primary/50"
-                            :class="{ 'sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:content-center sm:gap-x-8': format.wide }"
+                            class="group flex h-full flex-col rounded-none bg-default/70 p-5 ring ring-default backdrop-blur-md transition hover:bg-elevated/80 hover:ring-primary/50"
+                            :class="{ 'sm:grid sm:grid-cols-2 sm:grid-rows-[1fr_auto_auto] sm:gap-x-8': format.wide }"
                         >
-                            <div class="mb-5 flex min-h-28 items-center sm:h-36 justify-center" :class="{ 'sm:row-span-3 sm:mb-0': format.wide }" aria-hidden="true">
-                                <bingo-preview v-if="format.key === 'bingo'" :size="5" :completed="[0, 6, 12, 18, 24, 2, 9, 15]" class="w-28 sm:w-36" />
-                                <board-preview v-else-if="format.key === 'snakes'" size="SIZE_7X7" :current-position="17" :completed-positions="[...Array(17).keys()]" class="w-36" />
-                                <battle-sea v-else-if="format.key === 'battleship'" v-bind="BATTLE_EXAMPLE" class="w-36!" />
-                                <div v-else class="w-full max-w-60 space-y-2">
-                                    <div v-for="(bar, i) in format.bars" :key="i" class="flex items-center gap-2 text-xs tabular-nums text-dimmed">
-                                        <span class="w-3 text-right">{{ i + 1 }}</span>
-                                        <span class="h-3 rounded-full" :class="i === 0 ? 'bg-primary' : 'bg-accented'" :style="{ width: `${bar.width}%` }" />
-                                        <span class="whitespace-nowrap" :class="i === 0 && 'font-semibold text-highlighted'">{{ bar.label }}</span>
-                                    </div>
-                                </div>
-                            </div>
+                            <img
+                                :src="format.image"
+                                alt=""
+                                width="960"
+                                height="540"
+                                loading="lazy"
+                                class="-mx-5 -mt-5 mb-5 aspect-video w-[calc(100%+2.5rem)] max-w-none object-cover"
+                                :class="{ 'sm:row-span-3 sm:mr-0 sm:-mb-5 sm:aspect-auto sm:h-[calc(100%+2.5rem)] sm:w-[calc(100%+1.25rem)]': format.wide }"
+                            >
                             <h3 class="flex items-center gap-2 text-lg text-highlighted" :class="{ 'sm:self-end': format.wide }">
                                 <u-icon :name="format.icon" class="size-5 shrink-0 text-primary" />
                                 {{ format.title }}
@@ -233,8 +230,6 @@ import SeoHead from '@/Components/SeoHead.vue';
 import PageRenderer from '@/Components/Cms/PageRenderer.vue';
 import PluginDemoVideo from '@/Components/PluginDemoVideo.vue';
 import PixelFire from '@/Components/PixelFire.vue';
-import BingoPreview from '@/Components/BingoPreview.vue';
-import BoardPreview from '@/Components/BoardPreview.vue';
 import EventTime from '@/Components/EventTime.vue';
 import SectionDivider from '@/Components/SectionDivider.vue';
 import BetaBadge from '@/Components/BetaBadge.vue';
@@ -243,8 +238,6 @@ import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
 import { useCurrentPage } from '@/Support/pageState';
 import { useGuides } from '@/Composables/useGuides';
-import BattleSea from '@/Components/Battleship/BattleSea.vue';
-import { BATTLE_EXAMPLE } from '@/Support/battleship';
 
 const props = defineProps({
     page: { type: Object, default: null },
@@ -280,11 +273,11 @@ const seo = {
 const { guideLinks, battleshipOpen } = useGuides();
 
 const formats = [
-    { key: 'bingo', to: '/osrs-bingo', icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
-    { key: 'snakes', to: '/osrs-snakes-and-ladders', icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
-    { key: 'skill_race', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc'), bars: [{ width: 60, label: '+1.4M xp' }, { width: 48, label: '+1.1M xp' }, { width: 33, label: '+760K xp' }, { width: 19, label: '+430K xp' }] },
-    { key: 'drop_race', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc'), bars: [{ width: 60, label: '312 kc' }, { width: 50, label: '258 kc' }, { width: 46, label: '241 kc' }, { width: 17, label: '87 kc' }] },
-    ...(battleshipOpen.value ? [{ key: 'battleship', wide: true, beta: true, to: '/osrs-battleship', icon: 'i-lucide-ship', title: trans('home.feature_battleship_title'), description: trans('home.feature_battleship_desc') }] : []),
+    { key: 'bingo', image: '/images/formats/bingo-9b08a62f.webp', to: '/osrs-bingo', icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
+    { key: 'snakes', image: '/images/formats/snakes-ladders-a0d29f80.webp', to: '/osrs-snakes-and-ladders', icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
+    { key: 'skill_race', image: '/images/formats/skill-race-afb56ba7.webp', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc') },
+    { key: 'drop_race', image: '/images/formats/drop-race-cd8f62f5.webp', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc') },
+    ...(battleshipOpen.value ? [{ key: 'battleship', image: '/images/formats/battleship-36596e59.webp', wide: true, beta: true, to: '/osrs-battleship', icon: 'i-lucide-ship', title: trans('home.feature_battleship_title'), description: trans('home.feature_battleship_desc') }] : []),
 ];
 
 const guides = guideLinks.value.map((link) => ({
