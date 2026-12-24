@@ -201,6 +201,7 @@ import AppBackground from '@/Components/AppBackground.vue';
 import { backgroundIsHero as isHeroFor, backgroundMotif as motifFor, gutterMotif, isLandingPage } from '@/Support/landing';
 import { CURRENT_PAGE } from '@/Support/pageState';
 import { usePush } from '@/Composables/usePush';
+import { useSiteUpdate } from '@/Composables/useSiteUpdate';
 import { onboardingSnoozedUntil, snoozeOnboarding } from '@/Support/onboarding';
 // Aliased: the onboarding tour above has a snooze pair of its own, and the
 // two are unrelated windows over unrelated questions.
@@ -246,6 +247,8 @@ const rootProps = defineProps({
 let toast;
 
 const sharedPage = usePage();
+
+useSiteUpdate();
 
 /**
  * The page being rendered — this request's, not the last one's.
