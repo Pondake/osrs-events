@@ -1,48 +1,10 @@
-import { test, expect, hydrated } from './fixtures.js';
-import { eventId, query, run } from './support/db.js';
+import { test, expect } from './fixtures.js';
+import { eventId, query } from './support/db.js';
+import { BOARD, CARD, open, reset, save, savedTile, searchFor, tile, visit } from './support/quickFill.js';
 
 /** Filling tiles from the board itself. Admins have it while it is in beta. */
-const BOARD = 'E2E Empty board';
-const CARD = 'E2E Empty card';
-
-const reset = () => {
-    run('DELETE FROM tiles WHERE board_id = (SELECT id FROM boards WHERE event_id = ?)', [eventId(BOARD)]);
-    run(
-        `UPDATE bingo_squares SET title_override = NULL, task_id = NULL, is_wildcard = 0, required_count = 1, points = 1
-         WHERE bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)`,
-        [eventId(CARD)],
-    );
-};
-
 test.beforeEach(reset);
 test.afterEach(reset);
-
-const savedTile = (position) =>
-    query(
-        `SELECT type, target_position, title_override, required_count FROM tiles
-         WHERE position = ? AND board_id = (SELECT id FROM boards WHERE event_id = ?)`,
-        [position, eventId(BOARD)],
-    )[0];
-
-const tile = (page, position) => page.locator(`[data-tile-position="${position}"]`);
-const open = (page, position) => tile(page, position).getByRole('button').first().click();
-
-const searchFor = (page, text) => page.getByRole('combobox', { name: /Search the OSRS Wiki/ }).fill(text);
-
-async function save(page) {
-    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-}
-
-async function visit(as, title, seat = 'admin') {
-    const page = await as(seat);
-
-    await page.route('**/wiki/search*', (route) => route.fulfill({ json: { results: [] } }));
-    await page.goto(`/events/${eventId(title)}`);
-    await hydrated(page);
-
-    return page;
-}
 
 test('types through empty tiles without touching the mouse', async ({ as }) => {
     const page = await visit(as, BOARD);
@@ -246,4 +208,57 @@ test.describe('on a phone', () => {
         await page.getByRole('dialog', { name: 'Bury bones' }).getByRole('button', { name: 'Edit' }).click();
         await expect(page.getByRole('dialog', { name: 'Square 5' })).toBeVisible();
     });
+});
+
+test('puts the tile back when the server refuses the save', async ({ as }) => {
+    const page = await visit(as, BOARD);
+
+    page.watcher.allow(500, /\/tiles$/);
+    page.watcher.allowConsole(/saving position 5 failed/);
+    await page.route('**/tiles', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, json: {} }) : route.fallback()));
+
+    await open(page, 5);
+    await searchFor(page, 'Bury bones');
+    await page.getByRole('option', { name: /Bury bones/ }).click();
+    await save(page);
+
+    await expect(page.getByText('Tile 6 could not be saved', { exact: true })).toBeVisible();
+    await expect(tile(page, 5)).not.toContainText('Bury bones');
+    expect(savedTile(5)).toBeUndefined();
+});
+
+test('clears a tile, and brings it back with Undo', async ({ as }) => {
+    const page = await visit(as, BOARD);
+
+    await open(page, 5);
+    await searchFor(page, 'Bury bones');
+    await page.getByRole('option', { name: /Bury bones/ }).click();
+    await save(page);
+
+    await tile(page, 5).getByRole('button', { name: 'Edit tile 6' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
+    await save(page);
+    await expect.poll(() => savedTile(5)?.title_override ?? null).toBeNull();
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => savedTile(5)?.title_override).toBe('Bury bones');
+});
+
+test('makes a square free and back, and edits it with one click', async ({ as }) => {
+    const page = await visit(as, CARD);
+    const isFree = () => query(
+        'SELECT is_wildcard FROM bingo_squares WHERE position = 4 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
+        [eventId(CARD)],
+    )[0].is_wildcard;
+
+    await open(page, 4);
+    await page.getByRole('dialog').getByRole('switch').click();
+    await save(page);
+    await expect.poll(isFree).toBe(1);
+
+    await open(page, 4);
+    await expect(page.getByRole('dialog', { name: 'Square 5' }).getByRole('switch')).toBeChecked();
+    await page.getByRole('dialog').getByRole('switch').click();
+    await save(page);
+    await expect.poll(isFree).toBe(0);
 });
