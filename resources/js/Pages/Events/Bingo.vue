@@ -50,13 +50,23 @@
                         <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && status !== 'deleted'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :quiet="canEdit" size="sm" />
 
                         <u-button
-                            v-if="status === 'ended' && rows.length && !replay.active.value"
+                            v-if="canReplay && !replay.active.value && !hasSettledWinner(liveFinishes)"
                             color="neutral"
                             variant="outline"
                             size="sm"
                             icon="i-lucide-history"
                             :label="$t('events.replay_open')"
                             @click="startReplay"
+                        />
+                        <u-button
+                            v-if="summarised && !hasSettledWinner(liveFinishes)"
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            icon="i-lucide-scroll-text"
+                            :label="$t('events.summary_title')"
+                            :loading="summaryLoading"
+                            @click="showSummary"
                         />
                         <share-event-button v-if="status !== 'deleted'" :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
                         <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
@@ -74,8 +84,18 @@
                     :viewing-as-admin="viewingAsAdmin"
                     :admin-edit-url="adminEditUrl"
                     :webhook-failed-at="webhookFailedAt"
+                    :replayable="canReplay"
+                    :summarised="summarised"
+                    :summary-loading="summaryLoading"
+                    :load-summary="loadSummary"
+                    @replay="watchReplay"
+                    @summary="showSummary"
                     class="mb-6"
                 />
+
+                <client-only>
+                    <event-summary-modal v-if="summary" v-model:open="summaryOpen" :summary="summary" />
+                </client-only>
 
                 <client-only>
                     <event-launchpad v-if="launchpad" :event="liveEvent" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
@@ -200,7 +220,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                    <div class="lg:col-span-2">
+                    <div ref="replayStage" class="scroll-mt-20 lg:col-span-2">
                         <client-only>
                             <event-replay-bar
                                 v-if="replay.active.value"
@@ -701,7 +721,7 @@ import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import { trans } from 'laravel-vue-i18n';
-import { eventStatus, ordinal, relativeTime } from '@/Support/board';
+import { eventStatus, ordinal, relativeTime, hasSettledWinner } from '@/Support/board';
 import { formatEventMoment } from '@/Support/eventTime';
 import EventManageMenu from '@/Components/EventManageMenu.vue';
 import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
@@ -724,8 +744,10 @@ import HostInviteCard from '@/Components/HostInviteCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
 import RequirementRail from '@/Components/RequirementRail.vue';
 import EventReplayBar from '@/Components/EventReplayBar.vue';
+import { useEventSummary } from '@/Composables/useEventSummary';
 import { useBingoTimeline } from '@/Composables/useBingoTimeline';
 
+const EventSummaryModal = defineAsyncComponent(() => import('@/Components/EventSummaryModal.vue'));
 const QuickFillPanel = defineAsyncComponent(() => import('@/Components/QuickFillPanel.vue'));
 const BingoSquareModal = defineAsyncComponent(() => import('@/Components/BingoSquareModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
@@ -763,6 +785,8 @@ const props = defineProps({
     approvedBy: { type: Object, default: () => ({}) },
     // Every approved claim in order, loaded on first use — see BingoService::timeline().
     timeline: { type: Array, default: null },
+    // Who did what, once the event is over. See EventSummaryService.
+    summary: { type: Object, default: null },
     canEdit: { type: Boolean, default: false },
     // The beta way of filling squares, on the card itself.
     quickFill: { type: Boolean, default: false },
@@ -982,6 +1006,9 @@ function withHostCopies(incoming) {
 const holders = ref({ ...props.approvedBy });
 const winLines = ref(props.card.winLines ?? ['ROW', 'COLUMN', 'DIAGONAL']);
 
+const summarised = computed(() => status.value === 'ended');
+const { summary, isOpen: summaryOpen, loading: summaryLoading, load: loadSummary, show: showSummary } = useEventSummary(props);
+
 const {
     hoveredRowId,
     pinnedRowId,
@@ -993,7 +1020,15 @@ const {
     replayRows,
     freshPosition,
     startReplay,
-} = useBingoTimeline({ props, card: liveCard, squares, winLines });
+} = useBingoTimeline({ props, card: liveCard, squares, winLines, onReplayEnd: showSummary });
+
+const replayStage = ref(null);
+const canReplay = computed(() => status.value === 'ended' && rows.value.length > 0);
+
+function watchReplay() {
+    startReplay();
+    replayStage.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 const shownRows = computed(() => (replay.active.value && replay.steps.value.some((claim) => claim.competitor) ? replayRows.value : rows.value));
 const pinnedRow = computed(() => rows.value.find((row) => row.id === pinnedRowId.value) ?? null);

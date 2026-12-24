@@ -199,3 +199,8 @@ export function jumpTargetPositions(type, from, total) {
     return Array.from({ length: total }, (_, position) => position)
         .filter((position) => (type === 'SNAKE' ? position < from : position > from));
 }
+
+/** Whether first place can no longer change, which is when the winner panel shows. */
+export function hasSettledWinner(finishes) {
+    return Boolean(finishes[0]) && !finishes[0].provisional;
+}

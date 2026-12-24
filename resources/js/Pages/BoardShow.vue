@@ -60,13 +60,23 @@
                                 />
                             </div>
                             <u-button
-                                v-if="canReplay && !replay.active.value"
+                                v-if="canReplay && !replay.active.value && !hasSettledWinner(liveFinishes)"
                                 color="neutral"
                                 variant="outline"
                                 size="sm"
                                 icon="i-lucide-history"
                                 :label="$t('events.replay_open')"
                                 @click="startReplay"
+                            />
+                            <u-button
+                                v-if="isEnded && !hasSettledWinner(liveFinishes)"
+                                color="neutral"
+                                variant="outline"
+                                size="sm"
+                                icon="i-lucide-scroll-text"
+                                :label="$t('events.summary_title')"
+                                :loading="summaryLoading"
+                                @click="showSummary"
                             />
                             <share-event-button v-if="!isDeleted" :event="liveBoard" :visits="shareVisits" class="hidden lg:inline-flex" />
                             <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
@@ -84,8 +94,18 @@
                     :viewing-as-admin="viewingAsAdmin"
                     :admin-edit-url="adminEditUrl"
                     :webhook-failed-at="webhookFailedAt"
+                    :replayable="canReplay"
+                    :summarised="isEnded"
+                    :summary-loading="summaryLoading"
+                    :load-summary="loadSummary"
+                    @replay="watchReplay"
+                    @summary="showSummary"
                     class="mb-6"
                 />
+
+                <client-only>
+                    <event-summary-modal v-if="summary" v-model:open="summaryOpen" :summary="summary" :color-of="replayColor" />
+                </client-only>
 
                 <client-only>
                     <event-launchpad v-if="launchpad" :event="liveBoard" :launchpad="launchpad" class="mb-6" @settings="openSettingsTab" />
@@ -125,7 +145,7 @@
                     <!-- `isolate` seals the pill's z-index into this box. Without
                          it that z-10 sits in the root stacking context and climbs
                          over a teleported modal. -->
-                    <div class="flex-1 w-full min-w-0 isolate">
+                    <div ref="replayStage" class="flex-1 w-full min-w-0 isolate scroll-mt-20">
                         <client-only>
                             <event-replay-bar
                                 v-if="replay.active.value"
@@ -1121,7 +1141,7 @@ import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import TileSurface from '@/Components/TileSurface.vue';
 import JumpPiece from '@/Components/JumpPiece.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
-import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace } from '@/Support/board';
+import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { moveFromStream } from '@/Support/boardRoute';
 import { DETAIL_CLOSES_IN, blankDraft } from '@/Support/quickFill';
@@ -1131,8 +1151,11 @@ import { useJumpPlacement } from '@/Composables/useJumpPlacement';
 import { usePhone } from '@/Composables/usePhone';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
+import { trailColor } from '@/Support/trailColors';
+import { useEventSummary } from '@/Composables/useEventSummary';
 import { useReplay } from '@/Composables/useReplay';
 
+const EventSummaryModal = defineAsyncComponent(() => import('@/Components/EventSummaryModal.vue'));
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
@@ -1158,6 +1181,8 @@ const props = defineProps({
     players: { type: Array, default: () => [] },
     // Every recorded move, keyed by player board id.
     routes: { type: Object, default: () => ({}) },
+    // Who did what, once the event is over. See EventSummaryService.
+    summary: { type: Object, default: null },
     // Whether the pieces on this board may be named. False on a listed
     // invite-only event, where the progress is public and the roster is
     // not — see BoardAccessService::canSeeParticipants(). Sent as its own
@@ -2389,10 +2414,10 @@ function cyclePinned(step) {
     pinnedRowId.value = list[(at + step + list.length) % list.length].id;
 }
 
-const TRAIL_COLORS = ['--color-sky-400', '--color-amber-400', '--color-fuchsia-400', '--color-lime-400', '--color-orange-400', '--color-violet-400', '--color-teal-300', '--color-rose-400'].map((name) => `var(${name})`);
-
 // Piece positions while a finished event is replayed, keyed by player board id.
 const replayPositions = ref({});
+const { summary, isOpen: summaryOpen, loading: summaryLoading, load: loadSummary, show: showSummary } = useEventSummary(props);
+const replayStage = ref(null);
 const canReplay = computed(() => isEnded.value && routedPlayers.value.length > 0);
 
 const replay = useReplay({
@@ -2411,12 +2436,13 @@ const replay = useReplay({
         for (const step of replay.steps.value.slice(0, count)) positions[step.playerId] = step.to;
         replayPositions.value = positions;
     },
+    onEnd: showSummary,
 });
 
 const replayColor = (id) => {
     const at = routedPlayers.value.findIndex((row) => row.id === id);
 
-    return at < 0 ? null : TRAIL_COLORS[at % TRAIL_COLORS.length];
+    return at < 0 ? null : trailColor(at);
 };
 
 const replayPeople = computed(() => routedPlayers.value.map((p) => ({
@@ -2443,6 +2469,11 @@ function closeReplay() {
     for (const id of walkers.value.keys()) moveTokens.set(id, (moveTokens.get(id) ?? 0) + 1);
     walkers.value = new Map();
     replayPositions.value = {};
+}
+
+function watchReplay() {
+    startReplay();
+    replayStage.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function startReplay() {

@@ -1,4 +1,4 @@
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { ordinal } from '@/Support/board';
 import { formatShort, toMoment } from '@/Support/eventTime';
 
@@ -148,7 +148,7 @@ function shadowText(ctx, text, x, y, colour, offset = 3) {
     ctx.fillText(text, x, y);
 }
 
-async function draw(canvas, { eventTitle, places, finishedAt, team }, withPictures) {
+async function draw(canvas, { eventTitle, places, finishedAt, team, mvp }, withPictures) {
     const ctx = canvas.getContext('2d');
     const pictures = withPictures ? await Promise.all(places.slice(0, 3).map((place) => loadImage(place.avatarUrl))) : [];
 
@@ -238,7 +238,7 @@ async function draw(canvas, { eventTitle, places, finishedAt, team }, withPictur
     ctx.textAlign = 'right';
     ctx.font = `500 24px ${SANS}`;
     ctx.fillStyle = '#a8a29e';
-    ctx.fillText(trans('home.title'), W - 56, H - 54);
+    ctx.fillText(fit(ctx, mvp ? trans('events.summary_image_mvp', { name: mvp.name, tiles: transChoice('events.summary_tiles', mvp.tiles, { count: mvp.tiles }) }) : trans('home.title'), 720), W - 56, H - 54);
 }
 
 function toBlob(canvas) {

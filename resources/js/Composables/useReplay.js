@@ -7,9 +7,10 @@ export const REPLAY_SPEEDS = [1, 2, 4];
  *
  * `onStep` runs for each step as it is reached while playing; `onSeek` runs
  * when the position jumps (start, restart, the slider) and has to rebuild
- * the state from the first `count` steps without animating them.
+ * the state from the first `count` steps without animating them. `onEnd`
+ * runs once per replay, when it has played through to the last step.
  */
-export function useReplay({ stepMs, keyOf, onStep, onSeek }) {
+export function useReplay({ stepMs, keyOf, onStep, onSeek, onEnd = null }) {
     const all = ref([]);
     const steps = ref([]);
     // Who to follow; empty follows everyone.
@@ -19,6 +20,7 @@ export function useReplay({ stepMs, keyOf, onStep, onSeek }) {
     const active = ref(false);
     const speed = ref(1);
     let timer = null;
+    let ended = false;
 
     const total = computed(() => steps.value.length);
     const current = computed(() => steps.value[index.value - 1] ?? null);
@@ -41,10 +43,20 @@ export function useReplay({ stepMs, keyOf, onStep, onSeek }) {
         const step = steps.value[index.value];
         index.value++;
         onStep(step, index.value);
+
+        if (finished.value && !ended) {
+            ended = true;
+            playing.value = false;
+            timer = setTimeout(() => onEnd?.(), stepMs / speed.value);
+
+            return;
+        }
+
         schedule();
     }
 
     function seek(count) {
+        clearTimeout(timer);
         index.value = Math.max(0, Math.min(total.value, count));
         onSeek(index.value);
         schedule();
@@ -55,6 +67,7 @@ export function useReplay({ stepMs, keyOf, onStep, onSeek }) {
         steps.value = all.value;
         only.value = [];
         active.value = true;
+        ended = false;
         playing.value = true;
         seek(0);
     }

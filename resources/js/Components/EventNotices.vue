@@ -91,6 +91,12 @@
             :event-title="event.title"
             :finished-at="winnerPlaces[0].finishedAt"
             :note="event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length })"
+            :replayable="replayable"
+            :summarised="summarised"
+            :summary-loading="summaryLoading"
+            :load-summary="loadSummary"
+            @replay="$emit('replay')"
+            @summary="$emit('summary')"
         />
 
         <!-- The moment a host knows whether the format was worth keeping.
@@ -124,7 +130,7 @@
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { eventStatus } from '@/Support/board';
+import { eventStatus, hasSettledWinner } from '@/Support/board';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import BlueprintSaveModal from '@/Components/BlueprintSaveModal.vue';
 import EventWinnerCard from '@/Components/EventWinnerCard.vue';
@@ -147,7 +153,14 @@ const props = defineProps({
     // viewer who cannot edit — the controller withholds it the same way it
     // withholds the URL itself.
     webhookFailedAt: { type: String, default: null },
+    // What the winner panel offers once the event is over.
+    replayable: { type: Boolean, default: false },
+    summarised: { type: Boolean, default: false },
+    summaryLoading: { type: Boolean, default: false },
+    loadSummary: { type: Function, default: null },
 });
+
+defineEmits(['replay', 'summary']);
 
 const status = computed(() => eventStatus(props.event));
 
@@ -157,9 +170,7 @@ const status = computed(() => eventStatus(props.event));
  * winning claim sits in the review queue.
  */
 const winnerPlaces = computed(() => {
-    const first = props.finishes[0];
-
-    if (!first || first.provisional) return null;
+    if (!hasSettledWinner(props.finishes)) return null;
 
     return props.finishes.map((place) => ({ ...place, anonymous: !place.userId && !place.teamId }));
 });
