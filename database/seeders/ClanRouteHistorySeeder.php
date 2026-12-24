@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\BattleSea;
+use App\Models\BattleShot;
 use App\Models\BingoCard;
 use App\Models\BingoCompletion;
 use App\Models\Board;
@@ -14,22 +16,21 @@ use App\Models\EventFinish;
 use App\Models\EventParticipant;
 use App\Models\LostTile;
 use App\Models\PlayerBoard;
-use App\Models\Task;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\Tile;
 use App\Models\User;
 use App\Models\UserGuild;
+use App\Services\BattleshipService;
 use App\Services\BingoService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * A simulated clan that has played two finished Snakes & Ladders events, one
- * solo and one in teams, with every roll recorded, so the route a piece took
- * can be looked at locally. Played through the same rules as
- * PlayerBoardController::roll(). Re-running replaces both events.
+ * A simulated clan with finished events to look at: Snakes & Ladders solo and
+ * in teams with every roll recorded, a team bingo and a Battleship, each with
+ * a winner. Re-running replaces them.
  *
  *   php artisan db:seed --class=ClanRouteHistorySeeder
  */
@@ -60,6 +61,8 @@ class ClanRouteHistorySeeder extends Seeder
 
     private const BINGO_TITLE = 'Vanguard Bingo Bash';
 
+    private const BATTLE_TITLE = 'Vanguard Sea Battle';
+
     public function run(): void
     {
         mt_srand(20261220);
@@ -68,7 +71,7 @@ class ClanRouteHistorySeeder extends Seeder
         $teams = $this->seedTeams($members);
         $tasks = (new TaskSeeder)->sync()->shuffle()->values();
 
-        Event::whereIn('title', [self::SOLO['title'], self::TEAMS['title'], self::BINGO_TITLE])->get()->each->delete();
+        Event::whereIn('title', [self::SOLO['title'], self::TEAMS['title'], self::BINGO_TITLE, self::BATTLE_TITLE])->get()->each->delete();
 
         $solo = $this->seedEvent(self::SOLO, 'SOLO', now()->subDays(30), now()->subDays(16), $members->first(), $tasks);
         foreach ($members->take(8) as $member) {
@@ -84,8 +87,9 @@ class ClanRouteHistorySeeder extends Seeder
         $this->recordFinishes($clash);
 
         $this->seedBingo($teams, $members->first(), $tasks);
+        $this->seedBattle($teams->take(2)->values(), $members->first(), $tasks);
 
-        $this->command?->info('Seeded "'.self::SOLO['title'].'", "'.self::TEAMS['title'].'" and "'.self::BINGO_TITLE.'" for the '.self::GUILD_NAME.' clan.');
+        $this->command?->info('Seeded "'.self::SOLO['title'].'", "'.self::TEAMS['title'].'", "'.self::BINGO_TITLE.'" and "'.self::BATTLE_TITLE.'" for the '.self::GUILD_NAME.' clan.');
     }
 
     /** @return Collection<int, User> */
@@ -288,16 +292,24 @@ class ClanRouteHistorySeeder extends Seeder
             $square->update(['task_id' => $tasks[($i + 7) % $tasks->count()]->id, 'points' => mt_rand(1, 3)]);
         }
 
-        foreach ($teams as $team) {
+        foreach ($teams as $i => $team) {
             BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
             $members = $team->members->pluck('user');
             foreach ($members as $member) {
                 EventParticipant::firstOrCreate(['event_id' => $event->id, 'user_id' => $member->id]);
             }
 
+            // The first team is sure of the middle row, so the card always has a winner.
+            $picks = $squares->shuffle()->take(mt_rand(9, 16));
+            if ($i === 0) {
+                $picks = $squares->slice(10, 5)->concat($picks)->unique('id')->shuffle();
+            }
+
             $at = $event->start_date->copy();
-            foreach ($squares->shuffle()->take(mt_rand(9, 16)) as $square) {
-                $at = $at->copy()->addMinutes(mt_rand(90, 900));
+            $claimed = [];
+            $won = false;
+            foreach ($picks as $square) {
+                $at = $at->copy()->addMinutes(mt_rand(90, 700));
                 if ($at->gte($event->end_date)) {
                     break;
                 }
@@ -312,8 +324,92 @@ class ClanRouteHistorySeeder extends Seeder
                     'claimed_at' => $at,
                     'rsn' => $by->osrs_username,
                 ]);
+
+                $claimed[] = $square->position;
+                if (! $won && app(BingoService::class)->hasWon($card, $claimed)) {
+                    $won = true;
+                    $this->finish($event, $team, null, $at);
+                }
             }
         }
+    }
+
+    /** A sea battle the first team wins by sinking everything, with one free shot each. */
+    private function seedBattle(Collection $teams, User $owner, Collection $tasks): void
+    {
+        $battleship = app(BattleshipService::class);
+        $start = now()->subDays(8);
+
+        $event = Event::create([
+            'title' => self::BATTLE_TITLE,
+            'type' => 'BATTLESHIP',
+            'description' => 'A finished sea battle of the '.self::GUILD_NAME.' clan.',
+            'mode' => 'TEAM',
+            'access_mode' => 'OPEN',
+            'is_listed' => true,
+            'start_date' => $start,
+            'end_date' => now()->subHours(6),
+            'finish_rule' => 'STOP',
+        ]);
+
+        BoardAuthor::create(['event_id' => $event->id, 'user_id' => $owner->id, 'is_owner' => true]);
+
+        $sea = BattleSea::create(['event_id' => $event->id, 'size' => 8, 'requires_approval' => false, 'free_shot_every' => 10, 'dealt_at' => $start]);
+        $battleship->ensureSquares($sea);
+        $squares = $sea->squares()->orderBy('position')->get()->keyBy('position');
+        $squares->each(fn ($square, int $i) => $square->update(['task_id' => $tasks[$i % $tasks->count()]->id]));
+
+        // name => [bow, vertical], per team
+        $fleets = [
+            ['SLOOP' => [9, false], 'SKIFF' => [23, true], 'LONGBOAT' => [33, true], 'RAFT' => [60, false]],
+            ['SLOOP' => [14, true], 'SKIFF' => [16, false], 'LONGBOAT' => [50, false], 'RAFT' => [3, false]],
+        ];
+        $cells = [];
+
+        foreach ($teams as $i => $team) {
+            BoardTeam::create(['event_id' => $event->id, 'team_id' => $team->id]);
+            foreach ($team->members as $member) {
+                EventParticipant::firstOrCreate(['event_id' => $event->id, 'user_id' => $member->user_id]);
+            }
+
+            $cells[$i] = [];
+            foreach ($fleets[$i] as $name => [$position, $vertical]) {
+                $length = $sea->fleet()[$name];
+                $sea->ships()->create(['team_id' => $team->id, 'name' => $name, 'length' => $length, 'position' => $position, 'vertical' => $vertical, 'locked_at' => $start]);
+                array_push($cells[$i], ...BattleshipService::cells(8, $position, $length, $vertical));
+            }
+        }
+
+        // The first team hits every enemy cell, the second leaves a few afloat.
+        foreach ($teams as $i => $team) {
+            $enemy = collect($cells[1 - $i]);
+            $hits = $i === 0 ? $enemy : $enemy->take(8);
+            $misses = $squares->keys()->diff($enemy)->shuffle()->take(12);
+            $shots = $hits->concat($misses)->shuffle()->values();
+            $members = $team->members->pluck('user');
+            $at = $start->copy();
+
+            foreach ($shots as $n => $position) {
+                $at = $at->copy()->addMinutes(mt_rand(60, 420));
+                $free = $n === 10;
+                $by = $free ? $members->first() : $members->random();
+                BattleShot::create([
+                    'battle_square_id' => $squares[$position]->id,
+                    'team_id' => $team->id,
+                    'marked_by' => $by->id,
+                    'completed_via' => $free ? 'FREE' : (mt_rand(0, 2) === 0 ? 'RUNELITE' : 'MANUAL'),
+                    'is_free' => $free,
+                    'status' => 'APPROVED',
+                    'claimed_at' => $at,
+                    'rsn' => $by->osrs_username,
+                ]);
+            }
+        }
+
+        $sankAt = $battleship->sankFleetAt($event, $sea, $teams[0]->id);
+        $this->finish($event, $teams[0], null, $sankAt);
+        $event->forceFill(['closed_at' => $sankAt])->save();
+        BattleShot::whereIn('battle_square_id', $squares->pluck('id'))->where('claimed_at', '>', $sankAt)->delete();
     }
 
     /** Straight into the table: these places were settled long ago, nobody needs telling now. */
@@ -327,14 +423,19 @@ class ClanRouteHistorySeeder extends Seeder
             ->get()
             ->each(function (CompletedTile $claim) use ($event) {
                 $pb = $claim->playerBoard;
-                $finish = EventFinish::create([
-                    'event_id' => $event->id,
-                    'user_id' => $event->mode === 'TEAM' ? null : $pb->user_id,
-                    'team_id' => $event->mode === 'TEAM' ? $pb->team_id : null,
-                    'display_name' => $pb->team?->name ?? $pb->user?->displayName(),
-                    'finished_at' => $claim->completed_at,
-                ]);
-                $finish->forceFill(['announced_at' => $claim->completed_at])->save();
+                $this->finish($event, $pb->team, $event->mode === 'TEAM' ? null : $pb->user, $claim->completed_at);
             });
+    }
+
+    private function finish(Event $event, ?Team $team, ?User $user, Carbon $at): void
+    {
+        $finish = EventFinish::create([
+            'event_id' => $event->id,
+            'user_id' => $user?->id,
+            'team_id' => $team?->id,
+            'display_name' => $team?->name ?? $user?->displayName(),
+            'finished_at' => $at,
+        ]);
+        $finish->forceFill(['announced_at' => $at])->save();
     }
 }
