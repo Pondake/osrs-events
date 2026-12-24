@@ -105,8 +105,7 @@ test('places a snake by picking it up first, over a filled tile, and undoes it',
     await page.getByRole('option', { name: /Bury bones/ }).click();
     await save(page);
     await tile(page, 8).getByRole('button', { name: 'Edit tile 9' }).click();
-    await expect(page.getByRole('dialog').getByRole('button', { name: 'Snake' })).toHaveCount(0);
-    await page.getByRole('dialog').getByRole('button', { name: 'Change' }).click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Task' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('dialog').getByRole('button', { name: 'Snake' }).click();
     await expect(page.getByText('Choose a lower tile for the snake')).toBeVisible();
     await open(page, 3);
@@ -117,13 +116,13 @@ test('places a snake by picking it up first, over a filled tile, and undoes it',
     await expect.poll(() => savedTile(8)).toMatchObject({ type: 'NORMAL', title_override: 'Bury bones' });
 });
 
-test('a click on another tile only closes the panel', async ({ as }) => {
+test('a click on another tile opens that one', async ({ as }) => {
     const page = await visit(as, BOARD);
 
     await open(page, 5);
     await expect(page.getByRole('dialog', { name: 'Tile 6' })).toBeVisible();
     await open(page, 8);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Tile 9' })).toBeVisible();
 });
 
 test('asks before leaving a change that is not saved', async ({ as }) => {
@@ -142,7 +141,7 @@ test('asks before leaving a change that is not saved', async ({ as }) => {
 
     await open(page, 8);
     await question.getByRole('button', { name: 'Discard' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Tile 9' })).toBeVisible();
     expect(savedTile(5)).toBeUndefined();
 
     await open(page, 5);
@@ -206,6 +205,20 @@ test.describe('on a phone', () => {
 
         await place.click();
         await expect.poll(() => savedTile(8)).toMatchObject({ type: 'LADDER', target_position: 20 });
+    });
+
+    test('a tap on a filled tile shows its details, not another editor', async ({ as }) => {
+        const page = await visit(as, BOARD);
+
+        await open(page, 8);
+        await searchFor(page, 'Bury bones');
+        await page.getByRole('option', { name: /Bury bones/ }).click();
+        await save(page);
+        await open(page, 15);
+        await expect(page.getByRole('dialog', { name: 'Tile 16' })).toBeVisible();
+        await open(page, 8);
+        await expect(page.getByRole('dialog', { name: 'Bury bones' })).toBeVisible();
+        await expect(page.getByRole('dialog', { name: 'Tile 16' })).toHaveCount(0);
     });
 
     test('edits a filled tile from its details', async ({ as }) => {
