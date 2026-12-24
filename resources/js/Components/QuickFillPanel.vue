@@ -50,7 +50,7 @@
                 <div class="overflow-y-auto overscroll-contain p-4 grid gap-4" :class="expanded ? 'sm:grid-cols-2 sm:gap-6' : ''">
                     <div class="space-y-4 min-w-0">
                         <!-- What is on it now -->
-                        <div v-if="jumping || draft.free || (named && !searching)" class="flex items-center gap-3 min-h-11">
+                        <div v-if="!choosing" class="flex items-center gap-3 min-h-11">
                             <jump-piece v-if="jumping" :type="draft.type" class="size-9 shrink-0" />
                             <u-icon v-else-if="draft.free" name="i-lucide-star" class="size-7 text-warning shrink-0" />
                             <img v-else-if="draft.task?.icon_url" :src="draft.task.icon_url" alt="" class="size-9 object-contain shrink-0" />
@@ -59,7 +59,7 @@
                             <p class="grow min-w-0 text-sm font-medium text-highlighted line-clamp-2">{{ summary }}</p>
 
                             <u-button
-                                v-if="!jumping && !draft.free"
+                                v-if="!draft.free"
                                 color="neutral"
                                 variant="outline"
                                 size="sm"
@@ -70,6 +70,16 @@
 
                         <!-- Finding a task -->
                         <div v-else class="space-y-2">
+                            <u-button
+                                v-if="!empty"
+                                icon="i-lucide-arrow-left"
+                                color="neutral"
+                                variant="ghost"
+                                size="sm"
+                                class="-ml-2 max-w-full"
+                                :label="$t('tile_editor.quick_keep', { name: summary })"
+                                @click="searching = false"
+                            />
                             <u-input
                                 ref="searchField"
                                 v-model="search"
@@ -117,6 +127,7 @@
                             </div>
 
                             <div v-else-if="shownSuggestions.length" class="space-y-1">
+                                <p class="text-xs font-medium text-muted">{{ $t('tile_editor.quick_ideas') }}</p>
                                 <div class="grid grid-cols-2 gap-1">
                                     <button
                                         v-for="task in shownSuggestions"
@@ -131,6 +142,7 @@
                                     </button>
                                 </div>
                                 <u-button
+                                    v-if="hasOtherIdeas"
                                     icon="i-lucide-dices"
                                     color="neutral"
                                     variant="ghost"
@@ -148,13 +160,24 @@
                                 :min="1"
                                 :max="1000"
                                 class="w-32"
-                                @update:model-value="saveSoon"
                                 @keydown.enter.prevent="goNext"
                             />
                         </u-form-field>
 
+                        <button
+                            v-if="jumping && !choosing"
+                            type="button"
+                            class="w-full flex items-center justify-center gap-2 rounded-lg bg-elevated/60 hover:bg-elevated py-2 max-sm:min-h-11 text-sm font-medium touch-none select-none cursor-grab active:cursor-grabbing"
+                            :title="isPhone ? undefined : $t('tile_editor.quick_drag')"
+                            @pointerdown="onGrab(draft.type, $event)"
+                            @click="onPick(draft.type)"
+                        >
+                            <u-icon name="i-lucide-move" class="size-4 text-muted" />
+                            {{ $t('tile_editor.quick_lead_elsewhere') }}
+                        </button>
+
                         <!-- Snakes and ladders, to be dragged onto the board -->
-                        <div v-if="jumpTypes.length" class="border-t border-default pt-3">
+                        <div v-if="choosing && jumpTypes.length" class="border-t border-default pt-3">
                             <div class="grid grid-cols-2 gap-2">
                                 <button
                                     v-for="type in jumpTypes"
@@ -168,7 +191,7 @@
                                     {{ $t(type === 'SNAKE' ? 'tile_editor.type_snake' : 'tile_editor.type_ladder') }}
                                 </button>
                             </div>
-                            <p class="text-xs text-muted text-center mt-2">{{ $t(isPhone ? 'tile_editor.quick_tap' : jumping ? 'tile_editor.quick_drag_again' : 'tile_editor.quick_drag') }}</p>
+                            <p class="text-xs text-muted text-center mt-2">{{ $t(isPhone ? 'tile_editor.quick_tap' : 'tile_editor.quick_drag') }}</p>
                         </div>
 
                         <u-switch
@@ -183,7 +206,7 @@
                     <!-- Everything the small panel leaves out -->
                     <div v-if="expanded" class="quick-fill-extra space-y-4 min-w-0">
                         <u-form-field
-                            v-if="jumping"
+                            v-if="jumping && !choosing"
                             :label="$t('tile_editor.target_tile')"
                             :description="$t('tile_editor.target_tile_desc', targetRange)"
                         >
@@ -196,9 +219,9 @@
                             />
                         </u-form-field>
 
-                        <template v-else>
+                        <template v-else-if="!jumping">
                             <u-form-field :label="$t('tile_editor.quick_title')" :description="$t('tile_editor.title_override_desc')">
-                                <u-input v-model="draft.title" class="w-full" maxlength="255" :placeholder="draft.task?.title ?? ''" @update:model-value="saveSoon" />
+                                <u-input v-model="draft.title" class="w-full" maxlength="255" :placeholder="draft.task?.title ?? ''" />
                             </u-form-field>
 
                             <u-form-field
@@ -206,12 +229,12 @@
                                 :label="$t('tile_editor.min_quantity')"
                                 :description="$t('tile_editor.min_quantity_desc')"
                             >
-                                <u-input-number v-model="draft.min" :min="1" :max="2147483647" class="w-full" @update:model-value="saveSoon" />
+                                <u-input-number v-model="draft.min" :min="1" :max="2147483647" class="w-full" />
                             </u-form-field>
                         </template>
 
                         <u-form-field v-if="quick.kind === 'bingo'" :label="$t('bingo.points_field')" :description="$t('bingo.points_desc')">
-                            <u-input-number v-model="draft.points" :min="0" :max="1000" class="w-full" @update:model-value="saveSoon" />
+                            <u-input-number v-model="draft.points" :min="0" :max="1000" class="w-full" />
                         </u-form-field>
                     </div>
                 </div>
@@ -226,17 +249,34 @@
                         :label="$t('common.clear')"
                         @click="clear"
                     />
+                    <span class="grow" />
+                    <template v-if="changed">
+                        <u-button
+                            :color="next === null ? 'primary' : 'neutral'"
+                            :variant="next === null ? 'solid' : 'outline'"
+                            size="sm"
+                            :label="$t('common.save')"
+                            @click="saveAndClose"
+                        />
+                        <u-button
+                            v-if="next !== null"
+                            color="primary"
+                            size="sm"
+                            trailing-icon="i-lucide-arrow-right"
+                            :label="$t('tile_editor.quick_save_next')"
+                            @click="goNext"
+                        />
+                    </template>
                     <u-button
-                        v-if="next !== null"
+                        v-else-if="next !== null"
                         trailing-icon="i-lucide-arrow-right"
-                        :color="empty ? 'neutral' : 'primary'"
-                        :variant="empty ? 'ghost' : 'solid'"
+                        color="neutral"
+                        variant="ghost"
                         size="sm"
-                        class="ml-auto"
                         :label="$t(quick.kind === 'board' ? 'tile_editor.quick_next_tile' : 'tile_editor.quick_next_square')"
                         @click="goNext"
                     />
-                    <u-button v-else color="primary" size="sm" class="ml-auto" :label="$t('tile_list.done')" @click="close" />
+                    <u-button v-else color="neutral" variant="ghost" size="sm" :label="$t('common.close')" @click="close" />
                 </footer>
             </section>
         </transition>
@@ -289,6 +329,21 @@
             </div>
         </transition>
     </teleport>
+
+    <u-modal
+        v-model:open="quick.leaving"
+        :title="$t('tile_editor.quick_unsaved_title')"
+        :ui="{ overlay: 'z-[70]', content: 'z-[70] sm:max-w-sm', footer: 'flex-wrap justify-end gap-2' }"
+    >
+        <template #body>
+            <p class="text-sm text-muted">{{ $t('tile_editor.quick_unsaved_desc', { name: heading }) }}</p>
+        </template>
+        <template #footer>
+            <u-button color="error" variant="ghost" class="me-auto" :label="$t('tile_editor.quick_discard')" @click="discard" />
+            <u-button color="neutral" variant="outline" :label="$t('tile_editor.quick_keep_editing')" @click="quick.leaving = false" />
+            <u-button color="primary" :label="$t('common.save')" @click="saveLeaving" />
+        </template>
+    </u-modal>
 </template>
 
 <script setup>
@@ -302,7 +357,7 @@ import { blankDraft, isEmptyDraft, isJump, placeBeside } from '@/Support/quickFi
 import { countingFor } from '@/Support/taskKind';
 
 /**
- * Fills a tile or a bingo square from beside it, saving as you go. Expanding
+ * Fills a tile or a bingo square from beside it. Expanding
  * grows the same panel into a dialog with the rest of the fields.
  */
 const props = defineProps({
@@ -331,6 +386,7 @@ const placing = computed(() => props.jumps?.active ?? null);
 const named = computed(() => Boolean(draft.value.task || draft.value.title));
 const jumping = computed(() => isJump(draft.value));
 const empty = computed(() => isEmptyDraft(draft.value));
+const choosing = computed(() => empty.value || searching.value);
 const counting = computed(() => countingFor(draft.value.task));
 const next = computed(() => (isOpen.value ? props.quick.nextEmpty() : null));
 
@@ -367,31 +423,41 @@ const targetRange = computed(() => (draft.value.type === 'SNAKE'
 
 // ------------------------------------------------------------------ saving
 
-let unsaved = null;
-let saveTimer;
+const fingerprint = (value) => JSON.stringify({ ...value, task: value.task?.id ?? null });
 
-function flush() {
-    clearTimeout(saveTimer);
+const opened = ref('');
+const changed = computed(() => isOpen.value && fingerprint(draft.value) !== opened.value);
 
-    if (!unsaved) return;
+watch(changed, (value) => {
+    props.quick.unsaved = value;
+}, { flush: 'sync' });
 
-    const { position, draft: edited } = unsaved;
+function commit() {
+    if (!changed.value) return;
 
-    unsaved = null;
-    props.quick.save(position, edited, { undoable: false });
-}
-
-/** For the fields that change with every keystroke. */
-function saveSoon() {
-    clearTimeout(saveTimer);
-    unsaved = { position: props.quick.position, draft: { ...draft.value } };
-    saveTimer = setTimeout(flush, 500);
-}
-
-function saveNow(changes) {
-    flush();
-    draft.value = { ...draft.value, ...changes };
     props.quick.save(props.quick.position, { ...draft.value });
+    opened.value = fingerprint(draft.value);
+}
+
+/** Leaves a number field first: it only hands over what was typed on blur. */
+async function settleFields() {
+    if (panel.value?.contains(document.activeElement)) document.activeElement.blur();
+    await nextTick();
+}
+
+async function saveAndClose() {
+    await settleFields();
+    commit();
+    close();
+}
+
+function saveLeaving() {
+    commit();
+    discard();
+}
+
+function discard() {
+    props.quick.close({ force: true });
 }
 
 // ----------------------------------------------------------------- filling
@@ -459,8 +525,12 @@ function setTask(task) {
     fill({ task, title: '' });
 }
 
+function change(changes) {
+    draft.value = { ...draft.value, ...changes };
+}
+
 function fill(what) {
-    saveNow({ ...what, count: 1, min: 1, type: 'NORMAL', target: null, free: false });
+    change({ ...what, count: 1, min: 1, type: 'NORMAL', target: null, free: false });
     searching.value = false;
     reset();
     nextTick(() => focusOn(countField));
@@ -474,12 +544,12 @@ function startSearching() {
 }
 
 function clear() {
-    saveNow(blankDraft(draft.value));
+    change(blankDraft(draft.value));
     startSearching();
 }
 
 function onFree(free) {
-    saveNow({ free, ...(free ? { task: null, count: 1, min: 1 } : {}) });
+    change({ free, ...(free ? { task: null, count: 1, min: 1 } : {}) });
     if (!free) startSearching();
 }
 
@@ -489,11 +559,11 @@ function setTarget(printed) {
     if (!Number.isInteger(printed) || printed < min || printed > max) return;
 
     draft.value.target = printed - 1;
-    saveSoon();
 }
 
-function goNext() {
-    flush();
+async function goNext() {
+    await settleFields();
+    commit();
 
     if (next.value === null) close();
     else props.quick.open(next.value);
@@ -502,9 +572,12 @@ function goNext() {
 // ------------------------------------------------------------- suggestions
 
 const suggestions = ref([]);
+const ideasFound = ref(0);
 let fetching = false;
 
 const shownSuggestions = computed(() => suggestions.value.slice(0, expanded.value ? 12 : 6));
+/** A short task list comes back the same every time, so there is nothing to offer. */
+const hasOtherIdeas = computed(() => ideasFound.value > shownSuggestions.value.length);
 
 async function loadSuggestions() {
     if (fetching || suggestions.value.length >= 6) return;
@@ -517,6 +590,7 @@ async function loadSuggestions() {
         if (!response.ok) throw new Error(`task suggestions failed: ${response.status}`);
 
         suggestions.value = (await response.json()).tasks;
+        ideasFound.value = suggestions.value.length;
     } catch (error) {
         console.error(error);
     } finally {
@@ -532,12 +606,10 @@ function rollSuggestions() {
 // ------------------------------------------------------ snakes and ladders
 
 function onGrab(type, event) {
-    flush();
     props.jumps.grab(type, props.quick.position, event);
 }
 
 function onPick(type) {
-    flush();
     props.jumps.pick(type, props.quick.position);
     // The board is what needs the keyboard now.
     if (panel.value?.contains(document.activeElement)) tileElement()?.querySelector('button')?.focus({ preventScroll: true });
@@ -684,6 +756,7 @@ function showTile() {
 
 function load() {
     draft.value = props.quick.draftAt(props.quick.position);
+    opened.value = fingerprint(draft.value);
     searching.value = false;
     highlighted.value = 0;
     enterWaiting = false;
@@ -693,8 +766,6 @@ function load() {
 }
 
 watch(() => props.quick.position, async (position, previous) => {
-    flush();
-
     if (position === null) {
         expanded.value = false;
 
@@ -727,31 +798,64 @@ watch(() => props.quick.position, async (position, previous) => {
 
 // Undone, or refused by the server: the board has something else on it now.
 watch(() => props.quick.revision, () => {
-    if (isOpen.value) load();
+    if (isOpen.value && !changed.value) load();
 });
 
 function close() {
     const tile = tileElement()?.querySelector('button') ?? tileElement();
     const hadFocus = panel.value?.contains(document.activeElement);
 
-    flush();
     props.quick.close();
-    if (hadFocus) tile?.focus({ preventScroll: true });
+    if (hadFocus && !isOpen.value) tile?.focus({ preventScroll: true });
 }
 
+const OWN = '[data-quick-fill], [data-sonner-toast], [data-slot="viewport"], [role="menu"], [role="dialog"], li[role="alert"]';
+const TAP = 10;
+
+const listening = () => isOpen.value && !expanded.value && !placing.value;
+const isOutside = (target) => !target.closest?.(OWN);
+
+let pressed = null;
+
 function onPointerDown(event) {
-    if (!isOpen.value || expanded.value || placing.value) return;
-    // A tile takes the panel over rather than closing it; a toast holds the undo.
-    if (event.target.closest?.('[data-quick-fill], [data-tile-position], [data-sonner-toast], [data-slot="viewport"], [role="menu"], li[role="alert"]')) return;
+    pressed = listening() && !props.quick.leaving && isOutside(event.target) ? { x: event.clientX, y: event.clientY } : null;
+}
+
+/** On release and only without movement, so scrolling the board is not leaving. */
+function onPointerUp(event) {
+    const press = pressed;
+
+    pressed = null;
+    if (!press || !listening() || Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP) return;
+    // Left to the click, which has to be kept from opening the tile as well.
+    if (event.target.closest?.('[data-tile-position]')) return;
 
     close();
 }
 
+/** A click on a tile only leaves this one, and no click gets past unsaved changes. */
+function onOutsideClick(event) {
+    if (!listening() || !isOutside(event.target)) return;
+
+    const onTile = event.target.closest?.('[data-tile-position]');
+
+    if (!onTile && !props.quick.unsaved) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+}
+
+function onBeforeUnload(event) {
+    if (changed.value) event.preventDefault();
+}
+
 function onKeydown(event) {
-    if (event.key !== 'Escape' || !isOpen.value || placing.value || event.defaultPrevented) return;
+    if (event.key !== 'Escape' || !isOpen.value || placing.value || props.quick.leaving || event.defaultPrevented) return;
 
     if (expanded.value) collapse();
-    else close();
+    // After this key press, or it closes the question about unsaved changes too.
+    else setTimeout(close);
 }
 
 function keepFocusInside(event) {
@@ -771,6 +875,10 @@ function keepFocusInside(event) {
 
 onMounted(() => {
     document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointerup', onPointerUp, true);
+    document.addEventListener('click', onOutsideClick, true);
+    document.addEventListener('contextmenu', onOutsideClick, true);
+    window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('keydown', onKeydown);
     document.addEventListener('scroll', reposition, { capture: true, passive: true });
     window.addEventListener('resize', reposition);
@@ -778,9 +886,12 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-    flush();
     sizes?.disconnect();
     document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('pointerup', onPointerUp, true);
+    document.removeEventListener('click', onOutsideClick, true);
+    document.removeEventListener('contextmenu', onOutsideClick, true);
+    window.removeEventListener('beforeunload', onBeforeUnload);
     document.removeEventListener('keydown', onKeydown);
     document.removeEventListener('scroll', reposition, true);
     window.removeEventListener('resize', reposition);

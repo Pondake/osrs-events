@@ -7,6 +7,13 @@
 import { canHoldJump } from '@/Support/board';
 import { countingFor } from '@/Support/taskKind';
 
+/**
+ * How long a tile's details get to leave before the editor takes their place.
+ * Also past the moment Safari puts the page back where it was, which would
+ * undo the editor's own scroll to the tile.
+ */
+export const DETAIL_CLOSES_IN = 300;
+
 const atLeastOne = (value) => Math.max(1, Math.round(Number(value)) || 1);
 
 export const isJump = (draft) => draft.type === 'SNAKE' || draft.type === 'LADDER';

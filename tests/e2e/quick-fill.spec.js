@@ -29,6 +29,11 @@ const open = (page, position) => tile(page, position).getByRole('button').first(
 
 const searchFor = (page, text) => page.getByRole('combobox', { name: /Search the OSRS Wiki/ }).fill(text);
 
+async function save(page) {
+    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 async function visit(as, title, seat = 'admin') {
     const page = await as(seat);
 
@@ -98,6 +103,10 @@ test('places a snake by picking it up first, over a filled tile, and undoes it',
     await open(page, 8);
     await searchFor(page, 'Bury bones');
     await page.getByRole('option', { name: /Bury bones/ }).click();
+    await save(page);
+    await tile(page, 8).getByRole('button', { name: 'Edit tile 9' }).click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Snake' })).toHaveCount(0);
+    await page.getByRole('dialog').getByRole('button', { name: 'Change' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Snake' }).click();
     await expect(page.getByText('Choose a lower tile for the snake')).toBeVisible();
     await open(page, 3);
@@ -106,6 +115,43 @@ test('places a snake by picking it up first, over a filled tile, and undoes it',
 
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect.poll(() => savedTile(8)).toMatchObject({ type: 'NORMAL', title_override: 'Bury bones' });
+});
+
+test('a click on another tile only closes the panel', async ({ as }) => {
+    const page = await visit(as, BOARD);
+
+    await open(page, 5);
+    await expect(page.getByRole('dialog', { name: 'Tile 6' })).toBeVisible();
+    await open(page, 8);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('asks before leaving a change that is not saved', async ({ as }) => {
+    const page = await visit(as, BOARD);
+    const question = page.getByRole('dialog', { name: 'Unsaved changes' });
+
+    await open(page, 5);
+    await searchFor(page, 'Bury bones');
+    await page.getByRole('option', { name: /Bury bones/ }).click();
+    expect(savedTile(5)).toBeUndefined();
+
+    await open(page, 8);
+    await question.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Tile 6' })).toContainText('Bury bones');
+
+    await open(page, 8);
+    await question.getByRole('button', { name: 'Discard' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(savedTile(5)).toBeUndefined();
+
+    await open(page, 5);
+    await searchFor(page, 'Bury bones');
+    await page.getByRole('option', { name: /Bury bones/ }).click();
+    await page.keyboard.press('Escape');
+    await question.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(() => savedTile(5)).toMatchObject({ title_override: 'Bury bones' });
 });
 
 test('offers no snake or ladder on the first tile', async ({ as }) => {
@@ -124,9 +170,7 @@ test('fills a bingo square, with the rest of the fields one click away', async (
     await page.getByRole('option', { name: /Kill a cow/ }).click();
     await page.getByRole('button', { name: 'All options' }).click();
     await page.getByLabel('Points').fill('5');
-    await page.getByLabel('Points').press('Tab');
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
+    await save(page);
 
     await expect(tile(page, 4)).toContainText('Kill a cow');
     await expect.poll(() => query(
@@ -170,8 +214,7 @@ test.describe('on a phone', () => {
         await open(page, 8);
         await searchFor(page, 'Bury bones');
         await page.getByRole('option', { name: /Bury bones/ }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await save(page);
 
         await open(page, 8);
         await page.getByRole('dialog', { name: 'Bury bones' }).getByRole('button', { name: 'Edit' }).click();
@@ -184,8 +227,7 @@ test.describe('on a phone', () => {
         await open(page, 4);
         await searchFor(page, 'Bury bones');
         await page.getByRole('option', { name: /Bury bones/ }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await save(page);
 
         await open(page, 4);
         await page.getByRole('dialog', { name: 'Bury bones' }).getByRole('button', { name: 'Edit' }).click();

@@ -435,7 +435,7 @@
                                 @click="reviewPosition(square.position)"
                             >{{ pendingOn(square.position) }}</button>
                             <button
-                                v-if="offersQuickFill && !editing && !isSquareEmpty(square)"
+                                v-if="offersQuickFill && !editing && quick.position === null && !isSquareEmpty(square)"
                                 type="button"
                                 class="quick-fill-handle right-1 size-7 bg-default ring ring-default shadow-sm"
                                 :class="pendingOn(square.position) ? 'top-5' : 'top-1'"
@@ -710,6 +710,7 @@ import TileSurface from '@/Components/TileSurface.vue';
 import { openLinesThrough, strokesFor } from '@/Support/bingoLines';
 import { celebrate } from '@/Support/celebrate';
 import { useQuickFill } from '@/Composables/useQuickFill';
+import { DETAIL_CLOSES_IN } from '@/Support/quickFill';
 import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -1533,9 +1534,7 @@ function openSquareEditor(square) {
 
 function editFromDetail(square) {
     claimModalOpen.value = false;
-    // Safari scrolls the page back as the drawer closes, which would undo the
-    // editor's own scroll to the square.
-    setTimeout(() => openSquareEditor(square), 50);
+    setTimeout(() => openSquareEditor(square), DETAIL_CLOSES_IN);
 }
 
 function onSquareClick(square) {
