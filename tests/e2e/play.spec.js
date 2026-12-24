@@ -111,8 +111,7 @@ test('a host sees a claim on the progress page and approves it there', async ({ 
 
     await host.goto(`/events/${eventId(LADDER)}`);
     await hydrated(host);
-    await host.getByRole('button', { name: 'Manage' }).click();
-    await host.getByRole('menuitem', { name: 'Progress' }).click();
+    await host.getByRole('link', { name: 'Progress', exact: true }).click();
     await expect(host).toHaveURL(new RegExp(`/events/${eventId(LADDER)}/progress$`));
 
     const row = host.locator('[data-progress-row]').filter({ hasText: 'Creator' });
