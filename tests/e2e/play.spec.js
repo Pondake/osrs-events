@@ -79,8 +79,9 @@ test('a claim reaches the host, and the player can roll once it is approved', as
     await host.goto(`/events/${eventId(LADDER)}`);
     await hydrated(host);
 
-    await host.getByRole('button', { name: 'Review claims' }).click();
-    await expect(host.getByRole('dialog').getByText('Review claims')).toBeVisible();
+    await host.getByRole('link', { name: 'Review claims' }).click();
+    await expect(host).toHaveURL(new RegExp(`/events/${eventId(LADDER)}/progress$`));
+    await host.getByRole('button', { name: /^Review the open claims of/ }).click();
     await host.getByRole('dialog').getByRole('button', { name: 'Approve' }).first().click();
     await expect(host.getByText('Claim approved').first()).toBeVisible();
 
