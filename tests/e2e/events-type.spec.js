@@ -44,6 +44,16 @@ test.describe('the events page for one type', () => {
         await owner.goto('/events?type=skill-race');
         await hydrated(owner);
         await expect(owner.getByText('No open Skill race events right now')).toBeVisible();
-        await expect(owner.getByRole('heading', { name: 'Your events' })).toBeVisible();
+        await expect(owner.getByRole('heading', { level: 2 })).toHaveText(['Community events', 'Your events']);
+    });
+
+    test('with only your own open, yours comes first', async ({ as }) => {
+        const owner = await as('owner');
+
+        await owner.goto('/events?type=battleship');
+        await hydrated(owner);
+        await expect(owner.getByText('No other open Battleship events right now')).toBeVisible();
+        await expect(owner.getByRole('heading', { level: 2 })).toHaveText(['Your events', 'Community events']);
+        await expect(owner.getByRole('link', { name: /E2E Battle/ }).first()).toBeVisible();
     });
 });
