@@ -29,6 +29,7 @@ export const PAGES = {
         '/privacy',
         '/terms',
         '/events',
+        '/events?type=battleship',
         '/login',
         '/register',
         '/forgot-password',

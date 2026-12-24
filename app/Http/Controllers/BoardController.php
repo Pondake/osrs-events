@@ -75,9 +75,12 @@ class BoardController extends Controller
      * Public event list. Deliberately reachable without auth: it's the page
      * search engines index, so it can't sit behind a login.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $user = Auth::user();
+        $type = $request->query('type');
+        $type = is_string($type) ? Str::upper(str_replace('-', '_', $type)) : '';
+        $type = isset(Event::EVENT_TYPES[$type]) ? $type : null;
         $this->shareEventListJsonLd();
 
         $guilds = $user
@@ -87,7 +90,7 @@ class BoardController extends Controller
 
         // Your own events sit in the band above, so the community list leaves
         // them out: the same card twice on one page reads as a bug.
-        $community = Event::where('is_listed', true)
+        $community = fn () => Event::where('is_listed', true)
             ->whereNotIn('id', $mineIds)
             ->with(self::EVENT_WITH)
             ->withCount('participants')
@@ -104,7 +107,10 @@ class BoardController extends Controller
             ->values();
 
         return Inertia::render('Boards/Index', [
-            'yours' => $this->yourEvents($user, $mineIds),
+            'type' => $type,
+            'runsOwnOfType' => $type && $mineIds
+                && Event::whereIn('id', $mineIds)->where('type', $type)->get()->contains(fn (Event $e) => ! $e->isEnded()),
+            'yours' => fn () => $this->yourEvents($user, $mineIds, $type),
             'yoursTotal' => count($mineIds),
             'community' => $community,
         ]);
@@ -112,9 +118,9 @@ class BoardController extends Controller
 
     /**
      * The band at the top of the hub: what you host or play in, live first,
-     * each with the one thing it needs from you next.
+     * each with the one thing it needs from you next. Events of `$typeFirst` lead.
      */
-    private function yourEvents(?User $user, array $ids): Collection
+    private function yourEvents(?User $user, array $ids, ?string $typeFirst): Collection
     {
         if (! $user || ! $ids) {
             return collect();
@@ -124,6 +130,7 @@ class BoardController extends Controller
             ->with(self::EVENT_WITH)
             ->get()
             ->sortByDesc(fn (Event $e) => $e->start_date?->getTimestamp() ?? 0)
+            ->sortBy(fn (Event $e) => $typeFirst && $e->type !== $typeFirst ? 1 : 0)
             ->sortBy(fn (Event $e) => $e->isEnded() ? 1 : 0)
             ->take(self::HUB_SLICE);
 

@@ -31,3 +31,10 @@ export function eventTypeMeta(type) {
 
     return meta ? { icon: meta.icon, label: trans(meta.label), beta: Boolean(meta.beta) } : null;
 }
+
+export const EVENT_TYPES = Object.keys(EVENT_TYPE_META);
+
+/** The events page, filtered on one type; BoardController::index() reads the parameter. */
+export function eventsHref(type = null) {
+    return type ? `/events?type=${type.toLowerCase().replaceAll('_', '-')}` : '/events';
+}

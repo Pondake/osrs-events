@@ -10,7 +10,7 @@
         :quick-facts="quickFacts"
         media-class="max-w-md"
     >
-        <template #cta><guide-cta /></template>
+        <template #cta><guide-cta type="BATTLESHIP" /></template>
 
         <template #media>
             <div class="relative">
