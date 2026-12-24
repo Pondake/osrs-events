@@ -25,6 +25,8 @@ async function openList(admin) {
     await admin.goto('/admin/events');
     await hydrated(admin);
     await admin.getByPlaceholder('Search by title…').fill('E2E Admin');
+    // The search is debounced, and its visit would cancel a click made before it.
+    await expect(admin).toHaveURL(/search=/);
     await expect(row(admin)).toBeVisible();
 }
 
