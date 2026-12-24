@@ -108,6 +108,7 @@
 
                 <section class="space-y-4 sm:space-y-6" data-battle>
                     <battle-score :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" :starts-at="startsAt" :starts-event="canEdit ? liveEvent.id : null" />
+                    <fleet-peek v-if="isAdmin && !battle.revealed && battle.teams.length" :event-id="liveEvent.id" :battle="battle" :is-playing="Boolean(myTeamId)" :flag-of="flagOf" />
 
                     <client-only v-if="!battle.dealtAt">
                         <div v-if="setsUp && fleet" class="grid grid-cols-2 gap-2 sm:inline-grid" role="group" :aria-label="$t('battleship.setup_tabs')">
@@ -276,6 +277,7 @@ import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { eventStatus, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { cellsOf, coordinate, squaresNearHits } from '@/Support/battleship';
+import { useAuth } from '@/Composables/useAuth';
 import { shipNames } from '@/Composables/useFleet';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { useEventSummary } from '@/Composables/useEventSummary';
@@ -283,6 +285,7 @@ import { useEventStream } from '@/Composables/useEventStream';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import BattleScore from '@/Components/Battleship/BattleScore.vue';
 import BattleSea from '@/Components/Battleship/BattleSea.vue';
+import FleetPeek from '@/Components/Battleship/FleetPeek.vue';
 import FleetPlacer from '@/Components/Battleship/FleetPlacer.vue';
 import ShipLog from '@/Components/Battleship/ShipLog.vue';
 import SquarePanel from '@/Components/Battleship/SquarePanel.vue';
@@ -357,6 +360,7 @@ const squares = live(() => props.squares, (value) => value);
 const liveFinishes = live(() => props.finishes, (value) => [...value]);
 
 const page = usePage();
+const { isAdmin } = useAuth();
 const status = computed(() => eventStatus(liveEvent.value));
 const summarised = computed(() => status.value === 'ended');
 const { summary, isOpen: summaryOpen, loading: summaryLoading, load: loadSummary, show: showSummary } = useEventSummary(props);

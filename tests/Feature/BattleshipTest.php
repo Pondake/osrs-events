@@ -356,6 +356,21 @@ class BattleshipTest extends TestCase
         $this->assertStringNotContainsString('battle_sea_id', json_encode($payload));
     }
 
+    #[Test]
+    public function only_a_site_admin_can_look_at_both_fleets_and_it_is_logged(): void
+    {
+        $this->start();
+        $url = "/events/{$this->event->id}/battleship/fleets";
+
+        foreach ([$this->redCaptain, $this->host] as $viewer) {
+            $this->actingAs($viewer)->postJson($url)->assertForbidden();
+        }
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'battleship.fleets_viewed']);
+
+        $this->actingAs($this->admin())->postJson($url)->assertOk()->assertJsonCount(2, 'teams')->assertJsonPath('teams.0.ships.0.position', 0);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'battleship.fleets_viewed']);
+    }
+
     private function onlySunkShipsShow(array $teams): bool
     {
         $blue = collect($teams)->firstWhere('id', $this->blues->id);

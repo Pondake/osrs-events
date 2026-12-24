@@ -65,23 +65,30 @@ export function turnedPosition(fleet, ship, size) {
     return shift ? x + shift[0] + (y + shift[1]) * size : null;
 }
 
+const pick = (list, random) => list[Math.floor(random() * list.length)];
+
 export function randomFleet(fleet, size, random = Math.random) {
     for (;;) {
         const placed = [];
 
         for (const ship of fleet) {
-            const options = [];
+            const over = new Map();
 
             for (const vertical of [false, true]) {
                 for (let position = 0; position < size * size; position++) {
                     if (!placementProblem(placed, ship, position % size, Math.floor(position / size), size, vertical)) {
-                        options.push({ ...ship, position, vertical });
+                        const option = { ...ship, position, vertical };
+
+                        for (const cell of cellsOf(option, size)) over.set(cell, [...(over.get(cell) ?? []), option]);
                     }
                 }
             }
 
-            if (!options.length) break;
-            placed.push(options[Math.floor(random() * options.length)]);
+            if (!over.size) break;
+
+            // A square first, then a ship over it, see BattleshipService::completeFleet().
+            const options = pick([...over.values()], random);
+            placed.push(pick(options, random));
         }
 
         if (placed.length === fleet.length) return placed;
