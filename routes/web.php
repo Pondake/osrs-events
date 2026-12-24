@@ -318,6 +318,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::post('/events/{event}/battleship/squares/{square}/free-shot', [BattleshipController::class, 'freeShot'])->name('events.battleship.free-shot');
     Route::patch('/events/{event}/battleship/shots/{shot}', [BattleshipController::class, 'review'])->name('events.battleship.review');
     Route::patch('/events/{event}/battleship/squares/{square}', [BattleshipController::class, 'updateSquare'])->name('events.battleship.square');
+    Route::post('/events/{event}/battleship/fleets', [BattleshipController::class, 'fleets'])->name('events.battleship.fleets');
     Route::post('/events/{event}/battleship/start', [BattleshipController::class, 'start'])->name('events.battleship.start');
     Route::post('/events/{event}/battleship/fill', [BattleshipController::class, 'fill'])->name('events.battleship.fill');
 

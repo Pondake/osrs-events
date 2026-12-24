@@ -268,6 +268,21 @@ test('a host starts the battle early, and is told whose fleet is not ready', asy
     await expect(late).toHaveCount(0);
 });
 
+test('an admin sees both fleets only after the spoiler warning', async ({ as }) => {
+    const admin = await as('admin');
+    await open(admin, BATTLE);
+    await admin.getByRole('button', { name: 'Show both fleets' }).click();
+    const dialog = admin.getByRole('dialog');
+    await expect(dialog).toContainText('Only look to debug a problem.');
+    await expect(dialog.locator('[data-ship]')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Show the fleets' }).click();
+    await expect(dialog.locator('[data-ship]')).toHaveCount(8);
+
+    const host = await as('owner');
+    await open(host, BATTLE);
+    await expect(host.getByRole('button', { name: 'Show both fleets' })).toHaveCount(0);
+});
+
 test('a host who plays along has the tasks beside the fleet', async ({ as }) => {
     const id = eventId(SETUP);
     const [{ team }] = query("SELECT id AS team FROM teams WHERE name = 'E2E Red Tide'");

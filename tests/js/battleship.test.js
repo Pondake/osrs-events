@@ -52,6 +52,17 @@ describe('placing', () => {
             expect(Math.max(...cells)).toBeLessThan(64);
         }
     });
+
+    it('does not favour the middle of the sea with a random fleet', () => {
+        const count = Array(64).fill(0);
+        for (let i = 0; i < 4000; i++) {
+            for (const ship of randomFleet(fleet(), SIZE)) cellsOf(ship, SIZE).forEach((cell) => count[cell]++);
+        }
+
+        const corner = count[0] + count[7] + count[56] + count[63];
+        const middle = count[27] + count[28] + count[35] + count[36];
+        expect(corner / middle).toBeGreaterThan(0.55);
+    });
 });
 
 describe('useFleet', () => {

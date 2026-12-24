@@ -219,6 +219,21 @@ class BattleshipController extends Controller
         };
     }
 
+    /** Both fleets, for a site admin who has to look into a problem. Every look is logged. */
+    public function fleets(Request $request, Event $event): JsonResponse
+    {
+        $sea = $this->sea($event);
+        abort_unless($request->user()->isAdmin(), 403);
+
+        AuditLog::record('battleship.fleets_viewed', $event, ['playing' => $this->battleship->teamFor($event, $request->user()) !== null]);
+
+        return response()->json(['teams' => Team::whereIn('id', $event->eventTeams()->select('team_id'))->orderBy('name')->get()->map(fn (Team $team) => [
+            'id' => $team->id,
+            'name' => $team->name,
+            'ships' => $this->battleship->fleetFor($sea, $team),
+        ])->all()]);
+    }
+
     /** The host does not wait for the start time. */
     public function start(Request $request, Event $event): RedirectResponse
     {

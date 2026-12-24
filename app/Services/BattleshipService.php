@@ -85,7 +85,7 @@ class BattleshipService
     }
 
     /**
-     * Not Team::isManagedBy(): that lets a site admin in, and a fleet is secret from them too.
+     * Not Team::isManagedBy(): that lets a site admin in, and a fleet stays secret from them, apart from the logged look in BattleshipController::fleets().
      * A team made for the event has no owner, so there every member may do it.
      */
     public function isCaptain(Team $team, ?User $user): bool
@@ -302,14 +302,24 @@ class BattleshipService
 
                 foreach ([false, true] as $vertical) {
                     for ($position = 0; $position < $sea->squareCount(); $position++) {
-                        if (self::fits($sea->size, $position, $length, $vertical)
-                            && array_intersect(self::cells($sea->size, $position, $length, $vertical), $taken) === []) {
-                            $spots[] = [$position, $vertical];
+                        if (! self::fits($sea->size, $position, $length, $vertical)) {
+                            continue;
+                        }
+
+                        $cells = self::cells($sea->size, $position, $length, $vertical);
+
+                        if (array_intersect($cells, $taken) === []) {
+                            foreach ($cells as $cell) {
+                                $spots[$cell][] = [$position, $vertical];
+                            }
                         }
                     }
                 }
 
-                [$ship->position, $ship->vertical] = $spots[random_int(0, count($spots) - 1)];
+                // A square first, then a ship over it: more placements cross the middle,
+                // so picking among those would make the middle the best first shot.
+                $over = $spots[array_keys($spots)[random_int(0, count($spots) - 1)]];
+                [$ship->position, $ship->vertical] = $over[random_int(0, count($over) - 1)];
                 $ship->placed_at_random = true;
                 $taken = [...$taken, ...self::shipCells($sea, $ship)];
             }

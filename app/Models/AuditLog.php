@@ -110,6 +110,8 @@ class AuditLog extends Model
         'bingo.auto_filled',
         'battleship.auto_filled',
         'battleship.started',
+        // The one way to see floating ships: it has to leave a trace.
+        'battleship.fleets_viewed',
         // Stopping an event, in both senses. Logged because each of these
         // is felt by everyone playing and none of them leaves a trace
         // anywhere else — a paused event looks the same as one nobody has
