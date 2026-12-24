@@ -10,6 +10,7 @@ use App\Models\TargetProgress;
 use App\Models\Team;
 use App\Support\RuneliteName;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 
 /**
  * "Do this N times": how far a competitor is toward a square or a tile.
@@ -204,6 +205,26 @@ class TargetProgressService
             ->groupBy('target_id')
             ->pluck('total', 'target_id')
             ->map(fn ($total) => (int) $total)
+            ->all();
+    }
+
+    /**
+     * Every given board's progress, by player board id and then tile id.
+     *
+     * @param  Collection<int, PlayerBoard>  $playerBoards
+     * @return array<string, array<string, int>>
+     */
+    public function forPlayerBoards(Collection $playerBoards): array
+    {
+        $ids = $playerBoards->mapWithKeys(fn (PlayerBoard $playerBoard) => [self::boardKey($playerBoard) => $playerBoard->id]);
+
+        return TargetProgress::where('kind', 'tile')
+            ->whereIn('competitor_key', $ids->keys())
+            ->selectRaw('competitor_key, target_id, count(*) as total')
+            ->groupBy('competitor_key', 'target_id')
+            ->get()
+            ->groupBy(fn (TargetProgress $row) => $ids[$row->competitor_key])
+            ->map(fn (Collection $rows) => $rows->pluck('total', 'target_id')->map(fn ($total) => (int) $total)->all())
             ->all();
     }
 }

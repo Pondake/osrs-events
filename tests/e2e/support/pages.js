@@ -45,6 +45,7 @@ export const PAGES = {
         '/settings/notifications',
         '/settings/animations',
     ],
+    owner: () => [`/events/${eventId('E2E Ladder')}/progress`],
     admin: () => [
         '/admin',
         '/admin/users',

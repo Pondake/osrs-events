@@ -96,6 +96,34 @@ test('a claim reaches the host, and the player can roll once it is approved', as
     await expect.poll(() => position('e2e_member')).not.toBe(before);
 });
 
+test('a host sees a claim on the progress page and approves it there', async ({ as }) => {
+    const player = await as('creator');
+    const host = await as('owner');
+
+    await player.goto(`/events/${eventId(LADDER)}`);
+    await hydrated(player);
+    await player.getByRole('button', { name: 'Join event' }).first().click();
+    await offersLeave(player);
+    await player.getByRole('button', { name: 'Mark as complete' }).click();
+    await player.getByLabel('Screenshot link').fill('https://i.imgur.com/e2e.png');
+    await player.getByRole('button', { name: 'Submit claim' }).click();
+    await expect(player.getByText('Claim submitted for review').first()).toBeVisible();
+
+    await host.goto(`/events/${eventId(LADDER)}`);
+    await hydrated(host);
+    await host.getByRole('button', { name: 'Manage' }).click();
+    await host.getByRole('menuitem', { name: 'Progress' }).click();
+    await expect(host).toHaveURL(new RegExp(`/events/${eventId(LADDER)}/progress$`));
+
+    const row = host.locator('[data-progress-row]').filter({ hasText: 'Creator' });
+    await expect(row).toContainText('1 of 25');
+    await row.getByRole('button', { name: 'Review the open claims of Creator' }).click();
+    await host.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
+
+    await expect(row).toContainText('Can roll');
+    await expect(host.getByRole('dialog')).toHaveCount(0);
+});
+
 test('a host removes a player from the participants page, and the player is out', async ({ as }) => {
     const player = await as('creator');
     const host = await as('owner');

@@ -25,6 +25,7 @@ use App\Http\Controllers\BattleshipController;
 use App\Http\Controllers\BingoController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardInviteController;
+use App\Http\Controllers\BoardProgressController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\EventBlueprintController;
 use App\Http\Controllers\EventDraftController;
@@ -291,6 +292,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::delete('/events/{event}/join', [EventParticipationController::class, 'destroy'])
         ->middleware('throttle:10,1')
         ->name('events.leave-event');
+    Route::get('/events/{event}/progress', BoardProgressController::class)->name('events.progress');
     Route::delete('/events/{event}/participants/{user}', [ParticipantController::class, 'destroy'])
         ->middleware('throttle:30,1')
         ->name('events.participants.remove');
