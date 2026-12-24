@@ -143,3 +143,14 @@ export function proofProblem(value) {
         return 'battleship.claim_proof_invalid';
     }
 }
+
+/** Enemy waters halfway through a battle, for a picture of what an event looks like. */
+export const BATTLE_EXAMPLE = {
+    size: 8,
+    flag: '#2d6cc0',
+    ships: [{ name: 'SLOOP', length: 4, position: 10, vertical: false }],
+    shots: [
+        ...[10, 11, 12, 13, 38].map((position) => ({ position, result: 'HIT' })),
+        ...[6, 24, 35, 45, 57].map((position) => ({ position, result: 'MISS' })),
+    ],
+};

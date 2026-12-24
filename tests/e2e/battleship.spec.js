@@ -1,5 +1,6 @@
 import { test, expect, hydrated } from './fixtures.js';
 import { artisan } from './support/artisan.js';
+import { measure } from './support/pages.js';
 import { clearThrottles, eventId, query, resetBattle, resetEvent, resetSettings, run } from './support/db.js';
 
 /**
@@ -383,4 +384,36 @@ test.describe('live', () => {
         await expect(ownSquare(blue, 'C1')).toHaveAttribute('data-result', 'HIT', { timeout: 15_000 });
         await expect(enemySquare(red, 'C1')).toHaveAttribute('data-result', 'HIT', { timeout: 15_000 });
     });
+});
+
+test('the guide shows up everywhere once Battleship is open to every host', async ({ page, watcher }) => {
+    resetSettings();
+    watcher.allow(404, /osrs-battleship/);
+    expect((await page.goto('/osrs-battleship')).status()).toBe(404);
+    await page.goto('/osrs-event-ideas');
+    await expect(page.locator('a[href="/osrs-battleship"]')).toHaveCount(0);
+
+    try {
+        run("INSERT INTO settings (key, value, created_at, updated_at) VALUES ('battleship_mode', '\"everyone\"', datetime('now'), datetime('now'))");
+        clearThrottles();
+
+        for (const path of ['/', '/osrs-event-ideas', '/osrs-bingo']) {
+            await page.goto(path);
+            await hydrated(page);
+            await expect(page.locator('main a[href="/osrs-battleship"]').first(), path).toBeVisible();
+        }
+
+        await page.goto('/osrs-battleship');
+        await hydrated(page);
+        await expect(page.getByRole('heading', { level: 1, name: 'OSRS Battleship' })).toBeVisible();
+        await page.getByRole('button', { name: 'Pause the example' }).click();
+        await expect(page.getByRole('button', { name: 'Play the example' })).toBeVisible();
+
+        await page.setViewportSize({ width: 375, height: 800 });
+        const { overflow, under44 } = await page.evaluate(measure);
+        expect(overflow).toBeLessThanOrEqual(0);
+        expect(under44).toEqual([]);
+    } finally {
+        resetSettings();
+    }
 });

@@ -1,5 +1,6 @@
 /**
- * The OSRS Events guide pages, in one place.
+ * The OSRS Events guide pages, in one place. Read them through useGuides(),
+ * which leaves out a guide this visitor cannot open yet.
  *
  * The header's Guides dropdown, the home page and the bottom of every guide
  * read this list. `labelKey` rather than a resolved label: callers pass it through
@@ -31,6 +32,7 @@ export const GUIDE_LINKS = [
     { to: '/osrs-bingo-tile-ideas', key: 'tile_ideas', labelKey: 'nav.tile_ideas', icon: 'i-lucide-list-checks' },
     { to: '/osrs-skill-race', key: 'skill_race', labelKey: 'nav.skill_race', icon: 'i-lucide-trophy' },
     { to: '/osrs-drop-race', key: 'drop_race', labelKey: 'nav.drop_race', icon: 'i-lucide-swords' },
+    { to: '/osrs-battleship', key: 'battleship', labelKey: 'nav.battleship', icon: 'i-lucide-ship' },
     { to: '/osrs-clan-events', key: 'clan_events', labelKey: 'nav.clan_events', icon: 'i-lucide-users' },
     { to: '/osrs-event-ideas', key: 'event_ideas', labelKey: 'nav.event_ideas', icon: 'i-lucide-lightbulb' },
 ];

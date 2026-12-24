@@ -100,6 +100,13 @@ const VARIANTS = [
         features: ['Discord', 'Wise Old Man'],
         art: (assets) => raceBoard(assets.bossIcon),
     },
+    {
+        name: 'battleship',
+        subtitle: 'Battleship for OSRS clans',
+        detail: 'Hide your fleet, finish tasks, sink theirs.',
+        features: ['Discord', 'RuneLite plugin'],
+        art: seaBattle,
+    },
 ];
 
 function tileRect(band, row, col, fill, edge, edgeWidth = 1) {
@@ -189,6 +196,45 @@ function raceBoard(icon) {
         <rect x="${BANDS.right}" y="${BAND_TOP}" width="${STEP + TILE}" height="${maxHeight}" rx="8" fill="${C.tile}" stroke="${C.tileEdge}"/>
         ${bars}
     </svg>`;
+}
+
+/** Two strips of sea with a ship standing in each, one of them under fire. */
+function seaBattle() {
+    const water = { fill: '#1f5a73', edge: '#0f3546' };
+    const unit = TILE / 16;
+    const rects = (band, row, col, list) => list
+        .map(([color, x, y, w, h]) => `<rect x="${BANDS[band] + col * STEP + x * unit}" y="${BAND_TOP + row * STEP + y * unit}" width="${w * unit}" height="${h * unit}" fill="${color}"/>`)
+        .join('');
+    const fire = [
+        ['#a31d0e', 5, 7, 6, 5], ['#d8371a', 4, 5, 3, 6], ['#d8371a', 9, 4, 3, 7],
+        ['#ff7a1f', 6, 3, 4, 8], ['#ffc83d', 7, 6, 3, 5], ['#fff3c4', 8, 8, 1, 3],
+    ];
+    const splash = [
+        ['#8cc3d6', 5, 3, 6, 1], ['#8cc3d6', 3, 4, 2, 2], ['#8cc3d6', 11, 4, 2, 2], ['#8cc3d6', 2, 6, 1, 4], ['#8cc3d6', 13, 6, 1, 4],
+        ['#8cc3d6', 3, 10, 2, 2], ['#8cc3d6', 11, 10, 2, 2], ['#8cc3d6', 5, 12, 6, 1], ['#d9f0f7', 7, 7, 2, 2],
+    ];
+    // Bow up: four tiles tall, narrowing at the top.
+    const ship = (flag) => {
+        const height = (STEP * 3 + TILE) / unit;
+        const hull = [];
+        for (let y = 0; y < height; y++) {
+            const half = y < 16 ? Math.max(1, Math.round(6 * Math.sqrt(1 - ((16 - y) / 17) ** 2))) : 6;
+            hull.push(['#2b1a10', 8 - half, y, half * 2, 1.05]);
+            if (half > 1) hull.push(['#6f4322', 9 - half, y, half * 2 - 2, 1.05]);
+            if (half > 3) hull.push([y % 5 ? '#96663a' : '#7f532c', 11 - half, y, half * 2 - 6, 1.05]);
+        }
+        for (const y of [16, 32, 48]) hull.push(['#8d836d', 1, y + 4, 14, 1], ['#efe6cd', 1, y, 14, 4], ['#fffaf0', 2, y + 1, 12, 1], [flag, 7, y + 1, 2, 2]);
+        return hull;
+    };
+    const misses = [['left', 1, 1], ['left', 6, 0], ['right', 0, 0], ['right', 5, 1], ['right', 7, 0]];
+
+    return bands(() => water, [
+        rects('left', 2, 0, ship('#c0392b')),
+        rects('right', 1, 1, ship('#2d6cc0')),
+        rects('right', 2, 1, fire),
+        rects('right', 3, 1, fire),
+        ...misses.map(([band, row, col]) => rects(band, row, col, splash)),
+    ].join(''));
 }
 
 async function pngIcon(path) {

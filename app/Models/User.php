@@ -274,6 +274,12 @@ class User extends Authenticatable
         return $this->isInBeta('battleship_mode');
     }
 
+    /** Whether a visitor, signed in or not, gets the Battleship guide and the links to it. */
+    public static function seesBattleshipGuide(?self $user): bool
+    {
+        return $user?->hasBattleship() ?? Setting::get('battleship_mode') === 'everyone';
+    }
+
     private function isInBeta(string $setting): bool
     {
         return match (Setting::get($setting)) {

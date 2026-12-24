@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
+use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -17,12 +20,19 @@ class NewGuidePagesTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Setting::set('battleship_mode', 'everyone');
+    }
+
     public static function guides(): array
     {
         return [
             'bingo' => ['/osrs-bingo', 'OsrsBingo'],
             'skill race' => ['/osrs-skill-race', 'OsrsSkillRace'],
             'drop race' => ['/osrs-drop-race', 'OsrsDropRace'],
+            'battleship' => ['/osrs-battleship', 'OsrsBattleship'],
         ];
     }
 
@@ -74,7 +84,31 @@ class NewGuidePagesTest extends TestCase
             'tile ideas' => ['/osrs-bingo-tile-ideas', 'tile_ideas'],
             'skill race' => ['/osrs-skill-race', 'skill_race'],
             'drop race' => ['/osrs-drop-race', 'drop_race'],
+            'battleship' => ['/osrs-battleship', 'battleship'],
             'clan events' => ['/osrs-clan-events', 'clan_events'],
         ];
+    }
+
+    #[Test]
+    public function the_battleship_guide_stays_hidden_while_the_event_type_is_in_beta(): void
+    {
+        Setting::set('battleship_mode', 'admins');
+
+        $this->get('/osrs-battleship')->assertNotFound();
+        $this->get('/')->assertInertia(fn ($page) => $page->where('site.battleshipGuide', false));
+        $this->get('/sitemap.xml')->assertDontSee(url('/osrs-battleship'), false);
+
+        $this->actingAs(User::factory()->create())->get('/osrs-battleship')->assertNotFound();
+
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
+        $this->actingAs($admin)->get('/osrs-battleship')->assertOk();
+    }
+
+    #[Test]
+    public function the_battleship_guide_opens_with_the_event_type(): void
+    {
+        $this->get('/')->assertInertia(fn ($page) => $page->where('site.battleshipGuide', true));
+        $this->get('/sitemap.xml')->assertSee(url('/osrs-battleship'), false);
     }
 }

@@ -52,7 +52,9 @@ import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import GuideFacts from '@/Components/GuideFacts.vue';
 import SectionDivider from '@/Components/SectionDivider.vue';
-import { GUIDE_LINKS } from '@/Support/guides';
+import { useGuides } from '@/Composables/useGuides';
+
+const { guideLinks } = useGuides();
 
 const props = defineProps({
     title: { type: String, required: true },
@@ -66,7 +68,7 @@ const props = defineProps({
     currentPath: { type: String, required: true },
 });
 
-const otherGuides = computed(() => GUIDE_LINKS
+const otherGuides = computed(() => guideLinks.value
     .filter((link) => link.to !== props.currentPath)
     .map((link) => ({
         ...link,

@@ -74,6 +74,7 @@ describe('isPublicPath', () => {
         expect(isPublicPath('/osrs-bingo')).toBe(true);
         expect(isPublicPath('/osrs-skill-race')).toBe(true);
         expect(isPublicPath('/osrs-drop-race')).toBe(true);
+        expect(isPublicPath('/osrs-battleship')).toBe(true);
         expect(isPublicPath('/about')).toBe(true);
     });
 
@@ -139,7 +140,7 @@ describe('gutterMotif', () => {
     });
 
     it('does the same for the guides, which have no field behind them', () => {
-        for (const component of ['OsrsBingo', 'OsrsBingoTileIdeas', 'OsrsSkillRace', 'OsrsDropRace', 'OsrsClanEvents', 'OsrsEventIdeas', 'SnakesAndLadders']) {
+        for (const component of ['OsrsBingo', 'OsrsBingoTileIdeas', 'OsrsSkillRace', 'OsrsDropRace', 'OsrsBattleship', 'OsrsClanEvents', 'OsrsEventIdeas', 'SnakesAndLadders']) {
             expect(backgroundMotif(component), component).toBeNull();
             expect(gutterMotif(component), component).not.toBeNull();
         }

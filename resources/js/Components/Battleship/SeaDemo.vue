@@ -21,7 +21,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import BattleSea from '@/Components/Battleship/BattleSea.vue';
 import { cellsOf, coordinate } from '@/Support/battleship';
@@ -29,6 +29,7 @@ import { cellsOf, coordinate } from '@/Support/battleship';
 /** A few turns of a battle in a loop: finish a task, fire at its square, sink a ship. */
 const props = defineProps({
     still: { type: Boolean, default: false },
+    paused: { type: Boolean, default: false },
 });
 
 const SIZE = 8;
@@ -104,7 +105,11 @@ function schedule() {
 }
 
 onMounted(() => {
-    if (!props.still) schedule();
+    if (!props.still && !props.paused) schedule();
+});
+watch(() => props.paused, (paused) => {
+    clearTimeout(timer);
+    if (!paused && !props.still) schedule();
 });
 onBeforeUnmount(() => clearTimeout(timer));
 </script>

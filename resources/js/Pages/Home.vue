@@ -68,14 +68,16 @@
                 </div>
 
                 <ul class="grid gap-4 sm:grid-cols-2 lg:col-span-8">
-                    <li v-for="format in formats" :key="format.key">
+                    <li v-for="format in formats" :key="format.key" :class="{ 'sm:col-span-2': format.wide }">
                         <u-link
                             :to="format.to"
                             class="group flex h-full flex-col rounded-xl bg-default/70 p-5 ring ring-default backdrop-blur-md transition hover:bg-elevated/80 hover:ring-primary/50"
+                            :class="{ 'sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:content-center sm:gap-x-8': format.wide }"
                         >
-                            <div class="mb-5 flex min-h-28 items-center sm:h-36 justify-center" aria-hidden="true">
+                            <div class="mb-5 flex min-h-28 items-center sm:h-36 justify-center" :class="{ 'sm:row-span-3 sm:mb-0': format.wide }" aria-hidden="true">
                                 <bingo-preview v-if="format.key === 'bingo'" :size="5" :completed="[0, 6, 12, 18, 24, 2, 9, 15]" class="w-28 sm:w-36" />
                                 <board-preview v-else-if="format.key === 'snakes'" size="SIZE_7X7" :current-position="17" :completed-positions="[...Array(17).keys()]" class="w-36" />
+                                <battle-sea v-else-if="format.key === 'battleship'" v-bind="BATTLE_EXAMPLE" class="w-36!" />
                                 <div v-else class="w-full max-w-60 space-y-2">
                                     <div v-for="(bar, i) in format.bars" :key="i" class="flex items-center gap-2 text-xs tabular-nums text-dimmed">
                                         <span class="w-3 text-right">{{ i + 1 }}</span>
@@ -84,7 +86,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <h3 class="flex items-center gap-2 text-lg text-highlighted">
+                            <h3 class="flex items-center gap-2 text-lg text-highlighted" :class="{ 'sm:self-end': format.wide }">
                                 <u-icon :name="format.icon" class="size-5 shrink-0 text-primary" />
                                 {{ format.title }}
                             </h3>
@@ -238,7 +240,9 @@ import { eventTypeMeta } from '@/Support/eventTypes';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
 import { useCurrentPage } from '@/Support/pageState';
-import { GUIDE_LINKS } from '@/Support/guides';
+import { useGuides } from '@/Composables/useGuides';
+import BattleSea from '@/Components/Battleship/BattleSea.vue';
+import { BATTLE_EXAMPLE } from '@/Support/battleship';
 
 const props = defineProps({
     page: { type: Object, default: null },
@@ -271,15 +275,17 @@ const seo = {
     description: trans('seo.home_desc'),
 };
 
+const { guideLinks, battleshipOpen } = useGuides();
+
 const formats = [
     { key: 'bingo', to: '/osrs-bingo', icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
     { key: 'snakes', to: '/osrs-snakes-and-ladders', icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
     { key: 'skill_race', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc'), bars: [{ width: 60, label: '+1.4M xp' }, { width: 48, label: '+1.1M xp' }, { width: 33, label: '+760K xp' }, { width: 19, label: '+430K xp' }] },
     { key: 'drop_race', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc'), bars: [{ width: 60, label: '312 kc' }, { width: 50, label: '258 kc' }, { width: 46, label: '241 kc' }, { width: 17, label: '87 kc' }] },
+    ...(battleshipOpen.value ? [{ key: 'battleship', wide: true, to: '/osrs-battleship', icon: 'i-lucide-ship', title: trans('home.feature_battleship_title'), description: trans('home.feature_battleship_desc') }] : []),
 ];
 
-
-const guides = GUIDE_LINKS.map((link) => ({
+const guides = guideLinks.value.map((link) => ({
     key: link.key,
     to: link.to,
     icon: link.icon,

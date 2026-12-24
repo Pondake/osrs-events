@@ -322,7 +322,7 @@ import { useAuth } from '@/Composables/useAuth';
 import { useUserMenu } from '@/Composables/useUserMenu';
 import AppLogo from '@/Components/AppLogo.vue';
 import { isPublicPath } from '@/Support/landing';
-import { GUIDE_LINKS } from '@/Support/guides';
+import { useGuides } from '@/Composables/useGuides';
 import { loginHref } from '@/Support/login';
 import { useCurrentPage } from '@/Support/pageState';
 import UserMenu from '@/Components/UserMenu.vue';
@@ -406,8 +406,10 @@ function toggleGroup(label) {
  */
 const soon = (item) => ({ ...item, disabled: true, soon: true });
 
+const { guideLinks } = useGuides();
+
 const guideChildren = () => [
-    ...GUIDE_LINKS.map((link) => ({ label: trans(link.labelKey), to: link.to, icon: link.icon })),
+    ...guideLinks.value.map((link) => ({ label: trans(link.labelKey), to: link.to, icon: link.icon })),
     soon({ label: trans('nav.runelite'), icon: 'i-lucide-puzzle' }),
 ];
 

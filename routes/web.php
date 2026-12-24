@@ -147,6 +147,7 @@ Route::get('/osrs-bingo', [LandingController::class, 'bingo'])->name('landing.bi
 Route::get('/osrs-bingo-tile-ideas', [LandingController::class, 'bingoTileIdeas'])->name('landing.bingo-tile-ideas');
 Route::get('/osrs-skill-race', [LandingController::class, 'skillRace'])->name('landing.skill-race');
 Route::get('/osrs-drop-race', [LandingController::class, 'dropRace'])->name('landing.drop-race');
+Route::get('/osrs-battleship', [LandingController::class, 'battleship'])->name('landing.battleship');
 
 // A fixed route rather than the CMS catch-all, since 2026-09-07 — see
 // LandingController::about(). Declared here, above the catch-all, so a

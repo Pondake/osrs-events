@@ -27,7 +27,9 @@
 <script setup>
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
-import { GUIDE_LINKS } from '@/Support/guides';
+import { useGuides } from '@/Composables/useGuides';
+
+const { guideLinks } = useGuides();
 
 // Read in UTC, not local time — the server renders in UTC while the browser
 // renders in the visitor's zone, so around New Year a local-time read would
@@ -39,7 +41,7 @@ const currentYear = new Date().getUTCFullYear();
 // site-wide footer link, even though the header's Guides menu also carries
 // them now. Ko-fi lives on /supporters and /about, not here.
 const footerLinks = computed(() => [
-    ...GUIDE_LINKS.map((link) => ({ to: link.to, label: trans(link.labelKey) })),
+    ...guideLinks.value.map((link) => ({ to: link.to, label: trans(link.labelKey) })),
     { to: '/about', label: trans('nav.about') },
     { to: '/supporters', label: trans('nav.supporters') },
     { to: '/privacy', label: trans('nav.privacy') },
