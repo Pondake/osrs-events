@@ -186,6 +186,9 @@ test('a captain places, turns, moves and locks the fleet', async ({ as }) => {
     const place = (name) => sea.locator(`[data-place="${name}"]`);
     const lock = sea.getByRole('button', { name: 'Lock fleet' });
 
+    await expect(red.locator('[data-starts]')).toContainText(/Battle starts\s*in 2 days/);
+    await expect(sea.getByRole('status')).toContainText(/until the battle starts on \d+ \w+/);
+
     await lock.click();
     await expect(sea.getByRole('alert')).toContainText('Still to place: Sloop, Skiff, Longboat and Raft.');
 
@@ -223,6 +226,7 @@ test('a captain places, turns, moves and locks the fleet', async ({ as }) => {
     await expect(sea.getByRole('button', { name: 'Change fleet' })).toBeVisible();
     await expect(red.getByText('Fleet ready')).toBeVisible();
 
+    await expect(sea.getByRole('status')).toContainText(/locked in\. You can change it until the battle starts on \d+ \w+/);
     await ship('RAFT').hover();
     await expect(red.getByRole('tooltip')).toContainText('Locked in. Press Change fleet to move it.');
     await sea.getByRole('button', { name: 'Change fleet' }).click();
