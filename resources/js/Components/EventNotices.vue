@@ -84,20 +84,28 @@
         </u-alert>
 
         <!-- Everyone sees this, not only the person it happened to. -->
-        <event-winner-card
+        <div
             v-if="winnerPlaces"
-            :places="winnerPlaces"
-            :team="event.mode === 'TEAM'"
-            :event-title="event.title"
-            :finished-at="winnerPlaces[0].finishedAt"
-            :note="event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length })"
-            :replayable="replayable"
-            :summarised="summarised"
-            :summary-loading="summaryLoading"
-            :load-summary="loadSummary"
-            @replay="$emit('replay')"
-            @summary="$emit('summary')"
-        />
+            ref="winner"
+            class="winner-room scroll-mt-20"
+            :class="entrance && `winner-room--${entrance}`"
+            @animationend="onAnimationEnd"
+        >
+            <event-winner-card
+                class="min-h-0"
+                :places="winnerPlaces"
+                :team="event.mode === 'TEAM'"
+                :event-title="event.title"
+                :finished-at="winnerPlaces[0].finishedAt"
+                :note="event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length })"
+                :replayable="replayable"
+                :summarised="summarised"
+                :summary-loading="summaryLoading"
+                :load-summary="loadSummary"
+                @replay="$emit('replay')"
+                @summary="$emit('summary')"
+            />
+        </div>
 
         <!-- The moment a host knows whether the format was worth keeping.
              Here rather than on each event page because this component is
@@ -127,7 +135,7 @@
  * page's width, while the heading keeps only what belongs beside the
  * buttons.
  */
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { eventStatus, hasSettledWinner } from '@/Support/board';
@@ -148,6 +156,8 @@ const props = defineProps({
     // The podium as it stands — see EventFinishService::places(). Empty
     // until somebody finishes, which is most of an event's life.
     finishes: { type: Array, default: () => [] },
+    // This viewer's own settled place, marked on the winner banner.
+    myRank: { type: Number, default: null },
     // When Discord last refused a post from this event's webhook. Null for
     // a healthy webhook, for an event that never had one, and for every
     // viewer who cannot edit — the controller withholds it the same way it
@@ -172,8 +182,43 @@ const status = computed(() => eventStatus(props.event));
 const winnerPlaces = computed(() => {
     if (!hasSettledWinner(props.finishes)) return null;
 
-    return props.finishes.map((place) => ({ ...place, anonymous: !place.userId && !place.teamId }));
+    return props.finishes.map((place) => ({ ...place, anonymous: !place.userId && !place.teamId, mine: place.rank === props.myRank }));
 });
+
+/** How the banner is coming in: 'open' makes room for a new one, 'again' springs the one already there. */
+const entrance = ref(null);
+const winner = useTemplateRef('winner');
+
+// Not immediate: a page opened after the finish shows the banner standing still.
+watch(() => winnerPlaces.value !== null, (shown) => {
+    entrance.value = shown ? 'open' : null;
+});
+
+function onAnimationEnd(event) {
+    if (event.animationName === 'winner-spring') entrance.value = null;
+}
+
+/** For the viewer's own finish: brings the banner into view and springs it. */
+async function celebrate() {
+    if (!winner.value) return;
+
+    if (entrance.value !== 'open') {
+        entrance.value = null;
+        await nextTick();
+        void winner.value?.offsetWidth;
+        entrance.value = 'again';
+    }
+
+    const { top } = winner.value.getBoundingClientRect();
+
+    if (top < 80 || top > window.innerHeight * 0.5) {
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        winner.value.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    }
+}
+
+defineExpose({ celebrate });
 
 // Nothing to say is nothing to render — an empty wrapper would still hand
 // the page its own margin.

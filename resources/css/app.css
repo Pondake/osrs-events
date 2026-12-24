@@ -763,6 +763,42 @@ html:not(.dark) .landing-panel {
     filter: drop-shadow(0 0 4px color-mix(in oklab, var(--ui-color-primary-300, #fcd34d) 70%, transparent));
 }
 
+/* The banner arriving while the page is open: the page makes room, then the
+   card drops in and overshoots, and the winner pops into the slot. */
+.winner-room {
+    display: grid;
+    grid-template-rows: 1fr;
+}
+.winner-room--open {
+    animation: winner-room 0.4s ease-out both;
+}
+.winner-room--open .winner-card {
+    animation: winner-spring 0.8s ease-out 0.25s both;
+}
+.winner-room--open .winner-slot {
+    animation: winner-pop 0.45s ease-out 0.6s both;
+}
+.winner-room--again .winner-card {
+    animation: winner-spring 0.8s ease-out both;
+}
+
+@keyframes winner-room {
+    from { grid-template-rows: 0fr; margin-bottom: -1.5rem; }
+}
+
+@keyframes winner-spring {
+    0% { opacity: 0; transform: translateY(-3rem) scale(0.7); }
+    45% { opacity: 1; transform: translateY(0.4rem) scale(1.03); }
+    70% { transform: translateY(-0.15rem) scale(0.985); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes winner-pop {
+    0% { transform: scale(0); }
+    65% { transform: scale(1.15); }
+    100% { transform: none; }
+}
+
 @keyframes winner-shine {
     0% { transform: translateX(-100%); }
     35%, 100% { transform: translateX(100%); }
@@ -775,6 +811,9 @@ html:not(.dark) .landing-panel {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .winner-room,
+    .winner-room .winner-card,
+    .winner-room .winner-slot,
     .winner-card::after,
     .winner-sparkle {
         animation: none;

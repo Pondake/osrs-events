@@ -52,11 +52,16 @@ test('rolling onto Finish ends the run once the piece is home', async ({ as }) =
 
     await page.getByRole('button', { name: 'Click to roll' }).click();
 
-    await expect(page.locator('.board-walker')).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const banner = page.locator('.winner-card');
 
-    await expect(page.getByRole('dialog')).toContainText(/You won|1st/);
+    await expect(page.locator('.board-walker')).toBeVisible();
+    await expect(banner).toHaveCount(0);
+
+    await expect(banner).toBeInViewport();
+    await expect(banner).toContainText('Member');
+    await expect(banner.getByText('You', { exact: true })).toBeVisible();
     await expect(page.locator('.board-walker')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('a host sees what an open Finish does, and can still give it a task', async ({ as }) => {

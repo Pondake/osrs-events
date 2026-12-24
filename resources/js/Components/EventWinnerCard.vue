@@ -31,7 +31,7 @@
             </client-only>
 
             <div class="relative flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
-                <div class="grid size-24 shrink-0 place-items-center border-2 border-stone-950 bg-stone-950/60 shadow-[inset_0_0_0_2px_rgb(120_113_108/0.6)]">
+                <div class="winner-slot grid size-24 shrink-0 place-items-center border-2 border-stone-950 bg-stone-950/60 shadow-[inset_0_0_0_2px_rgb(120_113_108/0.6)]">
                     <u-avatar
                         :src="winner.avatarUrl ?? undefined"
                         :alt="winner.label"
@@ -53,14 +53,14 @@
 
                     <ol v-if="runnersUp.length" class="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:gap-y-2 [&>li]:w-56 sm:[&>li]:w-auto">
                         <li v-for="place in runnersUp" :key="place.rank" class="flex min-w-0 items-center gap-2 sm:px-4 sm:first:pl-0 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-stone-600/60">
-                            <span class="osrs-game-font w-11 translate-y-0.5 text-primary [text-shadow:2px_2px_0_#000]">{{ ordinal(place.rank) }}</span>
+                            <span class="osrs-game-font min-w-11 translate-y-0.5 text-primary [text-shadow:2px_2px_0_#000]">{{ ordinal(place.rank) }}</span>
                             <u-avatar
                                 :src="place.avatarUrl ?? undefined"
                                 :alt="place.label"
                                 :icon="place.anonymous ? 'i-lucide-user' : undefined"
                                 size="sm"
                                 class="ring-2"
-                                :class="place.rank === 2 ? 'ring-zinc-300' : 'ring-amber-700'"
+                                :class="{ 2: 'ring-zinc-300', 3: 'ring-amber-700' }[place.rank] ?? 'ring-stone-500'"
                             />
                             <span class="truncate font-semibold text-white">{{ place.label }}</span>
                             <u-badge v-if="place.mine" color="primary" variant="subtle" size="sm" :label="$t('events.winner_you')" />
@@ -121,7 +121,8 @@ const SPARKLES = [
 ];
 
 const winner = computed(() => props.places[0]);
-const runnersUp = computed(() => props.places.slice(1, 3));
+// Second and third, and your own place when it is further down.
+const runnersUp = computed(() => props.places.filter((place, index) => index > 0 && (index < 3 || place.mine)));
 const eyebrow = computed(() => trans(props.team ? 'events.winner_eyebrow_team' : 'events.winner_eyebrow'));
 
 // Nuxt UI's toast barrel crashes SSR when imported at the top (docs/ssr-gotchas.md).

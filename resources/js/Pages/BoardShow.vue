@@ -97,8 +97,10 @@
                      page-wide news and used to stop where the action bar
                      began. -->
                 <event-notices
+                    ref="notices"
                     :event="liveBoard"
-                    :finishes="liveFinishes"
+                    :finishes="bannerFinishes"
+                    :my-rank="finishIsProvisional ? null : myFinish?.rank"
                     :can-edit="canEdit"
                     :viewing-as-admin="viewingAsAdmin"
                     :admin-edit-url="adminEditUrl"
@@ -299,7 +301,7 @@
                                              which way. -->
                                         <template v-else-if="endOf(tile)">
                                             <u-icon name="i-lucide-flag" class="size-5 text-primary shrink-0" />
-                                            <span class="text-[10px] sm:text-xs font-semibold leading-tight text-highlighted">{{ endName(tile) }}</span>
+                                            <span v-if="!narrow || !playersOnTile(tile.position).length" class="text-[10px] sm:text-xs font-semibold leading-tight text-highlighted">{{ endName(tile) }}</span>
                                         </template>
                                         <u-icon v-else-if="isTileEmpty(tile) && !isJumpTile(tile)" name="i-lucide-plus" class="size-5 text-muted/50 shrink-0" />
 
@@ -472,10 +474,8 @@
                              disabled: a player standing on the last tile
                              could still press it, and every roll clamped to
                              where they already were — so the button burnt one
-                             of their daily rolls and moved nobody. This is
-                             also the part that survives a refresh, which the
-                             old celebration modal did not: the modal is the
-                             moment, this is the state. -->
+                             of their daily rolls and moved nobody. Which place
+                             it was is in the winner banner above. -->
                         <u-card v-if="playerBoard && hasFinished">
                             <template #header>
                                 <span class="font-semibold">{{ $t('board.finished_title') }}</span>
@@ -492,10 +492,6 @@
                             </div>
 
                             <div v-else class="text-center py-2 space-y-2">
-                                <p class="text-4xl">{{ medal(myFinish.rank) ?? '🏁' }}</p>
-                                <p class="font-semibold">
-                                    {{ myFinish.rank === 1 ? wonLabel : $t('board.finished_place', { place: ordinal(myFinish.rank) }) }}
-                                </p>
                                 <p class="text-sm text-muted leading-relaxed">{{ finishSubtitle }}</p>
                                 <u-button
                                     :href="`/events/${liveBoard.id}/participants#leaderboard`"
@@ -1012,31 +1008,6 @@
             </u-container>
         </u-page>
 
-        <!-- The moment, not the state: the card in the sidebar is what is
-             still there tomorrow. It can say which place now, because the
-             server decided it — the guess this replaces knew only that the
-             last tile had been ticked. -->
-        <u-modal v-model:open="showCompleted" :title="myFinish?.rank === 1 ? wonLabel : $t('board.completed')">
-            <template #body>
-                <div class="text-center py-6">
-                    <p class="text-6xl mb-4">{{ medal(myFinish?.rank) ?? '🎉' }}</p>
-                    <!-- First place gets told it won, in as many words. Every
-                         other place gets told which one it is — "board
-                         complete" said the same thing to whoever got home
-                         first and to whoever came fourth. -->
-                    <p class="font-semibold mb-1">
-                        {{ myFinish?.rank === 1 ? $t('board.won_congrats') : $t('board.finished_place', { place: ordinal(myFinish?.rank) }) }}
-                    </p>
-                    <p class="text-muted">
-                        {{ liveBoard.closed_at ? $t('board.completed_desc_closed') : $t('board.completed_desc') }}
-                    </p>
-                </div>
-            </template>
-            <template #footer>
-                <u-button block color="primary" :label="$t('common.close')" @click="showCompleted = false" />
-            </template>
-        </u-modal>
-
         <client-only>
             <!-- Editor-only, and mounted only for an editor: the settings
                  modal loads the event's team list as soon as it exists, so a
@@ -1127,7 +1098,7 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, defineComponent, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -1560,7 +1531,6 @@ const tileMenuItems = computed(() => {
 
 const rolling = ref(false);
 const lastRoll = ref(null);
-const showCompleted = ref(false);
 
 // --------------------------------------------------------------- finishing
 
@@ -1591,7 +1561,10 @@ const statusLabelKey = computed(() => (BOARD_STATUS_STYLE[eventStatus(liveBoard.
 
 /** This viewer's own place, or null while they are still playing. */
 const myFinish = computed(() => props.myFinish);
-const hasFinished = computed(() => myFinish.value !== null);
+
+/** Finished on the server, while the piece on this screen is still walking there. */
+const arriving = computed(() => celebrationPending.value && (rolling.value || Boolean(walker.value)));
+const hasFinished = computed(() => myFinish.value !== null && !arriving.value);
 
 /**
  * Whether this viewer's place is still up for grabs.
@@ -1624,23 +1597,15 @@ const aDialogIsOpen = computed(() => showReviewModal.value
  *    first must not set off a celebration for a competitor an earlier claim
  *    is about to overtake.
  *  - **Another dialog.** A host is usually also a player, so approving the
- *    claim that finishes their own team's run opened this *underneath* the
- *    review queue they were working in — a modal behind a modal. It waits
- *    for them to finish reviewing.
+ *    claim that finishes their own team's run set this off *behind* the
+ *    review queue they were working in. It waits for them to finish
+ *    reviewing.
  */
 const celebrationPending = ref(false);
 
 watch(() => props.myFinish, (now, before) => {
     if (now && !before) celebrationPending.value = true;
 });
-
-/**
- * "You won" or "Your team won" — a team event is won by the team, and
- * telling one member they personally won it reads wrong to the other five.
- */
-const wonLabel = computed(() => (liveBoard.value.mode === 'TEAM'
-    ? trans('board.won_team')
-    : trans('board.won_solo')));
 
 /**
  * The line under your own place, which depends on whose run ended the event.
@@ -2109,14 +2074,24 @@ const walkers = ref(new Map());
 /** The viewer's own piece, which is the one the roll button drives. */
 const walker = computed(() => walkers.value.get(props.playerBoard?.id) ?? null);
 
-// Held back until the piece is home: on an open Finish the roll itself ends the run.
-watch([celebrationPending, finishIsProvisional, aDialogIsOpen, rolling, walker], () => {
-    if (celebrationPending.value && !finishIsProvisional.value && !aDialogIsOpen.value && !rolling.value && !walker.value) {
+const notices = useTemplateRef('notices');
+const bannerFinishes = ref(liveFinishes.value);
+
+// The winner banner waits for the pieces to be home (on an open Finish the
+// roll itself ends the run), and a run of your own also for any open dialog.
+watch([liveFinishes, celebrationPending, finishIsProvisional, aDialogIsOpen, rolling, walkers], () => {
+    const mine = celebrationPending.value && !finishIsProvisional.value;
+
+    if (rolling.value || walkers.value.size || (mine && aDialogIsOpen.value)) return;
+
+    bannerFinishes.value = liveFinishes.value;
+
+    if (mine) {
         celebrationPending.value = false;
-        showCompleted.value = true;
         celebrate(authUser.value?.display, 'SNAKES_LADDERS');
+        nextTick(() => notices.value?.celebrate());
     }
-}, { immediate: true });
+});
 
 /** Every piece in motion, with the face to draw for it. */
 const movingPieces = computed(() =>
@@ -2890,6 +2865,8 @@ function detailFor(tile) {
 }
 
 function roll(force = null) {
+    if (arriving.value) return;
+
     rolling.value = true;
 
     router.post(
