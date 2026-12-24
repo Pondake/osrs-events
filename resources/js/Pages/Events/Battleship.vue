@@ -30,7 +30,7 @@
                             :label="$t('participants.open')"
                         />
                         <join-event-button
-                            v-if="!joined && !needsInvite && !isPaused && status !== 'ended'"
+                            v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && !isFull"
                             :event-id="liveEvent.id"
                             :needs-team="needsTeam"
                             :teams="teamOptions" :entry="teamEntry"
@@ -323,6 +323,8 @@ const page = usePage();
 const status = computed(() => eventStatus(liveEvent.value));
 const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
 const size = computed(() => battle.value.size);
+// Both places are taken by teams this viewer is not on and cannot join.
+const isFull = computed(() => props.needsTeam && battle.value.teams.length >= 2 && !props.teamEntry.hostAssigns && !props.teamEntry.choices.length);
 
 const breadcrumbs = computed(() => [
     { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },

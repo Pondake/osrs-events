@@ -289,6 +289,13 @@ test('the task list finds a task, points at its square and puts squares beside a
     await expect(list.getByRole('searchbox')).toHaveValue('h8');
 });
 
+test('a full battle offers Join only to members of the two teams', async ({ as }) => {
+    const creator = await as('creator');
+    await open(creator, BATTLE);
+    await expect(creator.getByRole('link', { name: 'Participants' })).toBeVisible();
+    await expect(creator.getByRole('button', { name: 'Join event' })).toHaveCount(0);
+});
+
 test('on a phone the task opens under the sea, and the two seas are tabs', async ({ as }) => {
     land('C1', 'E2E Blue Anchor');
 
