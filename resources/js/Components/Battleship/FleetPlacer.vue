@@ -165,6 +165,7 @@ import SeaFrame from '@/Components/Battleship/SeaFrame.vue';
 import TaskWatermark from '@/Components/Battleship/TaskWatermark.vue';
 import { shipName, useFleet } from '@/Composables/useFleet';
 import { boxOf, cellsOf, clampToSea, coordinate, isPlaced, placementProblem, spanOf } from '@/Support/battleship';
+import { formatShort, toMoment } from '@/Support/eventTime';
 
 const props = defineProps({
     eventId: { type: String, required: true },
@@ -174,6 +175,7 @@ const props = defineProps({
     // What is in play, not where: see BattleshipService::taskIcons().
     taskIcons: { type: Array, default: () => [] },
     locked: { type: Boolean, default: false },
+    startsAt: { type: String, default: null },
     isCaptain: { type: Boolean, default: false },
 });
 
@@ -255,14 +257,20 @@ onBeforeUnmount(() => {
     clearTimeout(leaveTimer);
 });
 
+const startText = computed(() => {
+    const moment = toMoment(props.startsAt);
+
+    return moment ? trans('battleship.start_at', { time: formatShort(moment) }) : trans('battleship.start_open');
+});
+
 const hint = computed(() => {
     if (!props.isCaptain) return trans('battleship.place_member');
-    if (props.locked) return trans('battleship.place_locked');
+    if (props.locked) return trans('battleship.place_locked', { start: startText.value });
     if (drag.value?.issue) return fleet.explain(drag.value.ship, drag.value.issue);
     if (fleet.problem.value) return fleet.problem.value;
     if (fleet.pickedShip.value && !isPlaced(fleet.pickedShip.value)) return trans('battleship.place_picked', { ship: shipName(fleet.picked.value) });
 
-    return trans(fleet.missing.value.length ? 'battleship.place_intro' : 'battleship.place_done');
+    return trans(fleet.missing.value.length ? 'battleship.place_intro' : 'battleship.place_done', { start: startText.value });
 });
 
 function onSquare(position) {

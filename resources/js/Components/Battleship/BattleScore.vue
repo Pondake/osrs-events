@@ -6,7 +6,13 @@
                     <span class="osrs-game-font block whitespace-nowrap text-highlighted" aria-hidden="true">{{ afloat(sides[0]) }} - {{ afloat(sides[1]) }}</span>
                     <span class="mt-1 block text-xs text-muted" aria-hidden="true">{{ $t('battleship.score_label') }}</span>
                 </template>
-                <span v-else class="osrs-game-font text-muted">{{ $t('battleship.versus') }}</span>
+                <template v-else>
+                    <span class="osrs-game-font text-muted">{{ $t('battleship.versus') }}</span>
+                    <span v-if="startsAt" class="mt-1 block text-xs text-muted" data-starts>
+                        <span class="block">{{ $t('battleship.starts') }}</span>
+                        <event-time :at="startsAt" relative />
+                    </span>
+                </template>
             </p>
             <div v-if="team" class="flex min-w-0 flex-col gap-1.5" :class="i ? 'items-end text-right' : ''" :data-side="team.id">
                 <p class="flex w-full min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2" :class="i ? 'sm:flex-row-reverse' : ''">
@@ -38,12 +44,14 @@
 
 <script setup>
 import { computed } from 'vue';
+import EventTime from '@/Components/EventTime.vue';
 import PixelArt from '@/Components/Battleship/PixelArt.vue';
 
 const props = defineProps({
     battle: { type: Object, required: true },
     myTeamId: { type: String, default: null },
     flagOf: { type: Function, required: true },
+    startsAt: { type: String, default: null },
 });
 
 const afloat = (team) => team?.ships.filter((ship) => !ship.sunk).length ?? 0;

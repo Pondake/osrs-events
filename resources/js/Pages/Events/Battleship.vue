@@ -94,7 +94,7 @@
                 />
 
                 <section class="space-y-4 sm:space-y-6" data-battle>
-                    <battle-score :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" />
+                    <battle-score :battle="battle" :my-team-id="myTeamId" :flag-of="flagOf" :starts-at="startsAt" />
 
                     <client-only v-if="!battle.dealtAt">
                         <div v-if="setsUp && fleet" class="grid grid-cols-2 gap-2 sm:inline-grid" role="group" :aria-label="$t('battleship.setup_tabs')">
@@ -125,6 +125,7 @@
                             :event-id="liveEvent.id"
                             :size="size"
                             :saved="fleet"
+                            :starts-at="startsAt"
                             :locked="myTeam?.ready ?? false"
                             :is-captain="isCaptain"
                         />
@@ -345,6 +346,8 @@ const page = usePage();
 const status = computed(() => eventStatus(liveEvent.value));
 const summarised = computed(() => status.value === 'ended');
 const { summary, isOpen: summaryOpen, loading: summaryLoading, load: loadSummary, show: showSummary } = useEventSummary(props);
+// Only while it is still to come: a battle that waits for a team or a task has no known start.
+const startsAt = computed(() => (status.value === 'upcoming' ? liveEvent.value.start_date : null));
 const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
 const size = computed(() => battle.value.size);
 // Both places are taken by teams this viewer is not on and cannot join.
