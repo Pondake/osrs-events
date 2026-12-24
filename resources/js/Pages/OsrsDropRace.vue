@@ -9,7 +9,7 @@
         :quick-facts="quickFacts"
         media-class="max-w-md"
     >
-        <template #cta><guide-cta /></template>
+        <template #cta><guide-cta type="DROP_RACE" /></template>
 
         <template #media>
             <guide-screenshot

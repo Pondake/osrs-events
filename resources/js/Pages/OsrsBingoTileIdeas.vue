@@ -10,7 +10,7 @@
     >
         <template #cta>
             <u-button href="/osrs-bingo" size="xl" color="primary" icon="i-lucide-grid-3x3" :label="$t('landing.tile_ideas.cta_bingo')" />
-            <u-button to="/events" size="xl" color="neutral" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.cta_browse')" />
+            <u-button to="/events?type=bingo" size="xl" color="neutral" variant="outline" trailing-icon="i-lucide-arrow-right" :label="$t('landing.cta_browse')" />
         </template>
 
         <template #media>

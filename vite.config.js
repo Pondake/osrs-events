@@ -78,7 +78,7 @@ export default defineConfig({
                     // which the scanner cannot see — so the same catalog is fed
                     // in here explicitly. Without this, an admin could pick an
                     // icon that renders as a permanently empty <svg>.
-                    icons: ICON_NAMES,
+                    icons: [...ICON_NAMES, 'mdi:snake'],
                 },
             },
             autoImport: {

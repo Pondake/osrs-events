@@ -8,7 +8,7 @@
         :sections="sections"
         :quick-facts="quickFacts"
     >
-        <template #cta><guide-cta /></template>
+        <template #cta><guide-cta type="BINGO" /></template>
 
         <template #media>
             <guide-screenshot

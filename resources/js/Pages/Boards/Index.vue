@@ -22,32 +22,7 @@
                 </div>
 
                 <div class="space-y-10">
-                    <section
-                        v-if="isAuthenticated"
-                        aria-labelledby="your-events"
-                        class="rounded-xl p-4 sm:p-6 bg-primary/10 ring ring-primary/30"
-                    >
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                            <div>
-                                <h2 id="your-events" class="text-xl font-semibold text-highlighted">{{ $t('events.hub_mine') }}</h2>
-                                <p class="text-sm text-muted">{{ $t('events.hub_mine_desc') }}</p>
-                            </div>
-                            <u-button
-                                v-if="yoursTotal > yours.length"
-                                href="/my-events"
-                                size="sm"
-                                variant="ghost"
-                                color="primary"
-                                trailing-icon="i-lucide-arrow-right"
-                                :label="$t('events.hub_mine_all', { count: yoursTotal })"
-                            />
-                        </div>
-
-                        <div v-if="yours.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <your-event-card v-for="event in yours" :key="event.id" :event="event" />
-                        </div>
-                        <p v-else class="text-sm text-muted">{{ $t('events.hub_mine_empty') }}</p>
-                    </section>
+                    <your-events-section v-if="isAuthenticated && !openedOnType" :events="yours" :total="yoursTotal" />
 
                     <section aria-labelledby="community-events" class="space-y-4">
                         <div>
@@ -56,6 +31,26 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-3 rounded-lg p-3 ring ring-default bg-default">
+                            <client-only>
+                                <u-select
+                                    :model-value="type ?? ALL_TYPES"
+                                    :items="typeOptions"
+                                    :icon="typeMeta?.icon"
+                                    :aria-label="$t('events.type_label')"
+                                    class="w-full sm:w-52"
+                                    @update:model-value="chooseType"
+                                />
+                                <template #fallback>
+                                    <u-button
+                                        :icon="typeMeta?.icon"
+                                        :label="typeMeta?.label ?? $t('events.filter_all_types')"
+                                        color="neutral"
+                                        variant="outline"
+                                        class="w-full sm:w-52"
+                                    />
+                                </template>
+                            </client-only>
+
                             <u-field-group>
                                 <u-button
                                     v-for="option in statusOptions"
@@ -97,11 +92,17 @@
                             </div>
                         </div>
 
-                        <p class="text-sm text-muted">{{ countLabel }}</p>
+                        <p v-if="shown.length" class="text-sm text-muted">{{ countLabel }}</p>
 
                         <div v-if="!shown.length" class="text-center py-12 rounded-lg ring ring-default bg-default">
-                            <u-icon name="i-lucide-layout-grid" class="size-10 text-dimmed mx-auto mb-3" />
-                            <p class="text-sm text-muted">{{ $t('events.hub_community_empty') }}</p>
+                            <u-icon :name="typeMeta?.icon ?? 'i-lucide-layout-grid'" class="size-10 text-dimmed mx-auto mb-3" />
+                            <template v-if="typeMeta && !guildOnly">
+                                <p class="px-4 text-lg font-semibold text-highlighted">{{ $t(`events.type_empty_${status}`, { type: typeMeta.label }) }}</p>
+                                <p v-if="status === 'open' && isAuthenticated" class="px-4 mt-1 text-sm text-muted">
+                                    {{ $t(runsOwnOfType ? 'events.type_empty_except_yours' : 'events.type_empty_anywhere') }}
+                                </p>
+                            </template>
+                            <p v-else class="text-sm text-muted">{{ $t('events.hub_community_empty') }}</p>
                         </div>
 
                         <template v-else-if="guildOnly">
@@ -119,7 +120,18 @@
                         <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                             <board-card v-for="board in shown" :key="board.id" :board="board" mark-upcoming />
                         </div>
+
+                        <template v-if="showSuggestions">
+                            <div v-for="group in suggestions" :key="group.key" class="space-y-3 pt-4">
+                                <h3 class="text-lg font-semibold text-highlighted">{{ $t(`events.suggested_${group.key}`) }}</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    <board-card v-for="board in group.events" :key="board.id" :board="board" mark-upcoming />
+                                </div>
+                            </div>
+                        </template>
                     </section>
+
+                    <your-events-section v-if="openedOnType && yours.length" :events="yours" :total="yoursTotal" />
                 </div>
             </u-container>
         </u-page>
@@ -132,13 +144,16 @@
 
 <script setup>
 import { computed, defineAsyncComponent, ref, onMounted } from 'vue';
+import { router } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
+import { useGuides } from '@/Composables/useGuides';
 import { eventStatus } from '@/Support/board';
+import { EVENT_TYPES, eventTypeMeta, eventsHref } from '@/Support/eventTypes';
 import BoardCard from '@/Components/BoardCard.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import SeoHead from '@/Components/SeoHead.vue';
-import YourEventCard from '@/Components/YourEventCard.vue';
+import YourEventsSection from '@/Components/YourEventsSection.vue';
 
 const seo = {
     title: trans('seo.boards_title'),
@@ -154,8 +169,10 @@ const breadcrumbs = [
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 
 const props = defineProps({
+    type: { type: String, default: null },
     yours: { type: Array, default: () => [] },
     yoursTotal: { type: Number, default: 0 },
+    runsOwnOfType: { type: Boolean, default: false },
     community: { type: Array, default: () => [] },
 });
 
@@ -169,6 +186,32 @@ onMounted(() => {
     showCreateModal.value = true;
     window.history.replaceState(window.history.state, '', window.location.pathname);
 });
+
+const { battleshipOpen } = useGuides();
+
+const typeMeta = computed(() => eventTypeMeta(props.type));
+
+// Somebody who followed a guide came for that type, so the filtered list leads.
+const openedOnType = props.type !== null;
+
+// A select item cannot hold null.
+const ALL_TYPES = 'all';
+
+const typeOptions = computed(() => [
+    { value: ALL_TYPES, label: trans('events.filter_all_types') },
+    ...EVENT_TYPES
+        .filter((value) => value !== 'BATTLESHIP' || battleshipOpen.value || props.type === value)
+        .map((value) => ({ value, icon: eventTypeMeta(value).icon, label: eventTypeMeta(value).label })),
+]);
+
+function chooseType(value) {
+    router.get(eventsHref(value === ALL_TYPES ? null : value), {}, {
+        only: ['type', 'runsOwnOfType'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 const status = ref('open');
 const sort = ref('popular');
@@ -203,9 +246,23 @@ const comparators = {
 };
 
 const shown = computed(() => props.community
+    .filter((event) => !props.type || event.type === props.type)
     .filter((event) => status.value === 'all' || (status.value === 'open') === isOpen(event))
     .filter((event) => !guildOnly.value || event.my_guild)
     .sort(comparators[sort.value]));
+
+const showSuggestions = computed(() => props.type && !shown.value.length && !guildOnly.value && status.value !== 'closed');
+
+const suggestions = computed(() => {
+    const open = props.community
+        .filter((event) => event.type !== props.type && isOpen(event))
+        .sort(comparators.popular);
+
+    return [
+        { key: 'open', events: open.filter((event) => !event.my_guild).slice(0, 3) },
+        { key: 'guild', events: open.filter((event) => event.my_guild).slice(0, 3) },
+    ].filter((group) => group.events.length);
+});
 
 const guildGroups = computed(() => {
     const groups = new Map();
