@@ -1945,6 +1945,7 @@ const isUpcoming = computed(() => eventStatus(liveBoard.value) === 'upcoming');
 /** The host's tools, in one menu — see EventManageMenu. */
 const manageItems = computed(() => [
     ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
+    { key: 'progress', label: trans('progress.heading'), icon: 'i-lucide-chart-no-axes-gantt' },
     { key: 'edit', label: editMode.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editMode.value },
     { key: 'tiles', label: trans(boardIsFull.value ? 'tile_list.open_full' : 'tile_list.open'), icon: boardIsFull.value ? 'i-lucide-list-ordered' : 'i-lucide-list-checks' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
@@ -1977,6 +1978,7 @@ function onMore(key) {
 }
 
 function onManage(key) {
+    if (key === 'progress') router.visit(`/events/${liveBoard.value.id}/progress`);
     if (key === 'launchpad') saveLaunchpad({ hidden: false });
     if (key === 'edit') editMode.value = ! editMode.value;
     if (key === 'tiles') showTileList.value = true;
@@ -2367,6 +2369,11 @@ watch([hoveredRowId, pinnedRowId], () => {
     router.reload({ only: ['routes'], preserveUrl: true, onError: () => (routesRequested = false) });
 });
 const routedPlayers = computed(() => livePlayers.value.filter(hasRoute));
+// The progress page links here with ?route=<player board id>.
+onMounted(() => {
+    pinnedRowId.value = new URL(window.location.href).searchParams.get('route');
+});
+
 const pinnedRow = computed(() => livePlayers.value.find((row) => row.id === pinnedRowId.value) ?? null);
 const pinnedMoves = computed(() => routeOf(pinnedRow.value));
 const routeRow = computed(() => livePlayers.value.find((row) => row.id === (hoveredRowId.value ?? pinnedRowId.value)) ?? null);

@@ -60,6 +60,7 @@ class BoardReviewService
             ->get(['completed_tiles.*', 'tiles.position as tile_position', 'tiles.title_override as tile_title_override'])
             ->map(fn (CompletedTile $c) => [
                 'id' => $c->id,
+                'playerBoardId' => $c->player_board_id,
                 'position' => (int) $c->tile_position,
                 'label' => $c->tile_title_override ?? $c->tile?->task?->title,
                 // The bar the tile sets, so a manual claim is judged by the
