@@ -30,7 +30,7 @@
                             :label="$t('participants.open')"
                         />
                         <join-event-button
-                            v-if="!joined && !needsInvite && !isPaused && status !== 'ended'"
+                            v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && !isFull"
                             :event-id="liveEvent.id"
                             :needs-team="needsTeam"
                             :teams="teamOptions"
@@ -339,6 +339,8 @@ const summarised = computed(() => status.value === 'ended');
 const { summary, isOpen: summaryOpen, loading: summaryLoading, load: loadSummary, show: showSummary } = useEventSummary(props);
 const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
 const size = computed(() => battle.value.size);
+// Both places are taken by teams this viewer is not on.
+const isFull = computed(() => props.needsTeam && battle.value.teams.length >= 2);
 
 const breadcrumbs = computed(() => [
     { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
