@@ -171,6 +171,7 @@ class BattleshipTest extends TestCase
         $user = User::factory()->create();
         $user->givePermissionTo(\App\Models\Permission::findOrCreate('canCreateBoards', 'web'));
 
+        Setting::set('battleship_mode', 'admins');
         $this->actingAs($user)->post('/events', $this->draft())->assertSessionHasErrors('type');
         $this->actingAs($user)->get('/events')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('site.eventTypes', fn ($types) => ! collect($types)->pluck('value')->contains('BATTLESHIP')));

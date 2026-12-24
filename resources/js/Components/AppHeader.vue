@@ -136,9 +136,9 @@
                                         <u-icon v-if="child.icon" :name="child.icon" class="size-4 shrink-0" />
                                         <span class="truncate">{{ child.label }}</span>
                                         <u-badge
-                                            v-if="child.soon"
-                                            :label="$t('nav.badge_soon')"
-                                            color="neutral"
+                                            v-if="child.soon || child.beta"
+                                            :label="$t(child.beta ? 'common.beta' : 'nav.badge_soon')"
+                                            :color="child.beta ? 'primary' : 'neutral'"
                                             variant="subtle"
                                             size="sm"
                                             class="ml-auto shrink-0"
@@ -250,9 +250,9 @@
                                 <u-icon v-if="child.icon" :name="child.icon" class="size-4 shrink-0" />
                                 <span class="truncate">{{ child.label }}</span>
                                 <u-badge
-                                    v-if="child.soon"
-                                    :label="$t('nav.badge_soon')"
-                                    color="neutral"
+                                    v-if="child.soon || child.beta"
+                                    :label="$t(child.beta ? 'common.beta' : 'nav.badge_soon')"
+                                    :color="child.beta ? 'primary' : 'neutral'"
                                     variant="subtle"
                                     size="sm"
                                     class="ml-auto shrink-0"
@@ -409,7 +409,7 @@ const soon = (item) => ({ ...item, disabled: true, soon: true });
 const { guideLinks } = useGuides();
 
 const guideChildren = () => [
-    ...guideLinks.value.map((link) => ({ label: trans(link.labelKey), to: link.to, icon: link.icon })),
+    ...guideLinks.value.map((link) => ({ label: trans(link.labelKey), to: link.to, icon: link.icon, beta: link.beta })),
     soon({ label: trans('nav.runelite'), icon: 'i-lucide-puzzle' }),
 ];
 

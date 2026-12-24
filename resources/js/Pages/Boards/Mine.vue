@@ -81,6 +81,7 @@
                                         <u-icon :name="typeMeta(entry.board).icon" class="size-4 text-primary shrink-0" />
                                         <span class="text-sm font-medium text-primary">{{ typeMeta(entry.board).label }}</span>
                                     </span>
+                                    <beta-badge v-if="typeMeta(entry.board)?.beta" />
 
                                     <span class="inline-flex items-center gap-2">
                                         <span class="size-2.5 rounded-full" :class="statusDot(entry.board)" />
@@ -281,6 +282,7 @@ import ClientOnly from '@/Components/ClientOnly.vue';
 import RacePreview from '@/Components/RacePreview.vue';
 import { BOARD_SIZE_LABEL, BOARD_TILE_COUNT, eventStatus, formatDate } from '@/Support/board';
 import EventDateSpan from '@/Components/EventDateSpan.vue';
+import BetaBadge from '@/Components/BetaBadge.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
 import { metricKindFor, rankedByLabel } from '@/Support/metrics';
 

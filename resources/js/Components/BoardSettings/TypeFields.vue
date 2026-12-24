@@ -20,6 +20,7 @@
                     <span class="min-w-0">
                         <span class="flex items-center gap-2 flex-wrap">
                             <span class="font-medium text-sm">{{ option.label }}</span>
+                            <beta-badge v-if="option.beta" />
                             <u-badge v-if="option.disabled" :label="$t('events.type_unavailable')" color="neutral" variant="subtle" size="sm" />
                         </span>
                         <span class="block text-xs text-muted mt-0.5">{{ option.description }}</span>
@@ -68,7 +69,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import { eventTypeMeta } from '@/Support/eventTypes';
 import SeaDemo from '@/Components/Battleship/SeaDemo.vue';
+import BetaBadge from '@/Components/BetaBadge.vue';
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -109,6 +112,7 @@ const PREVIEWS = {
 const options = computed(() => (usePage().props?.site?.eventTypes ?? []).map((type) => ({
     value: type.value,
     label: trans(`events.type_${type.value.toLowerCase()}`),
+    beta: eventTypeMeta(type.value)?.beta,
     description: trans(`events.type_${type.value.toLowerCase()}_desc`),
     icon: type.icon,
     disabled: !type.available,

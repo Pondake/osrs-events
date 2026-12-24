@@ -18,10 +18,16 @@ test.beforeEach(() => {
 });
 
 test.afterAll(() => {
+    resetSettings();
     resetEvent(BATTLE);
     resetBattle(BATTLE);
     resetBattle(SETUP, { setup: true });
 });
+
+function adminsOnly() {
+    run("INSERT OR REPLACE INTO settings (key, value, created_at, updated_at) VALUES ('battleship_mode', '\"admins\"', datetime('now'), datetime('now'))");
+    clearThrottles();
+}
 
 async function open(page, title) {
     await page.goto(`/events/${eventId(title)}`);
@@ -305,7 +311,7 @@ test('on a phone the task opens under the sea, and the two seas are tabs', async
 });
 
 test('an admin creates a battle and fills it, and nobody else is offered the type', async ({ as }) => {
-    resetSettings();
+    adminsOnly();
     const creator = await as('creator');
     await creator.goto('/my-events');
     await hydrated(creator);
@@ -387,15 +393,14 @@ test.describe('live', () => {
 });
 
 test('the guide shows up everywhere once Battleship is open to every host', async ({ page, watcher }) => {
-    resetSettings();
+    adminsOnly();
     watcher.allow(404, /osrs-battleship/);
     expect((await page.goto('/osrs-battleship')).status()).toBe(404);
     await page.goto('/osrs-event-ideas');
     await expect(page.locator('a[href="/osrs-battleship"]')).toHaveCount(0);
 
     try {
-        run("INSERT INTO settings (key, value, created_at, updated_at) VALUES ('battleship_mode', '\"everyone\"', datetime('now'), datetime('now'))");
-        clearThrottles();
+        resetSettings();
 
         for (const path of ['/', '/osrs-event-ideas', '/osrs-bingo']) {
             await page.goto(path);

@@ -309,7 +309,7 @@ class Event extends Model
         // .experience`, so this reuses the whole standings pipeline — the
         // only thing that differs is which branch of the response is read.
         'DROP_RACE' => ['icon' => 'i-lucide-swords', 'available' => true, 'needsMetric' => true, 'metricKind' => 'boss'],
-        // Behind `battleship_mode` until its trial battle — see availableTo().
+        // `battleship_mode` decides who can create one, see User::hasBattleship().
         'BATTLESHIP' => ['icon' => 'i-lucide-ship', 'available' => true, 'needsMetric' => false, 'metricKind' => null],
     ];
 

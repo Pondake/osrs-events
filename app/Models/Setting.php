@@ -112,7 +112,7 @@ class Setting extends Model
         // Who fills tiles from the board itself instead of the edit dialogs.
         'quick_fill_mode' => 'admins',
         // Who can create Battleship events. Existing ones stay open to everyone.
-        'battleship_mode' => 'admins',
+        'battleship_mode' => 'everyone',
     ];
 
     public const PLUGIN_MODES = ['off', 'testing', 'live'];

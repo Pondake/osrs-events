@@ -19,15 +19,15 @@ const EVENT_TYPE_META = {
     SKILL_RACE: { icon: 'i-lucide-trophy', label: 'events.type_skill_race' },
     DROP_RACE: { icon: 'i-lucide-swords', label: 'events.type_drop_race' },
     BINGO: { icon: 'i-lucide-grid-3x3', label: 'events.type_bingo' },
-    BATTLESHIP: { icon: 'i-lucide-ship', label: 'events.type_battleship' },
+    BATTLESHIP: { icon: 'i-lucide-ship', label: 'events.type_battleship', beta: true },
 };
 
 /**
- * @returns {{icon: string, label: string}|null} null for an unknown type, so
+ * @returns {{icon: string, label: string, beta: boolean}|null} null for an unknown type, so
  * a caller renders nothing rather than an empty badge.
  */
 export function eventTypeMeta(type) {
     const meta = EVENT_TYPE_META[type];
 
-    return meta ? { icon: meta.icon, label: trans(meta.label) } : null;
+    return meta ? { icon: meta.icon, label: trans(meta.label), beta: Boolean(meta.beta) } : null;
 }

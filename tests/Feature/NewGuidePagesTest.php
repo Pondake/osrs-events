@@ -20,12 +20,6 @@ class NewGuidePagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        Setting::set('battleship_mode', 'everyone');
-    }
-
     public static function guides(): array
     {
         return [
