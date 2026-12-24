@@ -12,6 +12,7 @@ use App\Models\Tile;
 use App\Services\BoardAccessService;
 use App\Services\EventFinishService;
 use App\Services\PlayerBoardService;
+use App\Services\TargetProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +29,7 @@ class PlayerBoardController extends Controller
      * between the snake's head and its target — same as the old
      * rollDice()'s "slide back down" behavior.
      */
-    public function roll(Request $request, Event $event, BoardAccessService $access, PlayerBoardService $playerBoards, EventFinishService $finishes): RedirectResponse
+    public function roll(Request $request, Event $event, BoardAccessService $access, PlayerBoardService $playerBoards, EventFinishService $finishes, TargetProgressService $progress): RedirectResponse
     {
         abort_unless($access->hasAccess(Auth::user(), $event), 403);
 
@@ -114,7 +115,7 @@ class PlayerBoardController extends Controller
             }
         }
 
-        $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles, $rolled) {
+        $moved = DB::transaction(function () use ($playerBoard, $newPosition, $previousPosition, $jump, $landedOn, $tiles, $rolled, $progress) {
             $isToday = $playerBoard->last_roll_date?->isToday() ?? false;
 
             // Only if nobody moved this board since it was read: two team
@@ -161,6 +162,8 @@ class PlayerBoardController extends Controller
                 CompletedTile::where('player_board_id', $playerBoard->id)
                     ->whereIn('tile_id', $tileIdsToUncomplete)
                     ->delete();
+
+                $progress->forgetTiles($playerBoard, $tileIdsToUncomplete);
             }
 
             return true;

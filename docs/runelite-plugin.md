@@ -259,8 +259,8 @@ server only accepts it from a known code, and only those four statuses, so a
 
 ### `GET /events`
 
-The player's joined, running events (not paused, closed, ended or upcoming)
-and what each can complete right now:
+The player's running events (not paused, closed, ended or upcoming), joined or
+played by a team they are on, and what each can complete right now:
 
 - **Bingo:** every square with no claim yet from this competitor, not a
   wildcard, whose task links a wiki page.
@@ -456,7 +456,7 @@ player, not to other players.
   is what lets the plugin say `Kurask 2 / 5` in game instead of staying
   silent until the fifth kill. Both lists are stored on the report, so a
   retry answers what the first attempt answered.
-  A `collection_log` or `pet` report of an item the same account already
+  A `collection_log` or `pet` report of an item the same character already
   had counted toward that target, by another source, within 10 minutes, is
   the same item and adds nothing: the log line only fires for a first copy,
   and the pet line has no kill count to collide on.
@@ -529,7 +529,7 @@ all client-supplied — it only makes a made-up one stand out.
 |---|---|
 | `occurred_in_future` | `occurred_at` is more than 2 minutes ahead of the server clock |
 | `occurred_too_old` | `occurred_at` is more than 6 hours in the past. The client holds unsent reports only in memory, so an honest one is late by the length of a server outage, not longer |
-| `kill_count_dropped` | `context.kill_count` is lower than an earlier report for the same boss, or higher than a later one (judged by `occurred_at`, so a backlog delivered out of order is fine) |
+| `kill_count_dropped` | `context.kill_count` is lower than an earlier report for the same boss by the same character, or higher than a later one (judged by `occurred_at`, so a backlog delivered out of order is fine) |
 | `kill_count_jumped` | it rose by more than one kill per 5 seconds since the previous report for that boss, plus one |
 
 - Bosses are told apart by `context.npc_name`, or `npc_id` when there is no
@@ -581,10 +581,11 @@ until the last one — the claim, the notification and the finish all land on it
 Every report before that answers a `progress` entry instead of a claim, so the
 plugin can announce each step.
 
-**Counting is by distinct kill count, not by report.** Three Zalcano kills
+**Counting is by distinct kill count per character, not by report.** Three Zalcano kills
 arrive as three reports carrying `context.kill_count` 204, 205 and 206, and
 that is what says they were three different kills: a report the plugin
 replays or duplicates carries a kill count already counted and adds nothing.
+Two teammates, or a main and an alt, on the same kill count are two kills.
 A report with no kill count — a plain item drop has none — falls back to its
 own report id, so each such report is its own event. Send `kill_count` in
 `context` wherever the client has one; without it a repeated kill on the same

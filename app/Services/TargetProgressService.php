@@ -14,10 +14,11 @@ use Illuminate\Database\UniqueConstraintViolationException;
 /**
  * "Do this N times": how far a competitor is toward a square or a tile.
  *
- * Counting is by **distinct kill count**, not by report. Three Zalcano kills
- * arrive as three reports carrying kill counts 204, 205 and 206, so the kill
- * count is what says they were three different kills — a report replayed or
- * duplicated by the plugin carries the same one and adds nothing. A report
+ * Counting is by **distinct kill count per character**, not by report. Three
+ * Zalcano kills arrive as three reports carrying kill counts 204, 205 and 206,
+ * so the kill count is what says they were three different kills — a report
+ * replayed or duplicated by the plugin carries the same one and adds nothing.
+ * Two characters both reaching 204 are two kills. A report
  * with no kill count (a plain item drop has none) falls back to its own id,
  * which makes every such report its own event.
  *
@@ -72,7 +73,7 @@ class TargetProgressService
                 'kind' => $kind,
                 'target_id' => $targetId,
                 'competitor_key' => $competitorKey,
-                'dedupe_key' => $killCount === null ? "report:{$completion->id}" : "kc:{$killCount}",
+                'dedupe_key' => $killCount === null ? "report:{$completion->id}" : 'kc:'.RuneliteName::normalizeRsn($completion->rsn).":{$killCount}",
                 'plugin_completion_id' => $completion->id,
             ]);
         } catch (UniqueConstraintViolationException) {
@@ -91,7 +92,7 @@ class TargetProgressService
      * item, and a "get 2" square would reach 2/2 on a single drop.
      *
      * The log line only ever fires for an item's first copy, so a log report
-     * and another report of that item by the same person are one item. The
+     * and another report of that item by the same character are one item. The
      * window is wide because raid loot is announced at the end of the raid
      * and taken from the chest minutes later.
      */
@@ -113,13 +114,23 @@ class TargetProgressService
             ->with('pluginCompletion')
             ->get()
             ->map(fn (TargetProgress $row) => $row->pluginCompletion)
-            ->contains(function (PluginCompletion $other) use ($name, $source, $echoSources) {
+            ->contains(function (PluginCompletion $other) use ($completion, $name, $source, $echoSources) {
                 $otherSource = $other->context['source'] ?? null;
 
                 return RuneliteName::normalize($other->name) === $name
+                    && RuneliteName::sameRsn($other->rsn, $completion->rsn)
                     && $otherSource !== $source
                     && (in_array($source, $echoSources, true) || in_array($otherSource, $echoSources, true));
             });
+    }
+
+    /** @param  iterable<string>  $tileIds */
+    public function forgetTiles(PlayerBoard $playerBoard, iterable $tileIds): void
+    {
+        TargetProgress::where('kind', 'tile')
+            ->where('competitor_key', self::boardKey($playerBoard))
+            ->whereIn('target_id', $tileIds)
+            ->delete();
     }
 
     public function count(string $kind, string $targetId, string $competitorKey): int

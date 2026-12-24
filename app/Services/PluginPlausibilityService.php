@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PluginCompletion;
 use App\Models\User;
+use App\Support\RuneliteName;
 use Illuminate\Support\Carbon;
 
 /**
@@ -50,7 +51,7 @@ class PluginPlausibilityService
         $killCount = $data['context']['kill_count'] ?? null;
 
         if ($killCount !== null) {
-            $doubts = [...$doubts, ...$this->killCountDoubts($user, $data['context'], (int) $killCount, $occurredAt)];
+            $doubts = [...$doubts, ...$this->killCountDoubts($user, $data['rsn'], $data['context'], (int) $killCount, $occurredAt)];
         }
 
         return $doubts;
@@ -60,14 +61,15 @@ class PluginPlausibilityService
      * A boss's kill count only goes up, and by no more than the time between
      * two reports allows. Judged against the neighbours in game time rather
      * than in arrival time, so a backlog delivered out of order is not
-     * mistaken for a count going down.
+     * mistaken for a count going down. Only against the same character: every
+     * character has its own kill counts.
      *
      * Nothing to compare against is not a doubt: the first report for a boss
      * has no history to contradict.
      *
      * @return list<string>
      */
-    private function killCountDoubts(User $user, array $context, int $killCount, Carbon $occurredAt): array
+    private function killCountDoubts(User $user, string $rsn, array $context, int $killCount, Carbon $occurredAt): array
     {
         // The name over the id: a boss can be several NPC ids (Zulrah changes
         // form) but its kill count is one number.
@@ -79,8 +81,12 @@ class PluginPlausibilityService
             return [];
         }
 
+        $spellings = PluginCompletion::where('user_id', $user->id)->distinct()->pluck('rsn')
+            ->filter(fn (?string $reported) => RuneliteName::sameRsn($reported, $rsn));
+
         $history = PluginCompletion::query()
             ->where('user_id', $user->id)
+            ->whereIn('rsn', $spellings)
             ->whereNotNull('context->kill_count')
             ->where("context->{$key}", $value);
 

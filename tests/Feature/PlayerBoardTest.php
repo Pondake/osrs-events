@@ -216,6 +216,37 @@ class PlayerBoardTest extends TestCase
         $this->assertSame(0, CompletedTile::where('player_board_id', $player->id)->count());
     }
 
+    #[Test]
+    public function a_snake_clears_the_kill_counter_from_where_it_drops_you_for_that_board_only(): void
+    {
+        [$owner, $event] = $this->board();
+        $this->fillTiles($event->board);
+        Tile::where('board_id', $event->board->id)
+            ->whereBetween('position', [3, 8])
+            ->update(['type' => 'SNAKE', 'target_position' => 1]);
+
+        $player = PlayerBoard::create(['board_id' => $event->board->id, 'user_id' => $owner->id, 'current_position' => 2]);
+        $other = PlayerBoard::create(['board_id' => $event->board->id, 'user_id' => User::factory()->create()->id, 'current_position' => 2]);
+        $tiles = Tile::where('board_id', $event->board->id)->pluck('id', 'position');
+
+        foreach ([[$player, 0], [$player, 1], [$player, 2], [$other, 2]] as [$board, $position]) {
+            TargetProgress::create([
+                'kind' => 'tile',
+                'target_id' => $tiles[$position],
+                'competitor_key' => "board:{$board->id}",
+                'dedupe_key' => 'kc:204',
+            ]);
+        }
+
+        $this->actingAs($owner)->post("/events/{$event->id}/roll")->assertRedirect();
+
+        $this->assertSame(1, $player->fresh()->current_position, 'expected the snake to have been hit');
+        $this->assertEqualsCanonicalizing(
+            [["board:{$player->id}", $tiles[0]], ["board:{$other->id}", $tiles[2]]],
+            TargetProgress::get()->map(fn ($row) => [$row->competitor_key, $row->target_id])->all(),
+        );
+    }
+
     /**
      * A host fills in the squares they care about and leaves the rest blank.
      * The page renders the whole grid regardless, so the finish line has to be

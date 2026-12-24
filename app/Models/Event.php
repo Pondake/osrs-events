@@ -462,10 +462,9 @@ class Event extends Model
     /**
      * Events this user takes part in.
      *
-     * Joining is its own record now (EventParticipant), which is what makes
-     * this one question with one answer instead of three tables to union.
-     * Hosting is deliberately not participation — running a race you are not
-     * entered in is common.
+     * Being on a team that plays counts: its owner or a host brings the team
+     * in, so the other members never join themselves. Hosting is deliberately
+     * not participation — running a race you are not entered in is common.
      */
     public function scopePlayedBy(Builder $query, ?User $user): Builder
     {
@@ -475,6 +474,8 @@ class Event extends Model
 
         return $query->where(fn (Builder $q) => $q
             ->whereHas('participants', fn (Builder $p) => $p->where('user_id', $user->id))
+            ->orWhere(fn (Builder $t) => $t->where('mode', 'TEAM')
+                ->whereHas('eventTeams.team.members', fn (Builder $m) => $m->where('user_id', $user->id)))
             // The play tables as well, for anyone who was already playing
             // when joining became a record of its own. The migration carried
             // those across, so this is a belt-and-braces read rather than the
