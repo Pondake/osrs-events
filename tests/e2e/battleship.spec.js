@@ -223,6 +223,15 @@ test('a captain places, turns, moves and locks the fleet', async ({ as }) => {
     await expect(sea.getByRole('button', { name: 'Change fleet' })).toBeVisible();
     await expect(red.getByText('Fleet ready')).toBeVisible();
 
+    await ship('RAFT').hover();
+    await expect(red.getByRole('tooltip')).toContainText('Locked in. Press Change fleet to move it.');
+    await sea.getByRole('button', { name: 'Change fleet' }).click();
+    await expect(lock).toBeVisible();
+    await ship('RAFT').hover();
+    await expect(sea.getByRole('button', { name: 'Rotate' })).toBeVisible();
+    await expect(red.getByRole('tooltip')).toHaveCount(0);
+    await lock.click();
+
     const blue = await as('blue');
     await open(blue, SETUP);
     await expect(blue.locator('[data-ship]')).toHaveCount(0);

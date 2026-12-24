@@ -19,29 +19,29 @@
                                 @click="onSquare(position - 1)"
                             >{{ coordinate(position - 1, size) }}</span>
                         </div>
-                        <component
-                            :is="editable ? 'button' : 'div'"
-                            v-for="ship in placed"
-                            :key="ship.name"
-                            :type="editable ? 'button' : undefined"
-                            class="absolute outline-offset-[-1px] focus-visible:outline-3 focus-visible:outline-white"
-                            :class="[
-                                editable ? 'cursor-grab touch-none' : '',
-                                fleet.picked.value === ship.name ? 'z-10 outline-3 outline-primary!' : '',
-                                drag?.name === ship.name ? 'opacity-30' : '',
-                            ]"
-                            :style="boxOf(ship, size)"
-                            :aria-label="`${shipName(ship.name)}, ${$t('battleship.ship_at', { coordinate: coordinate(ship.position, size) })}`"
-                            :aria-pressed="editable ? fleet.picked.value === ship.name : undefined"
-                            :data-ship="ship.name"
-                            @pointerdown="grab($event, ship)"
-                            @pointerenter="onHover($event, ship.name)"
-                            @pointerleave="leaveSoon"
-                            @focus="onFocus($event, ship.name)"
-                            @click="onShipClick($event, ship.name)"
-                        >
-                            <pixel-art :ship="ship" class="size-full" />
-                        </component>
+                        <u-tooltip v-for="ship in placed" :key="ship.name" :text="lockedText" :disabled="!locked" :delay-duration="100">
+                            <component
+                                :is="editable ? 'button' : 'div'"
+                                :type="editable ? 'button' : undefined"
+                                class="absolute outline-offset-[-1px] focus-visible:outline-3 focus-visible:outline-white"
+                                :class="[
+                                    editable ? 'cursor-grab touch-none' : '',
+                                    fleet.picked.value === ship.name ? 'z-10 outline-3 outline-primary!' : '',
+                                    drag?.name === ship.name ? 'opacity-30' : '',
+                                ]"
+                                :style="boxOf(ship, size)"
+                                :aria-label="`${shipName(ship.name)}, ${$t('battleship.ship_at', { coordinate: coordinate(ship.position, size) })}`"
+                                :aria-pressed="editable ? fleet.picked.value === ship.name : undefined"
+                                :data-ship="ship.name"
+                                @pointerdown="grab($event, ship)"
+                                @pointerenter="onHover($event, ship.name)"
+                                @pointerleave="leaveSoon"
+                                @focus="onFocus($event, ship.name)"
+                                @click="onShipClick($event, ship.name)"
+                            >
+                                <pixel-art :ship="ship" class="size-full" />
+                            </component>
+                        </u-tooltip>
                         <span
                             v-if="drag?.target"
                             class="pointer-events-none absolute z-20"
@@ -178,6 +178,7 @@ const props = defineProps({
 });
 
 const editable = computed(() => props.isCaptain && !props.locked);
+const lockedText = computed(() => trans(props.isCaptain ? 'battleship.ship_locked' : 'battleship.ship_locked_member'));
 
 const saving = ref(false);
 const isSaved = ref(false);
