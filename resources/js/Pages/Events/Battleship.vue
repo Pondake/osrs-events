@@ -57,6 +57,7 @@
                     :event="liveEvent"
                     :finishes="liveFinishes"
                     :winner-note="winnerNote"
+                    :winner-score="winnerScore"
                     :can-edit="canEdit"
                     :viewing-as-admin="viewingAsAdmin"
                     :admin-edit-url="adminEditUrl"
@@ -463,16 +464,21 @@ const facts = computed(() => [
 ]);
 
 // The last ship going down speaks for itself; a win on the score does not.
-const winnerNote = computed(() => {
+const winnerScore = computed(() => {
     const { teams } = battle.value;
     const sunk = (team) => team.ships.filter((ship) => ship.sunk).length;
-    if (status.value !== 'ended' || teams.length !== 2 || teams.some((team) => sunk(team) === team.ships.length)) return null;
+    if (status.value !== 'ended' || teams.length !== 2 || teams.some((team) => sunk(team) === team.ships.length)) return [];
 
     // Each team's score lies in the other one's waters.
-    const rows = teams.map((team, i) => [sunk(teams[1 - i]), team.hits]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+    const [first, second] = teams.map((team, i) => ({ sunk: sunk(teams[1 - i]), hits: team.hits })).sort((a, b) => b.sunk - a.sunk || b.hits - a.hits);
+    const onSunk = first.sunk !== second.sunk;
 
-    return trans('battleship.won_points', { sunk: rows[0][0], sunk_other: rows[1][0], hits: rows[0][1], hits_other: rows[1][1] });
+    return [
+        { label: trans('battleship.score_sunk'), score: [first.sunk, second.sunk], decided: onSunk },
+        { label: trans('battleship.score_hits'), score: [first.hits, second.hits], decided: !onSunk },
+    ];
 });
+const winnerNote = computed(() => (winnerScore.value.length && !liveEvent.value.closed_at ? trans('battleship.time_up') : null));
 
 /** The one thing about this battle a reader has to know before anything else. */
 const notice = computed(() => {
