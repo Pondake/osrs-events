@@ -97,7 +97,7 @@
                 :team="event.mode === 'TEAM'"
                 :event-title="event.title"
                 :finished-at="winnerPlaces[0].finishedAt"
-                :note="event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length })"
+                :note="winnerNote ?? (event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length }))"
                 :replayable="replayable"
                 :summarised="summarised"
                 :summary-loading="summaryLoading"
@@ -158,6 +158,8 @@ const props = defineProps({
     finishes: { type: Array, default: () => [] },
     // This viewer's own settled place, marked on the winner banner.
     myRank: { type: Number, default: null },
+    // Why the winner won, where the format has more to say than who finished.
+    winnerNote: { type: String, default: null },
     // When Discord last refused a post from this event's webhook. Null for
     // a healthy webhook, for an event that never had one, and for every
     // viewer who cannot edit — the controller withholds it the same way it

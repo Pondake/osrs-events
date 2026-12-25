@@ -56,6 +56,7 @@
                 <event-notices
                     :event="liveEvent"
                     :finishes="liveFinishes"
+                    :winner-note="winnerNote"
                     :can-edit="canEdit"
                     :viewing-as-admin="viewingAsAdmin"
                     :admin-edit-url="adminEditUrl"
@@ -460,6 +461,18 @@ const facts = computed(() => [
     { icon: battle.value.requiresApproval ? 'i-lucide-gavel' : 'i-lucide-zap', text: trans(battle.value.requiresApproval ? 'bingo.info_reviewed' : 'bingo.info_instant') },
     ...(battle.value.freeShotEvery ? [{ icon: 'i-lucide-bomb', text: trans('battleship.free_shot_rule', { count: battle.value.freeShotEvery }) }] : []),
 ]);
+
+// The last ship going down speaks for itself; a win on the score does not.
+const winnerNote = computed(() => {
+    const { teams } = battle.value;
+    const sunk = (team) => team.ships.filter((ship) => ship.sunk).length;
+    if (status.value !== 'ended' || teams.length !== 2 || teams.some((team) => sunk(team) === team.ships.length)) return null;
+
+    // Each team's score lies in the other one's waters.
+    const rows = teams.map((team, i) => [sunk(teams[1 - i]), team.hits]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+
+    return trans('battleship.won_points', { sunk: rows[0][0], sunk_other: rows[1][0], hits: rows[0][1], hits_other: rows[1][1] });
+});
 
 /** The one thing about this battle a reader has to know before anything else. */
 const notice = computed(() => {

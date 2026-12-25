@@ -175,6 +175,28 @@ test('the last hit ends the battle, names the winner and shows both fleets', asy
     await expect(panel(red).getByRole('button', { name: 'Claim this task' })).toHaveCount(0);
 });
 
+test('when time runs out the winner is the team ahead, and the page says on what', async ({ as }) => {
+    for (const square of ['A4', 'B4']) land(square, 'E2E Red Tide');
+    for (const square of ['A1', 'B1', 'C1']) land(square, 'E2E Blue Anchor');
+    const id = eventId(BATTLE);
+    const [{ end }] = query('SELECT end_date AS end FROM events WHERE id = ?', [id]);
+    run("UPDATE events SET end_date = datetime('now', '-1 minute') WHERE id = ?", [id]);
+
+    try {
+        const blue = await as('blue');
+        await open(blue, BATTLE);
+        await expect(blue.getByRole('heading', { name: 'E2E Red Tide' })).toBeVisible();
+        await expect(blue.getByText('Ahead at the end. Ships sunk: 1 to 0, hits: 2 to 3.')).toBeVisible();
+        await expect(blue.getByText('board still open')).toHaveCount(0);
+
+        run("DELETE FROM battle_shots WHERE battle_square_id IN (SELECT s.id FROM battle_squares s JOIN battle_seas b ON b.id = s.battle_sea_id WHERE b.event_id = ?)", [id]);
+        await blue.reload();
+        await expect(blue.getByText('The battle ended in a draw')).toBeVisible();
+    } finally {
+        run('UPDATE events SET end_date = ? WHERE id = ?', [end, id]);
+    }
+});
+
 test('a captain places, turns, moves and locks the fleet', async ({ as }) => {
     const red = await as('red');
 
