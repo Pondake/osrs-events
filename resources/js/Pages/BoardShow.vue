@@ -270,7 +270,7 @@
                                         </div>
                                     </transition>
 
-                                    <div class="absolute inset-0 flex flex-col items-center justify-center px-1 overflow-hidden" :class="hasRequirement(tile) ? 'sm:pt-4 pb-4' : 'sm:pt-4'">
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center px-1 overflow-hidden" :class="contentPadding(tile)">
                                         <!-- On a phone a tile stops being a
                                              label and becomes a token. A 9x9
                                              board leaves 44px a side, and two
@@ -288,7 +288,8 @@
                                             v-if="tile.task?.icon_url && !isJumpTile(tile)"
                                             :src="tile.task.icon_url"
                                             :alt="tileTitle(tile)"
-                                            class="object-contain shrink-0 mb-0.5 max-h-[52%] max-w-[64%] sm:max-h-[24%] sm:max-w-[36%]"
+                                            class="object-contain shrink-0 mb-0.5 max-h-[52%] max-w-[64%]"
+                                            :class="playersOnTile(tile.position).length ? 'sm:max-h-[20cqw] sm:max-w-[36cqw]' : 'sm:max-h-[24%] sm:max-w-[36%]'"
                                             loading="lazy"
                                         />
                                         <!-- A jump tile is not an unfilled one.
@@ -322,7 +323,7 @@
                                         <p
                                             v-if="tile.type === 'REROLL' || (!isJumpTile(tile) && !isTileEmpty(tile))"
                                             class="w-full text-xs font-medium text-center leading-tight text-default shrink-0 hidden"
-                                            :class="tile.task?.icon_url ? 'sm:line-clamp-2' : 'sm:line-clamp-3'"
+                                            :class="titleClamp(tile)"
                                         >
                                             {{ tileTitle(tile) }}
                                         </p>
@@ -352,32 +353,15 @@
                                         <u-icon name="i-lucide-check-circle-2" class="size-5 text-success" />
                                     </span>
 
-                                    <div v-if="playersOnTile(tile.position).length" class="absolute right-0.5 flex flex-wrap-reverse justify-end gap-0.5 max-w-[calc(100%-4px)]" :class="hasRequirement(tile) ? 'bottom-4' : 'bottom-0.5'">
-                                        <!-- A marker has to survive the tile it sits
-                                             on: its own ground and a ring that
-                                             does not borrow the tile's colour. -->
-                                        <u-avatar
-                                            v-for="p in playersOnTile(tile.position).slice(0, narrow ? 1 : 3)"
-                                            :key="p.id"
-                                            :src="p.avatarUrl ?? undefined"
-                                            :alt="namesArePublic ? p.name : undefined"
-                                            :icon="namesArePublic ? undefined : 'i-lucide-user'"
-                                            size="xs"
-                                            class="ring-2 ring-primary bg-elevated shadow-md"
-                                            :class="spotlight && p.id === spotlight.id ? 'board-spotlit-piece' : ''"
-                                        />
-                                        <!-- An avatar is half a tile on a phone,
-                                             so three of them push the icon out.
-                                             One face and a count instead; who is
-                                             actually standing there is in the
-                                             dialog a tap away. -->
-                                        <span
-                                            v-if="playersOnTile(tile.position).length > (narrow ? 1 : 3)"
-                                            class="text-[10px] font-semibold leading-none bg-elevated rounded-full size-5 flex items-center justify-center ring-2 ring-primary shadow-md"
-                                        >
-                                            +{{ playersOnTile(tile.position).length - (narrow ? 1 : 3) }}
-                                        </span>
-                                    </div>
+                                    <!-- Who is actually standing there is in the dialog a tap away. -->
+                                    <tile-pieces
+                                        class="absolute right-0.5"
+                                        :class="hasRequirement(tile) ? 'bottom-4' : 'bottom-0.5'"
+                                        :pieces="playersOnTile(tile.position)"
+                                        :named="namesArePublic"
+                                        :compact="narrow"
+                                        :spotlight-id="spotlight?.id ?? null"
+                                    />
                                     </span>
                                 </button>
                                 <button
@@ -1130,6 +1114,7 @@ import EventManageMenu from '@/Components/EventManageMenu.vue';
 import EventMoreMenu from '@/Components/EventMoreMenu.vue';
 import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
 import TileSurface from '@/Components/TileSurface.vue';
+import TilePieces from '@/Components/TilePieces.vue';
 import JumpPiece from '@/Components/JumpPiece.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
 import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, isJumpType, openEnd, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
@@ -2366,7 +2351,14 @@ function playersOnTile(position) {
             // they close their account, and an unlabelled row reads as a bug.
             name: playerName(p),
             avatarUrl: p.team?.icon_url ?? p.team?.guild_icon_url ?? p.user?.avatar_url ?? null,
-        }));
+            isYou: isMyPlayerRow(p),
+        }))
+        // Only the first few get a face: the player being pointed at, then your own.
+        .sort((a, b) => pieceRank(b) - pieceRank(a));
+}
+
+function pieceRank(piece) {
+    return (piece.id === spotlight.value?.id ? 2 : 0) + (piece.isYou ? 1 : 0);
 }
 
 function pieceId(p) {
@@ -2695,6 +2687,30 @@ function tileTitle(tile) {
 // player markers clear of it — see RequirementRail.
 function hasRequirement(tile) {
     return tile.required_count > 1 || tile.min_quantity > 1;
+}
+
+// From `sm` up the task makes room for the row of pieces under it.
+function contentPadding(tile) {
+    const rail = hasRequirement(tile);
+
+    if (! playersOnTile(tile.position).length) return rail ? 'sm:pt-4 pb-4' : 'sm:pt-4';
+
+    const top = tile.task?.icon_url && ! isCurrentTile(tile) ? 'sm:pt-2' : 'sm:pt-4';
+
+    return [top, rail ? 'pb-4 sm:pb-11' : 'sm:pb-7'];
+}
+
+function titleClamp(tile) {
+    const icon = Boolean(tile.task?.icon_url);
+
+    if (! playersOnTile(tile.position).length) return icon ? 'sm:line-clamp-2' : 'sm:line-clamp-3';
+
+    // No height left for both on a small tile: the icon says more than one clipped word.
+    if (icon && hasRequirement(tile)) return 'sm:@min-[5.5rem]:line-clamp-1 sm:@min-[8rem]:line-clamp-2';
+
+    if (icon) return 'sm:line-clamp-1 sm:@min-[8rem]:line-clamp-2';
+
+    return [hasRequirement(tile) ? 'sm:line-clamp-1' : 'sm:line-clamp-2', 'sm:@min-[8rem]:line-clamp-3'];
 }
 
 // What hovering or focusing the tile says. The rail prints two numbers and no
