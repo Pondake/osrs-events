@@ -231,7 +231,7 @@ class LandingController extends Controller
             'description' => trans("landing.snakes.host_step{$i}_desc"),
         ])->all();
 
-        $playerSteps = collect(range(1, 4))->map(fn ($i) => [
+        $playerSteps = collect(range(1, 5))->map(fn ($i) => [
             'title' => trans("landing.snakes.player_step{$i}_title"),
             'description' => trans("landing.snakes.player_step{$i}_desc"),
         ])->all();
