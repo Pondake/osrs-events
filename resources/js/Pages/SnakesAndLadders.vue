@@ -65,10 +65,17 @@
             <guide-steps class="mt-16" :title="$t('landing.snakes.player_title')" :subtitle="$t('landing.snakes.player_subtitle')" :steps="playerSteps">
                 <template #media>
                     <guide-screenshot
-                        src="/images/guides/snakes-board.webp"
-                        :width="1888"
-                        :height="1888"
+                        src="/images/guides/snakes-board-2d6f2bf0.webp"
+                        :width="1856"
+                        :height="1856"
                         :alt="$t('landing.snakes.screenshot_board_alt')"
+                    />
+                    <guide-screenshot
+                        class="mt-6"
+                        src="/images/guides/snakes-winner-26774f1b.webp"
+                        :width="1304"
+                        :height="408"
+                        :alt="$t('landing.snakes.screenshot_winner_alt')"
                     />
                 </template>
             </guide-steps>
