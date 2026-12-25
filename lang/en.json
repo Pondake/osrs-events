@@ -881,7 +881,7 @@
     "battleship.draw_desc": "Both teams sank and hit exactly as much.",
     "battleship.never_started": "This battle never started",
     "battleship.won_sunk": ":team sank the whole enemy fleet.",
-    "battleship.won_points": "Time ran out with :team ahead.",
+    "battleship.won_points": "Ahead at the end. Ships sunk: :sunk to :sunk_other, hits: :hits to :hits_other.",
     "battleship.requires_approval": "Host approves claims",
     "battleship.requires_approval_desc": "A shot lands only after a host has looked at the claim. Off means it lands right away.",
     "battleship.free_shot_switch": "Free shots",
