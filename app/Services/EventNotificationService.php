@@ -7,7 +7,9 @@ use App\Models\User;
 use App\Notifications\EventStatusChanged;
 use App\Support\NotificationCategory;
 use App\Support\PushMessage;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Telling the people who joined that something happened to their event.
@@ -29,6 +31,19 @@ use Illuminate\Support\Facades\Notification;
  */
 class EventNotificationService
 {
+    /** Mail waits this long, so a misclick that is put right reaches nobody. */
+    private const MAIL_DELAY_SECONDS = 120;
+
+    /** What takes each change back. */
+    private const OPPOSITES = [
+        EventStatusChanged::PAUSED => EventStatusChanged::RESUMED,
+        EventStatusChanged::RESUMED => EventStatusChanged::PAUSED,
+        EventStatusChanged::ENDED => EventStatusChanged::REOPENED,
+        EventStatusChanged::REOPENED => EventStatusChanged::ENDED,
+        EventStatusChanged::CANCELLED => EventStatusChanged::RESTORED,
+        EventStatusChanged::RESTORED => EventStatusChanged::CANCELLED,
+    ];
+
     public function __construct(
         private readonly DiscordAnnouncer $discord,
         private readonly PushNotifier $push,
@@ -39,7 +54,7 @@ class EventNotificationService
      * @param  User|null  $except  usually the host who pressed the button —
      *                             they know already, and mailing yourself
      *                             about your own click reads as a bug
-     * @return array{sent: int, total: int, discord: bool, pushed: int}
+     * @return array{sent: int, total: int, undone: bool, discord: bool, pushed: int}
      */
     public function announce(Event $event, string $change, ?User $except = null): array
     {
@@ -50,17 +65,20 @@ class EventNotificationService
             ->filter()
             ->reject(fn (User $user) => $except !== null && $user->id === $except->id);
 
-        $reachable = $participants->filter(fn (User $user) => filled($user->email));
+        $reachable = $participants->filter(fn (User $user) => filled($user->email) && $user->wantsEventEmails());
+        $token = $this->replacePendingMail($event, $change);
 
-        if ($reachable->isNotEmpty()) {
-            Notification::send($reachable, new EventStatusChanged(
+        if ($token !== null && $reachable->isNotEmpty()) {
+            Notification::send($reachable, (new EventStatusChanged(
                 $change,
                 $event->title,
                 // A cancelled event's page is gone the moment this is sent.
                 $change === EventStatusChanged::CANCELLED ? null : route('events.show', $event),
                 $change === EventStatusChanged::PAUSED ? $event->pause_reason : null,
                 $event->type,
-            ));
+                $event->id,
+                $token,
+            ))->delay(self::MAIL_DELAY_SECONDS));
         }
 
         // The channel the event actually lives in, for everybody the mail
@@ -103,11 +121,44 @@ class EventNotificationService
         );
 
         return [
-            'sent' => $reachable->count(),
+            'sent' => $token === null ? 0 : $reachable->count(),
             'total' => $participants->count(),
+            'undone' => $token === null,
             'discord' => $posted,
             'pushed' => $pushed['sent'],
         ];
+    }
+
+    /** A change made without telling anybody: mail still waiting about an earlier one is out of date. */
+    public function silence(Event $event): void
+    {
+        Cache::put(EventStatusChanged::cacheKey($event->id), ['token' => (string) Str::uuid(), 'change' => null, 'due' => 0], now()->addDay());
+    }
+
+    /**
+     * Makes this change the only one still allowed to mail.
+     *
+     * @return string|null null when it takes back a change nobody was mailed about yet, so there is nothing to tell
+     */
+    private function replacePendingMail(Event $event, string $change): ?string
+    {
+        $pending = Cache::get(EventStatusChanged::cacheKey($event->id));
+
+        if ($pending !== null && $pending['due'] > now()->timestamp && $pending['change'] === self::OPPOSITES[$change]) {
+            $this->silence($event);
+
+            return null;
+        }
+
+        $token = (string) Str::uuid();
+
+        Cache::put(EventStatusChanged::cacheKey($event->id), [
+            'token' => $token,
+            'change' => $change,
+            'due' => now()->addSeconds(self::MAIL_DELAY_SECONDS)->timestamp,
+        ], now()->addDay());
+
+        return $token;
     }
 
     /**

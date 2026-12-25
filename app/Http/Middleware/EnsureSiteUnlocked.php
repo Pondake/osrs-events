@@ -84,6 +84,7 @@ class EnsureSiteUnlocked
         'reset-password',
         'reset-password/*',
         'auth/discord/*',
+        'event-emails/*',
         'up',
     ];
 

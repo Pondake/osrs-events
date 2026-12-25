@@ -6,8 +6,9 @@
      - quote:     a person's own words, with quoteLabel above them
      - preheader: the line an inbox shows after the subject
      - reason:    the footer's "why you got this" line
+     - stopUrl:   where to switch these mails off
 --}}
-<x-mail::message :preheader="$preheader ?? null" :reason="$reason ?? null">
+<x-mail::message :preheader="$preheader ?? null" :reason="$reason ?? null" :stop-url="$stopUrl ?? null">
 @isset($hero)
 <x-mail::hero :tone="$hero['tone']" :label="$hero['label']" :title="$hero['title']" :eyebrow="$hero['eyebrow'] ?? null" />
 

@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['discord_id', 'discord_username', 'nickname', 'osrs_username', 'osrs_verified_at', 'osrs_proven_at', 'osrs_proven_via', 'avatar_url', 'email', 'password', 'onboarding_completed_at', 'notification_preferences', 'display_preferences', 'push_opted_out_at'])]
+#[Fillable(['discord_id', 'discord_username', 'nickname', 'osrs_username', 'osrs_verified_at', 'osrs_proven_at', 'osrs_proven_via', 'avatar_url', 'email', 'password', 'onboarding_completed_at', 'notification_preferences', 'display_preferences', 'push_opted_out_at', 'event_emails'])]
 #[Hidden(['remember_token', 'password'])]
 class User extends Authenticatable
 {
@@ -44,6 +44,7 @@ class User extends Authenticatable
             'notification_preferences' => 'array',
             'display_preferences' => 'array',
             'push_opted_out_at' => 'datetime',
+            'event_emails' => 'boolean',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -250,6 +251,12 @@ class User extends Authenticatable
                 $key => $this->notification_preferences[$key] ?? NotificationCategory::defaultFor($key),
             ])
             ->all();
+    }
+
+    /** Mail about events they joined. Separate from push, and never about the password reset. */
+    public function wantsEventEmails(): bool
+    {
+        return $this->event_emails !== false;
     }
 
     public function isOnline(): bool
