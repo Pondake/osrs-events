@@ -110,6 +110,8 @@ test('teams made while creating an event are stored with it, without the host in
 
     const dialog = creator.getByRole('dialog', { name: 'Create event' });
     const next = () => dialog.getByRole('button', { name: 'Next', exact: true }).click();
+    // The stepper announces the same words to screen readers; this is the counter in the footer.
+    const counter = (text) => dialog.locator('span').filter({ hasText: text });
 
     await dialog.getByRole('button', { name: 'Start from scratch' }).click();
     await dialog.getByRole('button', { name: /^Snakes/ }).click();
@@ -118,9 +120,9 @@ test('teams made while creating an event are stored with it, without the host in
     await next();
     await dialog.getByRole('button', { name: /^Team Each team/ }).click();
     await next();
-    await expect(dialog.getByText('Step 5 of 7')).toBeVisible();
+    await expect(counter('Step 5 of 7')).toBeVisible();
     await next();
-    await expect(dialog.getByText('Step 6 of 7')).toBeVisible();
+    await expect(counter('Step 6 of 7')).toBeVisible();
     await next();
 
     for (const name of ['E2E First', 'E2E Second', 'E2E Third']) {
