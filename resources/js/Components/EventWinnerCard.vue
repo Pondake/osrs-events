@@ -51,6 +51,13 @@
                         {{ eyebrow }}<template v-if="finishedAt"> · <span class="whitespace-nowrap">{{ $t('events.winner_finished') }} <event-time :at="finishedAt" /></span></template><template v-if="note"> · {{ note }}</template>
                     </p>
 
+                    <dl v-if="score.length" class="mt-3 flex flex-wrap justify-center gap-x-8 gap-y-2 sm:justify-start" data-winner-score>
+                        <div v-for="row in score" :key="row.label" class="flex flex-row-reverse items-baseline gap-2">
+                            <dt class="text-sm" :class="row.decided ? 'text-white' : 'text-stone-400'">{{ row.label }}</dt>
+                            <dd class="osrs-game-font whitespace-nowrap [text-shadow:2px_2px_0_#000]" :class="row.decided ? 'text-primary' : 'text-stone-400'">{{ row.score[0] }} - {{ row.score[1] }}</dd>
+                        </div>
+                    </dl>
+
                     <ol v-if="runnersUp.length" class="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:gap-y-2 [&>li]:w-56 sm:[&>li]:w-auto">
                         <li v-for="place in runnersUp" :key="place.rank" class="flex min-w-0 items-center gap-2 sm:px-4 sm:first:pl-0 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-stone-600/60">
                             <span class="osrs-game-font min-w-11 translate-y-0.5 text-primary [text-shadow:2px_2px_0_#000]">{{ ordinal(place.rank) }}</span>
@@ -101,6 +108,8 @@ const props = defineProps({
     eventTitle: { type: String, required: true },
     finishedAt: { type: String, default: null },
     note: { type: String, default: null },
+    // `[{ label, score: [winner, other], decided }]` for a win on numbers.
+    score: { type: Array, default: () => [] },
     replayable: { type: Boolean, default: false },
     summarised: { type: Boolean, default: false },
     summaryLoading: { type: Boolean, default: false },

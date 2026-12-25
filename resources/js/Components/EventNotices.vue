@@ -98,6 +98,7 @@
                 :event-title="event.title"
                 :finished-at="winnerPlaces[0].finishedAt"
                 :note="winnerNote ?? (event.closed_at ? null : $t('events.winner_board_open', { count: winnerPlaces.length }))"
+                :score="winnerScore"
                 :replayable="replayable"
                 :summarised="summarised"
                 :summary-loading="summaryLoading"
@@ -160,6 +161,8 @@ const props = defineProps({
     myRank: { type: Number, default: null },
     // Why the winner won, where the format has more to say than who finished.
     winnerNote: { type: String, default: null },
+    // `[{ label, score: [winner, other], decided }]`, see EventWinnerCard.
+    winnerScore: { type: Array, default: () => [] },
     // When Discord last refused a post from this event's webhook. Null for
     // a healthy webhook, for an event that never had one, and for every
     // viewer who cannot edit — the controller withholds it the same way it

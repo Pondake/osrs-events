@@ -186,7 +186,10 @@ test('when time runs out the winner is the team ahead, and the page says on what
         const blue = await as('blue');
         await open(blue, BATTLE);
         await expect(blue.getByRole('heading', { name: 'E2E Red Tide' })).toBeVisible();
-        await expect(blue.getByText('Ahead at the end. Ships sunk: 1 to 0, hits: 2 to 3.')).toBeVisible();
+        await expect(blue.getByText('Time ran out')).toBeVisible();
+        const score = blue.locator('[data-winner-score]');
+        await expect(score).toContainText('1 - 0');
+        await expect(score).toContainText('2 - 3');
         await expect(blue.getByText('board still open')).toHaveCount(0);
 
         run("DELETE FROM battle_shots WHERE battle_square_id IN (SELECT s.id FROM battle_squares s JOIN battle_seas b ON b.id = s.battle_sea_id WHERE b.event_id = ?)", [id]);
