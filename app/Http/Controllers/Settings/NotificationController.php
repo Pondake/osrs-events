@@ -34,6 +34,8 @@ class NotificationController extends Controller
             'categories' => NotificationCategory::forDisplay(),
             'preferences' => $user->notificationPreferences(),
             'optedOut' => $user->push_opted_out_at !== null,
+            'eventEmails' => $user->wantsEventEmails(),
+            'hasEmail' => filled($user->email),
 
             // The server's half of the diagnosis. Without it a browser that
             // has done everything right still shows a dead toggle, because
@@ -148,6 +150,15 @@ class NotificationController extends Controller
         $request->user()->update(['push_opted_out_at' => now()]);
 
         return response()->json(['ok' => true]);
+    }
+
+    public function email(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['event_emails' => ['required', 'boolean']]);
+
+        $request->user()->update($data);
+
+        return back()->with('board-save', trans('notifications.preferences_saved'));
     }
 
     /** Forget one device from the list — the other-browser case. */

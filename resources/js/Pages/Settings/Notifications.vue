@@ -130,6 +130,31 @@
         </div>
     </u-card>
 
+    <u-card>
+        <div class="flex items-start gap-3">
+            <u-icon name="i-lucide-mail" class="size-4 mt-0.5 shrink-0 text-muted" />
+
+            <div class="min-w-0 flex-1">
+                <label for="event-emails" class="text-sm font-medium text-highlighted">{{ $t('notifications.email_label') }}</label>
+                <p class="text-sm text-muted">{{ hasEmail ? $t('notifications.email_desc') : $t('notifications.email_missing') }}</p>
+                <u-button
+                    v-if="! hasEmail"
+                    class="mt-1 -ms-2"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    icon="i-lucide-plus"
+                    to="/settings/account"
+                    :label="$t('notifications.email_add')"
+                />
+            </div>
+
+            <client-only v-if="hasEmail">
+                <u-switch id="event-emails" :model-value="eventEmails" :loading="savingEmails" @update:model-value="saveEmails" />
+            </client-only>
+        </div>
+    </u-card>
+
     <!-- What you want to hear about. Shared by every device on purpose. -->
     <u-card>
         <template #header>
@@ -214,6 +239,8 @@ const props = defineProps({
     categories: { type: Array, required: true },
     preferences: { type: Object, required: true },
     optedOut: { type: Boolean, default: false },
+    eventEmails: { type: Boolean, default: true },
+    hasEmail: { type: Boolean, default: false },
     serverConfigured: { type: Boolean, default: true },
     devices: { type: Array, default: () => [] },
 });
@@ -297,6 +324,18 @@ function save() {
     form.put('/settings/notifications', {
         preserveScroll: true,
         onError: (errors) => console.error(errors),
+    });
+}
+
+const savingEmails = ref(false);
+
+function saveEmails(value) {
+    savingEmails.value = true;
+
+    router.patch('/settings/notifications/email', { event_emails: value }, {
+        preserveScroll: true,
+        onError: (errors) => console.error(errors),
+        onFinish: () => { savingEmails.value = false; },
     });
 }
 
