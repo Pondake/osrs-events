@@ -8,7 +8,7 @@
             :icon="named ? undefined : 'i-lucide-user'"
             :size="compact ? '2xs' : 'xs'"
             class="relative ring-2 ring-primary bg-elevated shadow-md"
-            :class="[i > 0 ? '-ml-2' : '', p.id === spotlightId ? 'board-spotlit-piece' : '']"
+            :class="[i > 0 ? '-ml-2 @min-[5.5rem]:-ml-1' : '', p.id === spotlightId ? 'board-spotlit-piece' : '']"
             :style="{ zIndex: shown.length - i }"
         />
         <span

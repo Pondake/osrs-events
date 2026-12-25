@@ -2695,22 +2695,29 @@ function contentPadding(tile) {
 
     if (! playersOnTile(tile.position).length) return rail ? 'sm:pt-4 pb-4' : 'sm:pt-4';
 
-    const top = tile.task?.icon_url && ! isCurrentTile(tile) ? 'sm:pt-2' : 'sm:pt-4';
+    const bottom = rail ? 'pb-4 sm:pb-11' : 'sm:pb-7';
 
-    return [top, rail ? 'pb-4 sm:pb-11' : 'sm:pb-7'];
+    if (! tile.task?.icon_url || isCurrentTile(tile)) return ['sm:pt-4', bottom];
+
+    return [rail ? 'sm:pt-1' : 'sm:pt-2', bottom];
 }
 
+// With pieces on the tile, the number of lines follows from the height that is left.
+// A single line breaks anywhere: "Kill Comman…" still names the boss, "Kill…" does not.
 function titleClamp(tile) {
     const icon = Boolean(tile.task?.icon_url);
 
     if (! playersOnTile(tile.position).length) return icon ? 'sm:line-clamp-2' : 'sm:line-clamp-3';
 
-    // No height left for both on a small tile: the icon says more than one clipped word.
-    if (icon && hasRequirement(tile)) return 'sm:@min-[5.5rem]:line-clamp-1 sm:@min-[8rem]:line-clamp-2';
+    if (! icon && ! hasRequirement(tile)) return 'sm:line-clamp-2 sm:@min-[5.5rem]:line-clamp-3';
 
-    if (icon) return 'sm:line-clamp-1 sm:@min-[8rem]:line-clamp-2';
+    if (icon && hasRequirement(tile)) {
+        return isCurrentTile(tile)
+            ? 'sm:@min-[5.5rem]:line-clamp-1 sm:break-all sm:@min-[8rem]:line-clamp-2 sm:@min-[8rem]:break-normal'
+            : 'sm:@min-[5.5rem]:line-clamp-2';
+    }
 
-    return [hasRequirement(tile) ? 'sm:line-clamp-1' : 'sm:line-clamp-2', 'sm:@min-[8rem]:line-clamp-3'];
+    return 'sm:line-clamp-1 sm:break-all sm:@min-[5.5rem]:line-clamp-2 sm:@min-[5.5rem]:break-normal';
 }
 
 // What hovering or focusing the tile says. The rail prints two numbers and no
