@@ -15,10 +15,12 @@ use App\Models\Event;
 use App\Models\EventFinish;
 use App\Models\EventStanding;
 use App\Models\PlayerBoard;
+use App\Models\TargetProgress;
 use App\Models\Tile;
 use App\Models\User;
 use App\Services\BingoService;
 use App\Support\EventCard;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Test;
@@ -545,6 +547,56 @@ class EventStreamTest extends TestCase
 
         $this->assertCount(1, $payload['tiles']);
         $this->assertSame(9, $payload['tiles'][0]['target_position']);
+    }
+
+    // -------------------------------------------------- counted targets
+
+    /**
+     * Whose count moved is private to the player, so the payload only says that
+     * one did and the page fetches its own.
+     */
+    #[Test]
+    public function a_payload_says_when_a_kill_was_counted(): void
+    {
+        foreach (['SNAKES_LADDERS' => 'tile', 'BINGO' => 'bingo_square', 'BATTLESHIP' => 'battle_square'] as $type => $kind) {
+            $event = $this->event($type);
+            $target = $this->countedTarget($event);
+            $channel = $this->resolver()->for($event);
+
+            $before = $channel->payload($event);
+            $fingerprint = $channel->fingerprint($event);
+
+            TargetProgress::create(['kind' => $kind, 'target_id' => $target->id, 'competitor_key' => 'board:somebody', 'dedupe_key' => 'kc:204']);
+
+            $after = $channel->payload($event);
+
+            $this->assertNotSame($fingerprint, $channel->fingerprint($event), $type);
+            $this->assertNotSame($before['progress_version'], $after['progress_version'], $type);
+            $this->assertSame($before['claims_version'], $after['claims_version'], $type);
+            $this->assertStringNotContainsString('somebody', json_encode($after), $type);
+        }
+    }
+
+    private function countedTarget(Event $event): Model
+    {
+        if ($event->type === 'SNAKES_LADDERS') {
+            $board = Board::create(['event_id' => $event->id, 'size' => 'SIZE_5X5']);
+
+            return Tile::create(['board_id' => $board->id, 'position' => 0, 'type' => 'NORMAL', 'title_override' => 'Kill Zalcano', 'required_count' => 5]);
+        }
+
+        if ($event->type === 'BINGO') {
+            $card = $event->bingoCard()->create(['size' => 3, 'win_lines' => ['ROW']]);
+            app(BingoService::class)->ensureSquares($card);
+            $square = $card->squares()->firstOrFail();
+            $square->update(['required_count' => 5]);
+
+            return $square;
+        }
+
+        $sea = $event->battleSea()->create(['size' => 8, 'requires_approval' => false, 'free_shot_every' => 10]);
+
+        return $sea->squares()->create(['position' => 0, 'required_count' => 5]);
     }
 
     // ------------------------------------------------------- event edits

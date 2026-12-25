@@ -284,6 +284,7 @@ import { shipNames } from '@/Composables/useFleet';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { useEventSummary } from '@/Composables/useEventSummary';
 import { useEventStream } from '@/Composables/useEventStream';
+import { versionWatch } from '@/Support/versionWatch';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import BattleScore from '@/Components/Battleship/BattleScore.vue';
 import BattleSea from '@/Components/Battleship/BattleSea.vue';
@@ -497,7 +498,8 @@ const notice = computed(() => {
 
 // ------------------------------------------------------------------ live
 
-let claimsVersion = null;
+const claimsChanged = versionWatch();
+const progressChanged = versionWatch();
 
 const { streaming, stale } = useEventStream({
     url: () => (status.value === 'ended' || !props.canStream ? null : `/events/${liveEvent.value.id}/stream`),
@@ -509,11 +511,11 @@ const { streaming, stale } = useEventStream({
         if (payload.squares?.length) squares.value = payload.squares;
         if (payload.finishes) liveFinishes.value = payload.finishes;
 
-        // The channel is the same for everybody; what your own team claimed is not on it.
-        if (claimsVersion !== null && payload.claims_version !== claimsVersion) {
-            router.reload({ only: ['claims', 'progress', 'pending', 'settled'] });
-        }
-        claimsVersion = payload.claims_version;
+        // The channel is the same for everybody; what your own team claimed or counted is not on it.
+        const claims = claimsChanged(payload.claims_version);
+        const progress = progressChanged(payload.progress_version);
+        if (claims) router.reload({ only: ['claims', 'progress', 'pending', 'settled'] });
+        else if (progress && props.myTeamId) router.reload({ only: ['progress'] });
     },
 });
 

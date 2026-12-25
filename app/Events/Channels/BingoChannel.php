@@ -5,11 +5,13 @@ namespace App\Events\Channels;
 use App\Events\Channels\Concerns\SignalsEventEdits;
 use App\Models\BingoCard;
 use App\Models\BingoCompletion;
+use App\Models\BingoSquare;
 use App\Models\Event;
 use App\Models\TargetProgress;
 use App\Services\BingoService;
 use App\Services\EventFinishService;
 use App\Support\EventCard;
+use Illuminate\Support\Collection;
 
 /**
  * Bingo.
@@ -94,16 +96,6 @@ class BingoChannel implements EventChannel
         // other one still offering claims on an event that was already over.
         $finishVersion = app(EventFinishService::class)->version($event);
 
-        // Progress toward a "do this N times" square is per competitor, so it
-        // can never ride the payload — this channel is public. Counting the
-        // rows is enough to say "somebody moved", and the page answers it the
-        // way it answers a ruling on a claim: a partial reload that fetches
-        // its own viewer's numbers. Skipped entirely on a card where no
-        // square repeats, which is most of them.
-        $progressVersion = $squares->contains(fn ($s) => $s->required_count > 1)
-            ? TargetProgress::where('kind', 'bingo_square')->whereIn('target_id', $squares->pluck('id'))->count()
-            : 0;
-
         return md5(
             $this->claimsVersion($card)
             .'#'
@@ -113,7 +105,7 @@ class BingoChannel implements EventChannel
             .'#'
             .$finishVersion
             .'#'
-            .$progressVersion
+            .$this->progressVersion($squares)
             .'#'
             .$this->eventVersion($event)
         );
@@ -151,6 +143,20 @@ class BingoChannel implements EventChannel
         return md5($rows->map(fn ($r) => "{$r->position}:{$r->team_id}{$r->user_id}:{$r->status}")->implode('|'));
     }
 
+    /**
+     * Progress toward a "do this N times" square is per competitor, so it can
+     * never ride this public channel. Counting the rows is enough to say
+     * "somebody moved", and the page fetches its own viewer's numbers.
+     *
+     * @param  Collection<int, BingoSquare>  $squares
+     */
+    private function progressVersion(Collection $squares): int
+    {
+        return $squares->contains(fn (BingoSquare $square) => $square->required_count > 1)
+            ? TargetProgress::where('kind', 'bingo_square')->whereIn('target_id', $squares->pluck('id'))->count()
+            : 0;
+    }
+
     public function payload(Event $event): array
     {
         $card = $event->bingoCard()->first();
@@ -179,6 +185,7 @@ class BingoChannel implements EventChannel
         return [
             'event_version' => $this->eventVersion($event),
             'claims_version' => $this->claimsVersion($card),
+            'progress_version' => $this->progressVersion($card->squares),
             // The event itself, so an edit arrives on the connection that is
             // already open. Sending a version and letting the page re-ask
             // cost a second request, which on a single-worker dev server

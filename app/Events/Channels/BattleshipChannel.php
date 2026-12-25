@@ -48,7 +48,7 @@ class BattleshipChannel implements EventChannel
             $sea->isDealt() ? $this->squaresVersion($sea->id) : $this->battleship->blocker($event, $sea),
             $event->eventTeams()->orderBy('team_id')->pluck('team_id')->implode(','),
             BattleShip::where('battle_sea_id', $sea->id)->whereNotNull('locked_at')->distinct()->orderBy('team_id')->pluck('team_id')->implode(','),
-            TargetProgress::where('kind', 'battle_square')->whereIn('target_id', $sea->squares()->select('id'))->count(),
+            $this->progressVersion($sea->id),
             $this->finishes->version($event),
             $this->eventVersion($event),
         ]));
@@ -62,6 +62,13 @@ class BattleshipChannel implements EventChannel
             ->get(['id', 'status'])
             ->map(fn (BattleShot $shot) => "{$shot->id}:{$shot->status}")
             ->implode('|'));
+    }
+
+    private function progressVersion(string $seaId): int
+    {
+        return TargetProgress::where('kind', 'battle_square')
+            ->whereIn('target_id', BattleSquare::where('battle_sea_id', $seaId)->select('id'))
+            ->count();
     }
 
     private function squaresVersion(string $seaId): string
@@ -82,6 +89,7 @@ class BattleshipChannel implements EventChannel
             'event_version' => $this->eventVersion($event),
             'event' => EventCard::fresh($event),
             'claims_version' => $sea === null ? null : $this->shotsVersion($sea->id),
+            'progress_version' => $sea === null ? null : $this->progressVersion($sea->id),
             'battle' => $sea === null ? null : $this->battleship->state($fresh, $sea),
             'squares' => $sea === null ? [] : $this->battleship->squares($sea),
             'finishes' => $this->finishes->places($fresh),

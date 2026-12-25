@@ -738,6 +738,7 @@ import { celebrate } from '@/Support/celebrate';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { DETAIL_CLOSES_IN } from '@/Support/quickFill';
 import { useEventStream } from '@/Composables/useEventStream';
+import { versionWatch } from '@/Support/versionWatch';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventTypeHeading from '@/Components/EventTypeHeading.vue';
@@ -1126,34 +1127,28 @@ function extraHolders(square) {
     return entry ? Math.max(0, entry.total - entry.holders.length) : 0;
 }
 
+const claimsChanged = versionWatch();
+const progressChanged = versionWatch();
+
 /**
- * Claims, as the server last saw them.
- *
- * Held from the first message rather than from the page: that message is the
- * state the server has now, and reloading on it would mean a request per
- * connection — including the reconnect that happens every 45 seconds by
- * design.
+ * What a host decided about YOUR square and how far YOU are on a counted one
+ * cannot ride a channel every viewer shares. The channel only says that one of
+ * them changed, and the page fetches its own copy.
  */
-let claimsVersion = null;
+function refreshOwn(payload) {
+    const claims = claimsChanged(payload.claims_version);
+    const progress = progressChanged(payload.progress_version);
+    const dialogOpen = claimModalOpen.value && claimingSquare.value;
 
-function applyClaimsVersion(version) {
-    if (claimsVersion === null) {
-        claimsVersion = version;
+    // `pending` is the host's review queue, empty for anyone else.
+    const only = claims
+        ? ['pending', 'claims', 'progress', 'completed', 'completedLines', 'hasWon', 'myFinish']
+        : progress && props.canPlay ? ['progress'] : [];
 
-        return;
-    }
-
-    if (version === claimsVersion) return;
-
-    claimsVersion = version;
-
-    // `pending` is the host's review queue; it comes back empty for anyone
-    // else, so asking for it costs a player nothing.
-    const only = ['pending', 'claims', 'progress', 'completed', 'completedLines', 'hasWon', 'myFinish'];
-    // An open dialog's "who has it" would otherwise keep saying nobody.
-    if (claimModalOpen.value && claimingSquare.value) {
+    // An open dialog lists who has the square and who is on the way to it.
+    if ((claims || progress) && dialogOpen) {
         router.reload({ only: [...only, 'squareDetail'], data: { square: claimingSquare.value.position }, preserveUrl: true });
-    } else {
+    } else if (only.length) {
         router.reload({ only });
     }
 }
@@ -1184,16 +1179,7 @@ const { streaming, stale } = useEventStream({
         // podium with `undefined` would empty it on the first push.
         if (payload.finishes) liveFinishes.value = payload.finishes;
 
-        // What a host decided about YOUR square is yours: the verdict, the
-        // note, whether it completed a line. None of it can ride a channel
-        // every viewer shares, so the page fetches its own copy — and only
-        // when a claim was actually ruled on, rather than on every push.
-        //
-        // This used to be gated on `canEdit`, so only hosts ever refreshed.
-        // A player watched the standings award them points while their own
-        // square still read "waiting for review" — the card rendering half
-        // pending, half approved.
-        if (payload.claims_version) applyClaimsVersion(payload.claims_version);
+        refreshOwn(payload);
     },
 });
 
