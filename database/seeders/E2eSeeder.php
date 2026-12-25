@@ -7,8 +7,10 @@ use App\Models\BingoCard;
 use App\Models\Board;
 use App\Models\BoardAuthor;
 use App\Models\Event;
+use App\Models\EventParticipant;
 use App\Models\Page;
 use App\Models\Permission;
+use App\Models\PlayerBoard;
 use App\Models\Role;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -79,6 +81,7 @@ class E2eSeeder extends Seeder
         $this->bingo('E2E Bingo instant', requiresApproval: false);
         // Only stream.spec.js plays this one, so what it sees is its own.
         $this->bingo('E2E Stream', requiresApproval: false);
+        $this->countedBoard();
         // The event the admin event list edits, pauses, deletes and restores. Its card
         // is set away from the defaults on purpose, so a save that resets it shows.
         $this->bingo('E2E Admin Event', requiresApproval: false, winCondition: 'FULL_HOUSE');
@@ -196,6 +199,40 @@ class E2eSeeder extends Seeder
                 'title_override' => 'Tile '.($position + 1),
             ]);
         }
+    }
+
+    /** A board the member stands on, with a tile that takes five kills. Only stream.spec.js plays it. */
+    private function countedBoard(): void
+    {
+        $member = User::where('discord_username', 'e2e_member')->firstOrFail();
+        $owner = User::where('discord_username', 'e2e_owner')->firstOrFail();
+
+        $event = Event::create([
+            'title' => 'E2E Stream board',
+            'type' => 'SNAKES_LADDERS',
+            'mode' => 'SOLO',
+            'access_mode' => 'OPEN',
+            'is_listed' => true,
+            'start_date' => Carbon::now()->subDay(),
+            'end_date' => Carbon::now()->addDays(30),
+        ]);
+
+        BoardAuthor::create(['event_id' => $event->id, 'user_id' => $owner->id, 'is_owner' => true]);
+
+        $board = Board::create(['event_id' => $event->id, 'size' => 'SIZE_5X5']);
+
+        foreach (range(0, 24) as $position) {
+            Tile::create([
+                'board_id' => $board->id,
+                'position' => $position,
+                'type' => 'NORMAL',
+                'title_override' => 'Counted '.($position + 1),
+                'required_count' => 5,
+            ]);
+        }
+
+        EventParticipant::create(['event_id' => $event->id, 'user_id' => $member->id]);
+        PlayerBoard::create(['board_id' => $board->id, 'user_id' => $member->id, 'current_position' => 1]);
     }
 
     /** Nothing filled in yet, for the specs that do the filling. */

@@ -1138,6 +1138,7 @@ import { moveFromStream } from '@/Support/boardRoute';
 import { DETAIL_CLOSES_IN, blankDraft } from '@/Support/quickFill';
 import { connection, endTiles, isSameRow, jumpParts, tileCenter, travelPath } from '@/Support/snakesLadders';
 import { useEventStream } from '@/Composables/useEventStream';
+import { versionWatch } from '@/Support/versionWatch';
 import { useJumpPlacement } from '@/Composables/useJumpPlacement';
 import { usePhone } from '@/Composables/usePhone';
 import { useQuickFill } from '@/Composables/useQuickFill';
@@ -1286,41 +1287,29 @@ watch(() => props.players, (value) => (livePlayers.value = [...value]));
 watch(() => props.tiles, (value) => (liveTiles.value = [...value]));
 watch(() => props.pending, (value) => (livePending.value = [...value]));
 
+const claimsChanged = versionWatch();
+const progressChanged = versionWatch();
+
 /**
- * Claim state, as the server last saw it — same pattern Bingo.vue's
- * applyClaimsVersion() uses, for the same reason: what a host decided about
- * YOUR claim is yours, and cannot ride a channel every viewer shares. Held
- * from the first message rather than from the page, so a reconnect (every
- * 45 seconds by design) never counts as a change.
+ * What a host decided about YOUR claim and how far YOU are on a counted tile
+ * cannot ride a channel every viewer shares. The channel only says that one of
+ * them changed, and the page fetches its own copy.
  */
-let claimsVersion = null;
+function refreshOwn(payload) {
+    const claims = claimsChanged(payload.claims_version);
+    const progress = progressChanged(payload.progress_version);
+    const dialogOpen = showDetailModal.value && detailTile.value;
 
-function applyClaimsVersion(version) {
-    if (claimsVersion === null) {
-        claimsVersion = version;
+    // `pending` is the host's review queue, empty for anyone else. `myFinish`
+    // is your own place, which the public podium on the channel does not say.
+    const only = claims
+        ? ['playerBoard', 'pending', 'myFinish', 'finishes']
+        : progress && props.playerBoard ? ['playerBoard'] : [];
 
-        return;
-    }
-
-    if (version === claimsVersion) return;
-
-    claimsVersion = version;
-
-    // `pending` is the host's review queue; it comes back empty for anyone
-    // else, so asking for it costs a player nothing.
-    //
-    // `myFinish` rides along because it is the one thing on this page that
-    // the stream cannot carry: the podium is public and arrives on the
-    // channel, but *your own place* is yours, so it only ever comes back on
-    // a visit. Reported directly — a player whose winning claim had just
-    // been approved watched the banner update to say two teams had finished
-    // while their own sidebar still offered them a dice roll, because
-    // `hasFinished` reads this prop and nothing was refreshing it.
-    const only = ['playerBoard', 'pending', 'myFinish', 'finishes'];
-    // An open dialog's "who has it" would otherwise keep saying nobody.
-    if (showDetailModal.value && detailTile.value) {
+    // An open dialog lists who has the tile and who is on the way to it.
+    if ((claims || progress) && dialogOpen) {
         router.reload({ only: [...only, 'tileDetail'], data: { tile: detailTile.value.position }, preserveUrl: true });
-    } else {
+    } else if (only.length) {
         router.reload({ only });
     }
 }
@@ -1344,9 +1333,7 @@ const { streaming, stale } = useEventStream({
         // be streaming payloads without them.
         if (payload.tiles) liveTiles.value = payload.tiles;
 
-        // What a host decided about a claim — approved, rejected — only
-        // when it actually changed, rather than on every push.
-        if (payload.claims_version) applyClaimsVersion(payload.claims_version);
+        refreshOwn(payload);
 
         // Guarded rather than assigned blind: an older SSR bundle may still
         // be streaming payloads from before this existed, and replacing the

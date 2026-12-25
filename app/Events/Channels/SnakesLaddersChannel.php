@@ -5,10 +5,12 @@ namespace App\Events\Channels;
 use App\Events\Channels\Concerns\SignalsEventEdits;
 use App\Models\Event;
 use App\Models\TargetProgress;
+use App\Models\Tile;
 use App\Services\BoardLeaderboardService;
 use App\Services\BoardReviewService;
 use App\Services\EventFinishService;
 use App\Support\EventCard;
+use Illuminate\Support\Collection;
 
 /**
  * Snakes & Ladders.
@@ -65,12 +67,6 @@ class SnakesLaddersChannel implements EventChannel
         // per-viewer-every-few-seconds budget this method has stays intact.
         $finishVersion = app(EventFinishService::class)->version($event);
 
-        // Progress toward a "do this N times" tile — see BingoChannel for
-        // why a count is all this can be on a public channel.
-        $progressVersion = $tiles->contains(fn ($t) => $t->required_count > 1)
-            ? TargetProgress::where('kind', 'tile')->whereIn('target_id', $tiles->pluck('id'))->count()
-            : 0;
-
         return md5(
             $rows->map(fn ($r) => "{$r->id}:{$r->current_position}:{$r->move_seq}")->implode('|')
             .'#'
@@ -80,10 +76,23 @@ class SnakesLaddersChannel implements EventChannel
             .'#'
             .$finishVersion
             .'#'
-            .$progressVersion
+            .$this->progressVersion($tiles)
             .'#'
             .$this->eventVersion($event)
         );
+    }
+
+    /**
+     * Progress toward a "do this N times" tile — see BingoChannel for why a
+     * count is all this can be on a public channel.
+     *
+     * @param  Collection<int, Tile>  $tiles
+     */
+    private function progressVersion(Collection $tiles): int
+    {
+        return $tiles->contains(fn (Tile $tile) => $tile->required_count > 1)
+            ? TargetProgress::where('kind', 'tile')->whereIn('target_id', $tiles->pluck('id'))->count()
+            : 0;
     }
 
     public function payload(Event $event): array
@@ -105,7 +114,12 @@ class SnakesLaddersChannel implements EventChannel
                 'player_boards.last_move_jump',
             ]);
 
-        $tiles = $event->board?->tiles ?? collect();
+        $tiles = $event->board()->first()?->tiles()
+            // Shaped exactly as BoardController::show sends them, so the page
+            // can swap one list for the other.
+            ->with('task:id,title,description,icon_url,wiki_url,wiki_kind')
+            ->orderBy('position')
+            ->get() ?? collect();
         $maxPosition = max(($event->board?->tileCount() ?? 1) - 1, 0);
 
         return [
@@ -122,6 +136,7 @@ class SnakesLaddersChannel implements EventChannel
             // own copy only when it actually changes, same pattern as
             // BingoChannel's claims_version.
             'claims_version' => $event->board === null ? null : app(BoardReviewService::class)->claimsVersion($event->board),
+            'progress_version' => $this->progressVersion($tiles),
             // The podium, so a page that was open when somebody got home
             // updates in place. Named, like the player rows below it: a
             // shared channel cannot anonymise itself for some readers, so
@@ -138,23 +153,7 @@ class SnakesLaddersChannel implements EventChannel
                 'team' => $pb->team,
                 ...BoardLeaderboardService::pathAhead($pb->current_position, $tiles, $maxPosition),
             ])->all(),
-            // Shaped exactly as BoardController::show sends them, so the page
-            // can swap one list for the other without knowing where it came
-            // from — this select list wasn't actually keeping that promise:
-            // BoardController::show() eager-loads the full Task via
-            // 'board.tiles.task' with no column restriction, so the initial
-            // page load had description and wiki_url; this channel dropped
-            // both the moment the first live update landed and overwrote
-            // liveTiles with it — which on a fast connection is almost
-            // immediately. Reported directly: the current-task card showed a
-            // title and nothing else, no description, no wiki link, despite
-            // both being set on the task. Same class of bug already fixed
-            // once on BingoChannel's squares.task select.
-            'tiles' => $event->board()->first()?->tiles()
-                ->with('task:id,title,description,icon_url,wiki_url,wiki_kind')
-                ->orderBy('position')
-                ->get()
-                ->all() ?? [],
+            'tiles' => $tiles->all(),
         ];
     }
 }
