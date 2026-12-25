@@ -1,5 +1,5 @@
 {{-- `reason` goes in as HTML: the footer is Markdown and a host-typed title in it must not become a link. --}}
-@props(['preheader' => null, 'reason' => null])
+@props(['preheader' => null, 'reason' => null, 'stopUrl' => null])
 <x-mail::layout :preheader="$preheader">
 {{-- Header --}}
 <x-slot:header>
@@ -24,7 +24,7 @@
 <x-slot:footer>
 <x-mail::footer>
 @if (filled($reason))
-<p>{{ $reason }}</p>
+<p>{{ $reason }}@if (filled($stopUrl)) <a href="{{ $stopUrl }}">{{ trans('mail.stop_event_emails') }}</a>@endif</p>
 
 @endif
 {{ trans('mail.footer_tagline') }} [{{ preg_replace('#^https?://#', '', config('app.url')) }}]({{ config('app.url') }})

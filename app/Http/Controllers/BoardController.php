@@ -1557,11 +1557,15 @@ class BoardController extends Controller
             'pause_reason' => $paused ? ($data['reason'] ?? null) : null,
         ])->save();
 
-        AuditLog::record($paused ? 'event.paused' : 'event.resumed', $event);
+        // Left out by the Resume button on the event page, which has no
+        // checkbox: nobody hears of a resume whose pause was kept quiet.
+        $notify = $data['notify'] ?? ($paused || $this->wasAnnounced($event, 'event.paused'));
+
+        AuditLog::record($paused ? 'event.paused' : 'event.resumed', $event, ['notified' => (bool) $notify]);
 
         $message = trans($paused ? 'events.paused_confirmed' : 'events.resumed_confirmed');
 
-        if ($data['notify'] ?? true) {
+        if ($notify) {
             $counts = $notifier->announce(
                 $event,
                 $paused ? EventStatusChanged::PAUSED : EventStatusChanged::RESUMED,
@@ -1569,9 +1573,22 @@ class BoardController extends Controller
             );
 
             $message .= ' '.$this->notifiedSummary($counts);
+        } else {
+            $notifier->silence($event);
         }
 
         return back()->with('board-save', $message);
+    }
+
+    /** Whether the last time this happened to the event, the people who joined were told. */
+    private function wasAnnounced(Event $event, string $action): bool
+    {
+        $last = AuditLog::where(['action' => $action, 'target_id' => $event->id])
+            ->latest()
+            ->orderByDesc('id')
+            ->first();
+
+        return $last?->metadata['notified'] ?? true;
     }
 
     /**
@@ -1638,6 +1655,8 @@ class BoardController extends Controller
             }
 
             $message .= ' '.$this->notifiedSummary($counts);
+        } else {
+            $notifier->silence($event);
         }
 
         return back()->with('board-save', $message);
@@ -1698,7 +1717,11 @@ class BoardController extends Controller
             ? $notifier->announce($event, EventStatusChanged::CANCELLED, $request->user())
             : null;
 
-        AuditLog::record('event.deleted', $event, ['participants' => $event->participants()->count()]);
+        if (! $notify) {
+            $notifier->silence($event);
+        }
+
+        AuditLog::record('event.deleted', $event, ['participants' => $event->participants()->count(), 'notified' => $notify]);
 
         $event->delete();
 
@@ -1720,8 +1743,8 @@ class BoardController extends Controller
     /**
      * Put a deleted event back, for its owner or an admin.
      *
-     * Always announced: everybody who joined may have been told it was
-     * cancelled, and that would otherwise stay the last word.
+     * Announced to everybody who was told it was cancelled, which would
+     * otherwise stay the last word. A quiet delete is undone quietly.
      */
     public function restore(Event $event, BoardAccessService $access, EventNotificationService $notifier): RedirectResponse
     {
@@ -1730,7 +1753,10 @@ class BoardController extends Controller
         $event->restore();
 
         AuditLog::record('event.restored', $event);
-        $notifier->announce($event, EventStatusChanged::RESTORED, Auth::user());
+
+        if ($this->wasAnnounced($event, 'event.deleted')) {
+            $notifier->announce($event, EventStatusChanged::RESTORED, Auth::user());
+        }
 
         return back()->with('board-save', trans('admin.event_restored'));
     }
@@ -1743,7 +1769,7 @@ class BoardController extends Controller
      * (see EventNotificationService), so a host announcing a cancellation to
      * thirty players is often announcing it to fourteen.
      *
-     * @param  array{sent: int, total: int}  $counts
+     * @param  array{sent: int, total: int, undone: bool}  $counts
      */
     private function notifiedSummary(array $counts): string
     {
@@ -1755,6 +1781,10 @@ class BoardController extends Controller
 
         if ($counts['total'] === 0) {
             return trans('events.notified_nobody_joined').$discord;
+        }
+
+        if ($counts['undone']) {
+            return trans('events.notified_undone').$discord;
         }
 
         if ($counts['sent'] === 0) {

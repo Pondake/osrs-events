@@ -248,7 +248,7 @@ const resuming = ref(false);
 function resume() {
     resuming.value = true;
 
-    router.patch(`/events/${props.event.id}/pause`, { paused: false, notify: true }, {
+    router.patch(`/events/${props.event.id}/pause`, { paused: false }, {
         preserveScroll: true,
         onError: (errors) => console.error(errors),
         onFinish: () => { resuming.value = false; },

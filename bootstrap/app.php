@@ -50,8 +50,9 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureSiteUnlocked::class,
         ]);
 
-        // See NotificationInboxController::opened().
-        $middleware->validateCsrfTokens(except: ['notifications/opened']);
+        // See NotificationInboxController::opened(). event-emails is posted by
+        // mail clients themselves and authorised by its signature.
+        $middleware->validateCsrfTokens(except: ['notifications/opened', 'event-emails/*']);
 
         // Gate for the whole /admin group — see EnsureCanAccessAdmin for why
         // the controllers still check individually on top of it.

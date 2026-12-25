@@ -1,5 +1,9 @@
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test, expect, hydrated } from './fixtures.js';
 import { clearThrottles, run } from './support/db.js';
+import { ROOT } from './support/env.js';
 
 /**
  * The notification settings a person keeps for themselves. Two things are
@@ -24,6 +28,14 @@ async function categories(page) {
 
         return JSON.parse(script ? script.textContent : document.querySelector('#app').dataset.page).props.categories;
     });
+}
+
+/** The signed link from an event mail. */
+function stopLink(userId) {
+    const url = `/event-emails/${userId}`;
+    const key = process.env.APP_KEY ?? readFileSync(path.join(ROOT, '.env'), 'utf8').match(/^APP_KEY=(.+)$/m)[1].trim();
+
+    return `${url}?signature=${createHmac('sha256', key).update(url).digest('hex')}`;
 }
 
 const toggle = (page, label) => page.getByRole('switch', { name: label });
@@ -109,4 +121,34 @@ test('with no server keys the page says so and offers nothing that cannot work',
 
     // What is offered is still real: the preferences are kept for when keys exist.
     await expect(page.getByRole('switch').first()).toBeEnabled();
+});
+
+test('event emails have a switch of their own, and the link in the mail works signed out', async ({ as, page: visitor }) => {
+    run("UPDATE users SET email = 'notifier@example.com', event_emails = 1 WHERE discord_username = 'e2e_notifier'");
+
+    const page = await as('notifier');
+    const emails = () => toggle(page, 'Emails about events you joined');
+
+    await open(page);
+    await expect(emails()).toHaveAttribute('aria-checked', 'true');
+    await emails().click();
+    await expect(page.getByText('Notification settings saved.').first()).toBeVisible();
+    await open(page);
+    await expect(emails()).toHaveAttribute('aria-checked', 'false');
+    await emails().click();
+    await expect(emails()).toHaveAttribute('aria-checked', 'true');
+
+    const id = await page.evaluate(() => {
+        const script = document.querySelector('script[data-page="app"]');
+
+        return JSON.parse(script ? script.textContent : document.querySelector('#app').dataset.page).props.auth.user.id;
+    });
+
+    await visitor.goto(stopLink(id));
+    await hydrated(visitor);
+    await visitor.getByRole('button', { name: 'Stop these emails' }).click();
+    await expect(visitor.getByRole('heading', { name: 'Event emails are off' })).toBeVisible();
+
+    await open(page);
+    await expect(emails()).toHaveAttribute('aria-checked', 'false');
 });

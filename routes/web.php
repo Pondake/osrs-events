@@ -29,6 +29,7 @@ use App\Http\Controllers\BoardProgressController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\EventBlueprintController;
 use App\Http\Controllers\EventDraftController;
+use App\Http\Controllers\EventEmailsController;
 use App\Http\Controllers\EventParticipationController;
 use App\Http\Controllers\EventShareVisitController;
 use App\Http\Controllers\EventStreamController;
@@ -156,6 +157,11 @@ Route::get('/osrs-battleship', [LandingController::class, 'battleship'])->name('
 // served at all.
 Route::get('/about', [LandingController::class, 'about'])->name('about');
 Route::get('/supporters', [LandingController::class, 'supporters'])->name('supporters');
+
+Route::middleware(['signed:relative', 'throttle:20,1'])->group(function () {
+    Route::get('/event-emails/{user}', [EventEmailsController::class, 'show'])->name('event-emails.show');
+    Route::post('/event-emails/{user}', [EventEmailsController::class, 'stop'])->name('event-emails.stop');
+});
 
 // The beta tester's page. Public on purpose although it describes a closed
 // beta: the link is handed out in Discord to people who have not typed the
@@ -454,6 +460,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     // form, and a redirect there would bounce the page somebody is reading.
     Route::get('/settings/notifications', [NotificationController::class, 'show'])->name('settings.notifications');
     Route::put('/settings/notifications', [NotificationController::class, 'update'])->name('settings.notifications.update');
+    Route::patch('/settings/notifications/email', [NotificationController::class, 'email'])->name('settings.notifications.email');
     Route::delete('/settings/notifications/devices/{subscription}', [NotificationController::class, 'forgetDevice'])
         ->name('settings.notifications.device.forget');
     // Throttled: this button sends a real push to a real device, and holding

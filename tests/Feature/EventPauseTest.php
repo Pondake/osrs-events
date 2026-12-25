@@ -1000,6 +1000,7 @@ class EventPauseTest extends TestCase
         $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
 
         $this->actingAs($host)->delete("/events/{$event->id}");
+        $this->travel(5)->minutes();
         $this->actingAs($admin)->post("/admin/events/{$event->id}/restore");
 
         Notification::assertSentTo(

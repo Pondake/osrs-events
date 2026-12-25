@@ -154,6 +154,7 @@ const FIELDS = {
     // How many people were in the event when it was deleted — the number
     // that says whether this was housekeeping or somebody's clan night.
     participants: { label: 'audit.field_participants', format: (value) => text(String(value)) },
+    notified: { label: 'audit.field_notified', format: bool },
     icon_url: {
         label: 'audit.field_icon_url',
         // The URL itself is noise in a log row; whether there IS one is the

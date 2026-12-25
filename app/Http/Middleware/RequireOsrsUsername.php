@@ -57,6 +57,8 @@ class RequireOsrsUsername
         'settings.account.password',
         'settings.discord.connect',
         'settings.discord.disconnect',
+        'settings.notifications',
+        'settings.notifications.email',
     ];
 
     public function handle(Request $request, Closure $next): Response

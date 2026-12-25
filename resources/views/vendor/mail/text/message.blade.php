@@ -1,4 +1,4 @@
-@props(['preheader' => null, 'reason' => null])
+@props(['preheader' => null, 'reason' => null, 'stopUrl' => null])
 <x-mail::layout>
 {{-- Header --}}
 <x-slot:header>
@@ -24,6 +24,9 @@
 <x-mail::footer>
 @if (filled($reason))
 {{ $reason }}
+@if (filled($stopUrl))
+{{ trans('mail.stop_event_emails') }}: {{ $stopUrl }}
+@endif
 
 @endif
 {{ trans('mail.footer_tagline') }} {{ config('app.url') }}

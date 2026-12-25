@@ -6,7 +6,10 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Symfony\Component\Mime\Email;
 
 /**
  * "The event you joined has been paused / resumed / cancelled."
@@ -83,7 +86,23 @@ class EventStatusChanged extends Notification implements ShouldQueue
         public readonly ?string $reason = null,
         /** An Event::EVENT_TYPES key, shown above the title ("Bingo"). */
         public readonly ?string $eventType = null,
+        /** With $token: which announcement about which event this is, see shouldSend(). */
+        public readonly ?string $eventId = null,
+        public readonly ?string $token = null,
     ) {}
+
+    public static function cacheKey(string $eventId): string
+    {
+        return "event-mail:{$eventId}";
+    }
+
+    /** Checked when the delayed mail is due: dropped once a newer change replaced it or the reader opted out. */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        $latest = $this->eventId !== null ? Cache::get(self::cacheKey($this->eventId)) : null;
+
+        return $notifiable->wantsEventEmails() && ($latest === null || $latest['token'] === $this->token);
+    }
 
     /** @return array<int, string> */
     public function via(object $notifiable): array
@@ -112,6 +131,18 @@ class EventStatusChanged extends Notification implements ShouldQueue
             $mail->action(trans("notifications.event_{$this->change}_action"), $url);
         }
 
+        // Relative signature, so it holds on whichever host serves the site.
+        $stop = $notifiable->getKey() === null
+            ? null
+            : url(URL::signedRoute('event-emails.show', $notifiable, absolute: false));
+
+        if ($stop !== null) {
+            $mail->withSymfonyMessage(function (Email $message) use ($stop) {
+                $message->getHeaders()->addTextHeader('List-Unsubscribe', "<{$stop}>");
+                $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+            });
+        }
+
         return $mail->markdown('mail.notice', [
             'hero' => [
                 'tone' => self::TONES[$this->change],
@@ -123,6 +154,7 @@ class EventStatusChanged extends Notification implements ShouldQueue
             'quoteLabel' => trans('notifications.event_reason_label'),
             'preheader' => $reason ?? trans("notifications.event_{$this->change}_preheader"),
             'reason' => trans('notifications.event_footer', $event),
+            'stopUrl' => $stop,
         ]);
     }
 }
