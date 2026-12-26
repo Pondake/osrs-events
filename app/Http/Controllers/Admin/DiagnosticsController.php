@@ -70,9 +70,11 @@ class DiagnosticsController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request, DiagnosticsService $diagnostics): Response
+    /** Without a section, the overview: every group's verdict and nothing else. */
+    public function index(Request $request, DiagnosticsService $diagnostics, ?string $section = null): Response
     {
         return Inertia::render('Admin/Diagnostics', [
+            'section' => $section,
             'groups' => $diagnostics->all(),
             'categories' => NotificationCategory::forDisplay(),
             'exampleMails' => ExampleMails::keys(),
@@ -128,7 +130,7 @@ class DiagnosticsController extends Controller implements HasMiddleware
             // Back here, so tapping it proves the deep link lands somewhere
             // that exists — a test whose link 404s teaches the wrong lesson
             // about the real ones.
-            path: '/admin/diagnostics',
+            path: '/admin/diagnostics/push',
             category: $data['category'],
             tag: 'diagnostics:'.$data['category'],
         ));

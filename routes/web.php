@@ -59,6 +59,7 @@ use App\Http\Controllers\WikiController;
 use App\Http\Middleware\EnsureSiteUnlocked;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\DiagnosticsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -591,6 +592,9 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         // them can reach another user. Throttled anyway — these make real
         // outbound requests, and a held-down button should not become one.
         Route::get('/diagnostics', [DiagnosticsController::class, 'index'])->name('diagnostics');
+        Route::get('/diagnostics/{section}', [DiagnosticsController::class, 'index'])
+            ->whereIn('section', DiagnosticsService::SECTIONS)
+            ->name('diagnostics.section');
         Route::post('/diagnostics/push', [DiagnosticsController::class, 'testPush'])
             ->middleware('throttle:10,1')
             ->name('diagnostics.push');

@@ -15,12 +15,12 @@ test.beforeEach(() => {
 
 test.afterEach(() => unstrandAccount());
 
-async function open(admin) {
-    await admin.goto('/admin/diagnostics');
+async function open(admin, section = '') {
+    await admin.goto(`/admin/diagnostics${section}`);
     await hydrated(admin);
 }
 
-const group = (page, title) => page.locator('[data-slot="root"]').filter({ has: page.getByText(title, { exact: true }) }).last();
+const group = (page, title) => page.locator('a[href^="/admin/diagnostics/"]').filter({ hasText: title }).last();
 
 test('every group reports, and the ones this environment cannot satisfy do not say OK', async ({ as }) => {
     const admin = await as('admin');
@@ -48,7 +48,7 @@ test('every group reports, and the ones this environment cannot satisfy do not s
 test('a lookup answers found for a name Wise Old Man knows, and says so for one it does not', async ({ as }) => {
     const admin = await as('admin');
 
-    await open(admin);
+    await open(admin, '/wom');
 
     await admin.getByPlaceholder('Zezima').fill('E2E Member');
     await admin.getByRole('button', { name: 'Look up' }).click();
@@ -62,7 +62,7 @@ test('a lookup answers found for a name Wise Old Man knows, and says so for one 
 test('a test email goes to the admin\'s own address and nobody else', async ({ as }) => {
     const admin = await as('admin');
 
-    await open(admin);
+    await open(admin, '/mail');
     await admin.getByRole('button', { name: 'Send a test email' }).click();
 
     await expect(admin.getByText('Sent to admin@e2e.test.').first()).toBeVisible();
@@ -71,7 +71,7 @@ test('a test email goes to the admin\'s own address and nobody else', async ({ a
 test('a test push with no device says so instead of failing quietly', async ({ as }) => {
     const admin = await as('admin');
 
-    await open(admin);
+    await open(admin, '/push');
     await expect(admin.getByText(/No devices registered/).first()).toBeVisible();
 
     await admin.getByRole('button', { name: 'Send a test', exact: true }).click();
@@ -81,7 +81,7 @@ test('a test push with no device says so instead of failing quietly', async ({ a
 test('the sweep is a rehearsal: it shows what it found and sends nothing', async ({ as }) => {
     const admin = await as('admin');
 
-    await open(admin);
+    await open(admin, '/schedule');
     await admin.getByRole('button', { name: 'Rehearse the sweep' }).click();
 
     await expect(admin.locator('pre').first()).toBeVisible();
@@ -89,7 +89,7 @@ test('the sweep is a rehearsal: it shows what it found and sends nothing', async
 });
 
 async function openStandings(admin) {
-    await open(admin);
+    await open(admin, '/wom');
     await expect(admin.getByText('Unmeasured entrants').first()).toBeVisible();
     await admin.getByRole('button', { name: 'Details' }).click();
 
@@ -144,8 +144,21 @@ test('diagnostics are for admins only', async ({ as }) => {
 test('an admin sends the example emails to their own address', async ({ as }) => {
     const admin = await as('admin');
 
-    await open(admin);
+    await open(admin, '/mail');
 
     await admin.getByRole('button', { name: 'Send examples' }).click();
     await expect(admin.getByText(/^On the way to /).first()).toBeVisible();
+});
+
+test('the overview leads to each part and back', async ({ as }) => {
+    const admin = await as('admin');
+
+    await open(admin);
+    await group(admin, 'Scheduled work').click();
+    await expect(admin).toHaveURL(/\/admin\/diagnostics\/schedule$/);
+    await expect(admin.getByRole('button', { name: 'Rehearse the sweep' })).toBeVisible();
+    await expect(admin.getByRole('button', { name: 'Send examples' })).toHaveCount(0);
+
+    await admin.getByRole('link', { name: 'Overview' }).click();
+    await expect(admin).toHaveURL(/\/admin\/diagnostics$/);
 });

@@ -62,6 +62,10 @@ export const PAGES = {
         '/admin/invites',
         '/admin/audit',
         '/admin/diagnostics',
+        '/admin/diagnostics/push',
+        '/admin/diagnostics/mail',
+        '/admin/diagnostics/schedule',
+        '/admin/diagnostics/wom',
     ],
 };
 

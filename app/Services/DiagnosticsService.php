@@ -37,6 +37,9 @@ class DiagnosticsService
 
     private const PRIVATE_KEY_LENGTH = 32;
 
+    /** The groups of all(), each a page of its own under /admin/diagnostics. */
+    public const SECTIONS = ['push', 'schedule', 'mail', 'wom', 'rendering'];
+
     /**
      * Every group, in the order the page shows them.
      *
@@ -49,7 +52,7 @@ class DiagnosticsService
             $this->group('schedule', 'i-lucide-clock', $this->scheduleChecks()),
             $this->group('mail', 'i-lucide-mail', $this->mailChecks()),
             $this->group('wom', 'i-lucide-trophy', $this->womChecks()),
-            $this->group('rendering', 'i-lucide-file-code', $this->renderingChecks()),
+            $this->group('rendering', 'i-lucide-layout-template', $this->renderingChecks()),
         ];
     }
 
