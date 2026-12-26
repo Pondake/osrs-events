@@ -219,4 +219,19 @@ class LegalPagesTest extends TestCase
         $this->assertStringContainsString('OSRS account name', $text);
         $this->assertStringContainsString('deletes everybody', $text);
     }
+
+    /** Terms is not synced on deploy, so the migration may only take the separators. */
+    #[Test]
+    public function the_migration_drops_separators_from_terms_and_keeps_edited_copy(): void
+    {
+        $this->seedPages();
+        $edited = ['type' => 'prose', 'props' => ['text' => 'Edited in the CMS.']];
+        Page::where('slug', 'terms')->first()->update([
+            'blocks' => [$edited, ['type' => 'separator', 'props' => []], $edited],
+        ]);
+
+        (require database_path('migrations/2026_12_26_220000_drop_separators_from_the_terms_page.php'))->up();
+
+        $this->assertEquals([$edited, $edited], Page::where('slug', 'terms')->first()->blocks);
+    }
 }

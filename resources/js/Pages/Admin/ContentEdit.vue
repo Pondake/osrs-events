@@ -72,7 +72,9 @@
                     <div class="p-4 max-h-[70vh] overflow-y-auto">
                         <h1 class="text-2xl font-bold text-highlighted">{{ form.title }}</h1>
                         <p v-if="form.subtitle" class="text-muted mt-1 mb-6">{{ form.subtitle }}</p>
-                        <page-renderer :blocks="form.blocks" />
+                        <div class="space-y-4">
+                            <page-renderer :blocks="form.blocks" />
+                        </div>
                     </div>
                 </u-card>
             </div>
