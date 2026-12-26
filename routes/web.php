@@ -597,6 +597,9 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         Route::post('/diagnostics/mail', [DiagnosticsController::class, 'testMail'])
             ->middleware('throttle:5,1')
             ->name('diagnostics.mail');
+        Route::post('/diagnostics/example-mail', [DiagnosticsController::class, 'exampleMail'])
+            ->middleware('throttle:10,1')
+            ->name('diagnostics.example-mail');
         Route::post('/diagnostics/wom', [DiagnosticsController::class, 'checkWom'])
             ->middleware('throttle:10,1')
             ->name('diagnostics.wom');
