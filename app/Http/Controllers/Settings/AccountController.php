@@ -33,6 +33,7 @@ class AccountController extends Controller
 
         return Inertia::render('Settings/Account', [
             'email' => $user->email,
+            'emailBounced' => $user->email_bounced_at !== null,
             'hasPassword' => $user->password !== null,
 
             // What closing the account would still need decided. Loaded with
@@ -73,7 +74,8 @@ class AccountController extends Controller
 
         $data = $request->validate($rules);
 
-        $user->update(['email' => $data['email']]);
+        // Saving the same address again is how somebody says it works after all.
+        $user->update(['email' => $data['email'], 'email_bounced_at' => null]);
 
         return back()->with('board-save', trans('profile.email_updated'));
     }

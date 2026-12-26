@@ -136,20 +136,20 @@
 
             <div class="min-w-0 flex-1">
                 <label for="event-emails" class="text-sm font-medium text-highlighted">{{ $t('notifications.email_label') }}</label>
-                <p class="text-sm text-muted">{{ hasEmail ? $t('notifications.email_desc') : $t('notifications.email_missing') }}</p>
+                <p class="text-sm text-muted">{{ emailText }}</p>
                 <u-button
-                    v-if="! hasEmail"
+                    v-if="! mailable"
                     class="mt-1 -ms-2"
                     color="neutral"
                     variant="ghost"
                     size="xs"
-                    icon="i-lucide-plus"
+                    icon="i-lucide-mail"
                     to="/settings/account"
-                    :label="$t('notifications.email_add')"
+                    :label="hasEmail ? $t('notifications.email_check') : $t('notifications.email_add')"
                 />
             </div>
 
-            <client-only v-if="hasEmail">
+            <client-only v-if="mailable">
                 <u-switch id="event-emails" :model-value="eventEmails" :loading="savingEmails" @update:model-value="saveEmails" />
             </client-only>
         </div>
@@ -241,6 +241,7 @@ const props = defineProps({
     optedOut: { type: Boolean, default: false },
     eventEmails: { type: Boolean, default: true },
     hasEmail: { type: Boolean, default: false },
+    emailBounced: { type: Boolean, default: false },
     serverConfigured: { type: Boolean, default: true },
     devices: { type: Array, default: () => [] },
 });
@@ -326,6 +327,14 @@ function save() {
         onError: (errors) => console.error(errors),
     });
 }
+
+const mailable = computed(() => props.hasEmail && ! props.emailBounced);
+
+const emailText = computed(() => {
+    if (! props.hasEmail) return trans('notifications.email_missing');
+
+    return trans(props.emailBounced ? 'notifications.email_bounced' : 'notifications.email_desc');
+});
 
 const savingEmails = ref(false);
 

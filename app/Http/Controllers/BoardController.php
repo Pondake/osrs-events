@@ -1769,7 +1769,7 @@ class BoardController extends Controller
      * (see EventNotificationService), so a host announcing a cancellation to
      * thirty players is often announcing it to fourteen.
      *
-     * @param  array{sent: int, total: int, undone: bool}  $counts
+     * @param  array{sent: int, total: int, skipped: string|null}  $counts
      */
     private function notifiedSummary(array $counts): string
     {
@@ -1783,8 +1783,8 @@ class BoardController extends Controller
             return trans('events.notified_nobody_joined').$discord;
         }
 
-        if ($counts['undone']) {
-            return trans('events.notified_undone').$discord;
+        if ($counts['skipped'] !== null) {
+            return trans('events.notified_'.$counts['skipped']).$discord;
         }
 
         if ($counts['sent'] === 0) {

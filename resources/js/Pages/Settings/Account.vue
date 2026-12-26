@@ -8,6 +8,16 @@
 
         <p v-if="!email" class="text-sm text-muted mb-3">{{ $t('profile.email_needed_desc') }}</p>
 
+        <u-alert
+            v-if="emailBounced"
+            class="mb-4"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-mail-warning"
+            :title="$t('profile.email_bounced_title')"
+            :description="$t('profile.email_bounced_desc')"
+        />
+
         <form class="max-w-sm space-y-3" @submit.prevent="submitEmail">
             <u-form-field :error="emailForm.errors.email">
                 <u-input v-model="emailForm.email" type="email" autocomplete="email" class="w-full" />
@@ -312,6 +322,7 @@ defineOptions({ layout: SettingsLayout });
 
 const props = defineProps({
     email: { type: String, default: null },
+    emailBounced: { type: Boolean, default: false },
     hasPassword: { type: Boolean, required: true },
     deletionPhrase: { type: String, default: '' },
     deletion: {
