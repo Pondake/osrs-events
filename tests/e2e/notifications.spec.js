@@ -152,3 +152,20 @@ test('event emails have a switch of their own, and the link in the mail works si
     await open(page);
     await expect(emails()).toHaveAttribute('aria-checked', 'false');
 });
+
+test('an address that bounced is said on both pages, and saving one brings the switch back', async ({ as }) => {
+    run("UPDATE users SET email = 'notifier@example.com', event_emails = 1, email_bounced_at = '2026-01-01 00:00:00' WHERE discord_username = 'e2e_notifier'");
+
+    const page = await as('notifier');
+
+    await open(page);
+    await expect(toggle(page, 'Emails about events you joined')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Check your email address' }).click();
+    await expect(page.getByText('Mail to this address came back')).toBeVisible();
+    await page.getByLabel('Current password').first().fill('E2e-Password-1');
+    await page.getByRole('button', { name: 'Save email' }).click();
+    await expect(page.getByText('Mail to this address came back')).toHaveCount(0);
+
+    await open(page);
+    await expect(toggle(page, 'Emails about events you joined')).toHaveAttribute('aria-checked', 'true');
+});

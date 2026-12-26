@@ -64,6 +64,9 @@ final class NotificationCategory
      */
     public const OSRS_USERNAME_REMINDER = 'osrs_username_reminder';
 
+    /** Mail to your address keeps coming back, so it is switched off. */
+    public const EMAIL_BOUNCED = 'email_bounced';
+
     /**
      * key => [audience, default, throttle seconds, icon]
      *
@@ -91,6 +94,7 @@ final class NotificationCategory
         // so this defaults on like the other important player-facing
         // categories, rather than off the way an automated, frequent one would.
         self::OSRS_USERNAME_REMINDER => ['audience' => 'player', 'default' => true, 'throttle' => 86400, 'icon' => 'i-lucide-user-round-x'],
+        self::EMAIL_BOUNCED => ['audience' => 'player', 'default' => true, 'throttle' => 0, 'icon' => 'i-lucide-mail-warning'],
     ];
 
     /** @return array<int, string> */

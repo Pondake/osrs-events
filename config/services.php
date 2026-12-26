@@ -59,6 +59,11 @@ return [
         'user_agent' => env('WOM_USER_AGENT', 'osrs-events'),
     ],
 
+    // The secret Brevo sends with its bounce reports. Without one the endpoint is off.
+    'brevo' => [
+        'webhook_token' => env('BREVO_WEBHOOK_TOKEN'),
+    ],
+
     // IndexNow tells Bing (and through it Copilot and ChatGPT search) about
     // changed URLs. The key is public by design — /indexnow.txt serves it —
     // but it is per-site, so it lives in the environment, not the repository.

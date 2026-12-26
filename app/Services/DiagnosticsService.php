@@ -258,6 +258,16 @@ class DiagnosticsService
             )
             : DiagnosticCheck::ok(trans('diagnostics.mail_from'), (string) $from);
 
+        if ($mailer === 'smtp') {
+            $checks[] = filled(config('services.brevo.webhook_token'))
+                ? DiagnosticCheck::ok(trans('diagnostics.mail_bounces'), trans('diagnostics.mail_bounces_on'))
+                : DiagnosticCheck::warn(
+                    trans('diagnostics.mail_bounces'),
+                    trans('diagnostics.mail_bounces_off'),
+                    trans('diagnostics.mail_bounces_fix'),
+                );
+        }
+
         // Queued mail on a host with no worker is the same silence in a
         // different place: EventStatusChanged is ShouldQueue, so on a
         // database queue with nothing consuming it the row simply sits there.
