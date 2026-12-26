@@ -5,7 +5,9 @@ import { extname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const ROOT = resolve(import.meta.dirname, '../..');
-const SCENES = { battleship: 'battleship', bingo: 'bingo', snakes: 'snakes-ladders', 'ge-skill': 'skill-race', 'ge-drop': 'drop-race' };
+const SCENES = { battleship: 'battleship', bingo: 'bingo', snakes: 'snakes-ladders', 'ge-skill': 'skill-race', 'ge-drop': 'drop-race', all: 'all-formats' };
+// /about shows this one wider than a card.
+const FRAMES = { all: 'w=1536&h=864&zoom=0.89' };
 // Link previews: `default` for the site, the rest for the guides. The same scene, pushed right (shift) and
 // zoomed out to leave room for the title on the left.
 const OG = {
@@ -38,7 +40,7 @@ const shots = new Map();
 for (const scene of og ? [] : wanted) {
     const page = await browser.newPage();
     page.on('pageerror', (e) => console.error(scene, e.message));
-    await page.goto(`http://127.0.0.1:${port}/harness.html?scene=${scene}`);
+    await page.goto(`http://127.0.0.1:${port}/harness.html?scene=${scene}&${FRAMES[scene] ?? ''}`);
     const data = await page.waitForFunction(() => window.result, null, { timeout: 60000 }).then((h) => h.jsonValue());
     const bytes = Buffer.from(data.split(',')[1], 'base64');
     const name = `${SCENES[scene]}-${createHash('md5').update(bytes).digest('hex').slice(0, 8)}.webp`;

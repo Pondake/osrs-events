@@ -31,7 +31,6 @@ class AboutPageTest extends TestCase
         $page = $this->get('/about')->assertOk()->viewData('page');
 
         $this->assertSame('About', $page['component']);
-        $this->assertCount(6, $page['props']['features']);
     }
 
     /**

@@ -1,6 +1,6 @@
 <template>
     <section class="rounded-lg ring ring-default bg-elevated/50 overflow-hidden">
-        <!-- Size on the span, not the h2: see About.vue's titleBar note. -->
+        <!-- Size on the span: app.css sets h2 sizes outside the layers, so a text-* class on the h2 does nothing. -->
         <h2 class="flex items-center gap-2 bg-elevated px-5 py-2.5 border-b border-default">
             <u-icon name="i-lucide-heart" class="size-4 text-primary shrink-0" />
             <span class="text-sm uppercase tracking-wide font-semibold text-highlighted">{{ $t('about.free_title') }}</span>
@@ -28,7 +28,7 @@
 import { computed } from 'vue';
 import { useCurrentPage } from '@/Support/pageState';
 
-/** The Ko-fi panel, shared by /about and /supporters. */
+/** The Ko-fi panel on /supporters. */
 const page = useCurrentPage();
 
 const kofiUrl = computed(() => page.value.props?.site?.kofiUrl ?? 'https://ko-fi.com/pondake');
