@@ -11,6 +11,7 @@ use App\Models\EventFinish;
 use App\Models\PlayerBoard;
 use App\Models\Team;
 use App\Models\User;
+use App\Notifications\EventStatusChanged;
 use App\Support\AnnouncementTrigger;
 use App\Support\NotificationCategory;
 use App\Support\Ordinal;
@@ -65,6 +66,7 @@ class EventFinishService
         private readonly BattleshipService $battleship,
         private readonly PushNotifier $push,
         private readonly DiscordAnnouncer $discord,
+        private readonly EventNotificationService $notifier,
     ) {}
 
     /**
@@ -520,6 +522,7 @@ class EventFinishService
         ]);
 
         $this->announceClosed($event, $result);
+        $this->notifier->mail($event, EventStatusChanged::ENDED);
     }
 
     /**
@@ -684,9 +687,7 @@ class EventFinishService
      * Push and Discord only — deliberately no mail. A finish is news, but on
      * a CONTINUE event there is one of these per competitor, and a mailshot
      * per person who gets home is how an event's participants learn to filter
-     * the whole app into a folder. The closing announcement under STOP is the
-     * one that mails, and it goes out through EventNotificationService like
-     * every other status change.
+     * the whole app into a folder. The close under STOP is the one that mails.
      */
     private function announceFinish(Event $event, EventFinish $finish, int $place): void
     {

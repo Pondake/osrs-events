@@ -211,4 +211,40 @@ class EventEmailsTest extends TestCase
         $this->post(str_replace($this->host->id, $this->player->id, $url))->assertForbidden();
         $this->assertTrue($this->player->fresh()->wantsEventEmails());
     }
+
+    #[Test]
+    public function an_event_that_runs_out_mails_once_and_pressing_end_after_that_adds_nothing(): void
+    {
+        $this->event->update(['end_date' => now()->subMinutes(70)]);
+
+        $this->artisan('push:sweep');
+        $this->artisan('push:sweep');
+        $this->assertSame(['player@example.com: Final results: Clan Bingo'], $this->delivered());
+
+        $this->actingAs($this->host)->patch("/events/{$this->event->id}/close", ['closed' => true])
+            ->assertSessionHas('board-save', fn ($message) => str_contains($message, trans('events.notified_repeat')));
+        $this->assertSame([], $this->delivered());
+    }
+
+    #[Test]
+    public function an_event_the_host_closed_is_not_mailed_again_at_its_end_date(): void
+    {
+        $this->event->update(['end_date' => now()->addMinutes(10)]);
+        $this->actingAs($this->host)->patch("/events/{$this->event->id}/close", ['closed' => true, 'notify' => false]);
+
+        $this->travel(80)->minutes();
+        $this->artisan('push:sweep');
+
+        $this->assertSame([], $this->delivered());
+    }
+
+    #[Test]
+    public function a_dry_run_mails_nobody(): void
+    {
+        $this->event->update(['end_date' => now()->subMinutes(70)]);
+
+        $this->artisan('push:sweep', ['--dry-run' => true])->expectsOutputToContain('would mail: end of Clan Bingo');
+
+        $this->assertSame([], $this->delivered());
+    }
 }

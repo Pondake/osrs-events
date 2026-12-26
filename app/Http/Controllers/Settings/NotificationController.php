@@ -36,6 +36,7 @@ class NotificationController extends Controller
             'optedOut' => $user->push_opted_out_at !== null,
             'eventEmails' => $user->wantsEventEmails(),
             'hasEmail' => filled($user->email),
+            'emailBounced' => $user->email_bounced_at !== null,
 
             // The server's half of the diagnosis. Without it a browser that
             // has done everything right still shows a dead toggle, because

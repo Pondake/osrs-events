@@ -643,6 +643,22 @@ class EventFinishTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'event.closed')->count());
     }
 
+    #[Test]
+    public function the_stop_rule_mails_everybody_who_played_that_it_is_over(): void
+    {
+        Notification::fake();
+        $event = $this->board(['finish_rule' => 'STOP']);
+        [$winner] = $this->player($event);
+        [$other] = $this->player($event, 3);
+        $winner->update(['email' => 'winner@example.com']);
+        $other->update(['email' => 'other@example.com']);
+
+        $this->tick($winner, $event, $this->lastTile($event));
+
+        Notification::assertSentToTimes($winner, EventStatusChanged::class, 1);
+        Notification::assertSentTo($other, EventStatusChanged::class, fn ($mail) => $mail->change === EventStatusChanged::ENDED);
+    }
+
     /**
      * The point of folding `closed_at` into isEnded(): every door that was
      * already shut for an ended event is shut for a closed one, with no new

@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['discord_id', 'discord_username', 'nickname', 'osrs_username', 'osrs_verified_at', 'osrs_proven_at', 'osrs_proven_via', 'avatar_url', 'email', 'password', 'onboarding_completed_at', 'notification_preferences', 'display_preferences', 'push_opted_out_at', 'event_emails'])]
+#[Fillable(['discord_id', 'discord_username', 'nickname', 'osrs_username', 'osrs_verified_at', 'osrs_proven_at', 'osrs_proven_via', 'avatar_url', 'email', 'password', 'onboarding_completed_at', 'notification_preferences', 'display_preferences', 'push_opted_out_at', 'event_emails', 'email_bounced_at'])]
 #[Hidden(['remember_token', 'password'])]
 class User extends Authenticatable
 {
@@ -45,6 +45,7 @@ class User extends Authenticatable
             'display_preferences' => 'array',
             'push_opted_out_at' => 'datetime',
             'event_emails' => 'boolean',
+            'email_bounced_at' => 'datetime',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -257,6 +258,11 @@ class User extends Authenticatable
     public function wantsEventEmails(): bool
     {
         return $this->event_emails !== false;
+    }
+
+    public function getsEventEmails(): bool
+    {
+        return filled($this->email) && $this->email_bounced_at === null && $this->wantsEventEmails();
     }
 
     public function isOnline(): bool

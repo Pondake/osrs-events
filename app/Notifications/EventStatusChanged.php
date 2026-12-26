@@ -47,8 +47,8 @@ class EventStatusChanged extends Notification implements ShouldQueue
      * Distinct from CANCELLED, which is the event never happening — a
      * cancelled event has no page left to link to and nothing came of it,
      * where an ended one has a podium and is worth going to look at. Sent
-     * both by a host pressing End now and by the first finish on an event
-     * whose rule is STOP.
+     * when a host presses End now, when the first finish closes an event
+     * whose rule is STOP, and by push:sweep once the end date has passed.
      */
     public const ENDED = 'ended';
 
@@ -96,12 +96,12 @@ class EventStatusChanged extends Notification implements ShouldQueue
         return "event-mail:{$eventId}";
     }
 
-    /** Checked when the delayed mail is due: dropped once a newer change replaced it or the reader opted out. */
+    /** Checked when the delayed mail is due: dropped once a newer change replaced it or the reader can no longer be mailed. */
     public function shouldSend(object $notifiable, string $channel): bool
     {
         $latest = $this->eventId !== null ? Cache::get(self::cacheKey($this->eventId)) : null;
 
-        return $notifiable->wantsEventEmails() && ($latest === null || $latest['token'] === $this->token);
+        return $notifiable->getsEventEmails() && ($latest === null || $latest['token'] === $this->token);
     }
 
     /** @return array<int, string> */

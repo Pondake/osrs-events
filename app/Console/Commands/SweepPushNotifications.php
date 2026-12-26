@@ -8,6 +8,8 @@ use App\Models\Event;
 use App\Models\EventStanding;
 use App\Models\PlayerBoard;
 use App\Models\User;
+use App\Notifications\EventStatusChanged;
+use App\Services\EventNotificationService;
 use App\Services\PushNotifier;
 use App\Services\WebPushService;
 use App\Support\NotificationCategory;
@@ -67,13 +69,13 @@ class SweepPushNotifications extends Command
 
     private array $totals;
 
-    public function handle(PushNotifier $push): int
+    public function handle(PushNotifier $push, EventNotificationService $notifier): int
     {
         $this->totals = WebPushService::emptyResult();
 
         $this->sweep('starting events', fn () => $this->eventsStarting($push));
         $this->sweep('ending events', fn () => $this->eventsEnding($push));
-        $this->sweep('finished events', fn () => $this->eventsFinished($push));
+        $this->sweep('finished events', fn () => $this->eventsFinished($push, $notifier));
         $this->sweep('review queues', fn () => $this->reviewQueues($push));
         $this->sweep('standings health', fn () => $this->standingsHealth($push));
         $this->sweep('daily rolls', fn () => $this->dailyRolls($push));
@@ -183,7 +185,7 @@ class SweepPushNotifications extends Command
      * from numbers that had not been refreshed since before the finish would
      * be wrong in exactly the way people would remember.
      */
-    private function eventsFinished(PushNotifier $push): void
+    private function eventsFinished(PushNotifier $push, EventNotificationService $notifier): void
     {
         $events = Event::query()
             ->whereNotNull('end_date')
@@ -194,6 +196,15 @@ class SweepPushNotifications extends Command
         foreach ($events as $event) {
             if (! $this->claim('result', $event, hours: 24)) {
                 continue;
+            }
+
+            // A closed event was mailed about, or kept quiet, when it closed.
+            if (! $event->isClosed()) {
+                if ($this->option('dry-run')) {
+                    $this->line("  would mail: end of {$event->title}");
+                } else {
+                    $notifier->mail($event, EventStatusChanged::ENDED);
+                }
             }
 
             // Placings only exist for the types that rank. A bingo card or a

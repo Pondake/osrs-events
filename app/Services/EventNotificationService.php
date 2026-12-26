@@ -54,32 +54,11 @@ class EventNotificationService
      * @param  User|null  $except  usually the host who pressed the button —
      *                             they know already, and mailing yourself
      *                             about your own click reads as a bug
-     * @return array{sent: int, total: int, undone: bool, discord: bool, pushed: int}
+     * @return array{sent: int, total: int, skipped: string|null, discord: bool, pushed: int}
      */
     public function announce(Event $event, string $change, ?User $except = null): array
     {
-        $participants = $event->participants()
-            ->with('user')
-            ->get()
-            ->pluck('user')
-            ->filter()
-            ->reject(fn (User $user) => $except !== null && $user->id === $except->id);
-
-        $reachable = $participants->filter(fn (User $user) => filled($user->email) && $user->wantsEventEmails());
-        $token = $this->replacePendingMail($event, $change);
-
-        if ($token !== null && $reachable->isNotEmpty()) {
-            Notification::send($reachable, (new EventStatusChanged(
-                $change,
-                $event->title,
-                // A cancelled event's page is gone the moment this is sent.
-                $change === EventStatusChanged::CANCELLED ? null : route('events.show', $event),
-                $change === EventStatusChanged::PAUSED ? $event->pause_reason : null,
-                $event->type,
-                $event->id,
-                $token,
-            ))->delay(self::MAIL_DELAY_SECONDS));
-        }
+        $mail = $this->mail($event, $change, $except);
 
         // The channel the event actually lives in, for everybody the mail
         // cannot reach. Same message, said once, no pings — see
@@ -121,42 +100,86 @@ class EventNotificationService
         );
 
         return [
-            'sent' => $token === null ? 0 : $reachable->count(),
-            'total' => $participants->count(),
-            'undone' => $token === null,
+            ...$mail,
             'discord' => $posted,
             'pushed' => $pushed['sent'],
+        ];
+    }
+
+    /**
+     * Only the mail, for an event that stopped by itself: its push and Discord
+     * messages come from what stopped it.
+     *
+     * @return array{sent: int, total: int, skipped: 'undone'|'repeat'|null}
+     */
+    public function mail(Event $event, string $change, ?User $except = null): array
+    {
+        $participants = $event->participants()
+            ->with('user')
+            ->get()
+            ->pluck('user')
+            ->filter()
+            ->reject(fn (User $user) => $except !== null && $user->id === $except->id);
+
+        $reachable = $participants->filter(fn (User $user) => $user->getsEventEmails());
+        $skipped = $this->reasonToSkip($event, $change);
+
+        if ($skipped === 'undone') {
+            $this->silence($event);
+        }
+
+        if ($skipped === null) {
+            $token = $this->replacePendingMail($event, $change);
+
+            Notification::send($reachable, (new EventStatusChanged(
+                $change,
+                $event->title,
+                // A cancelled event's page is gone the moment this is sent.
+                $change === EventStatusChanged::CANCELLED ? null : route('events.show', $event),
+                $change === EventStatusChanged::PAUSED ? $event->pause_reason : null,
+                $event->type,
+                $event->id,
+                $token,
+            ))->delay(self::MAIL_DELAY_SECONDS));
+        }
+
+        return [
+            'sent' => $skipped === null ? $reachable->count() : 0,
+            'total' => $participants->count(),
+            'skipped' => $skipped,
         ];
     }
 
     /** A change made without telling anybody: mail still waiting about an earlier one is out of date. */
     public function silence(Event $event): void
     {
-        Cache::put(EventStatusChanged::cacheKey($event->id), ['token' => (string) Str::uuid(), 'change' => null, 'due' => 0], now()->addDay());
+        $this->remember($event, null, 0);
     }
 
-    /**
-     * Makes this change the only one still allowed to mail.
-     *
-     * @return string|null null when it takes back a change nobody was mailed about yet, so there is nothing to tell
-     */
-    private function replacePendingMail(Event $event, string $change): ?string
+    /** "undone" takes back a change nobody was mailed about yet, "repeat" was the last thing mailed. */
+    private function reasonToSkip(Event $event, string $change): ?string
     {
-        $pending = Cache::get(EventStatusChanged::cacheKey($event->id));
+        $last = Cache::get(EventStatusChanged::cacheKey($event->id));
 
-        if ($pending !== null && $pending['due'] > now()->timestamp && $pending['change'] === self::OPPOSITES[$change]) {
-            $this->silence($event);
+        return match (true) {
+            $last === null => null,
+            $last['change'] === $change => 'repeat',
+            $last['due'] > now()->timestamp && $last['change'] === self::OPPOSITES[$change] => 'undone',
+            default => null,
+        };
+    }
 
-            return null;
-        }
+    /** Makes this change the only one still allowed to mail. */
+    private function replacePendingMail(Event $event, string $change): string
+    {
+        return $this->remember($event, $change, now()->addSeconds(self::MAIL_DELAY_SECONDS)->timestamp);
+    }
 
+    private function remember(Event $event, ?string $change, int $due): string
+    {
         $token = (string) Str::uuid();
 
-        Cache::put(EventStatusChanged::cacheKey($event->id), [
-            'token' => $token,
-            'change' => $change,
-            'due' => now()->addSeconds(self::MAIL_DELAY_SECONDS)->timestamp,
-        ], now()->addDay());
+        Cache::put(EventStatusChanged::cacheKey($event->id), compact('token', 'change', 'due'), now()->addDay());
 
         return $token;
     }
