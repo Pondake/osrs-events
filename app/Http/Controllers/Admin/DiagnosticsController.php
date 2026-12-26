@@ -7,13 +7,16 @@ use App\Models\AuditLog;
 use App\Models\EventStanding;
 use App\Models\PushSubscription;
 use App\Models\User;
+use App\Notifications\ExampleMail;
 use App\Services\DiagnosticsService;
 use App\Services\PushNotifier;
 use App\Services\WebPushService;
 use App\Services\WiseOldManService;
+use App\Support\ExampleMails;
 use App\Support\NotificationCategory;
 use App\Support\PushMessage;
 use Closure;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -72,6 +75,7 @@ class DiagnosticsController extends Controller implements HasMiddleware
         return Inertia::render('Admin/Diagnostics', [
             'groups' => $diagnostics->all(),
             'categories' => NotificationCategory::forDisplay(),
+            'exampleMails' => ExampleMails::keys(),
 
             // This admin's own devices, so "send a test" can say where it
             // went. Fingerprints rather than endpoints: an endpoint is the
@@ -176,6 +180,45 @@ class DiagnosticsController extends Controller implements HasMiddleware
         }
 
         return back()->with('board-save', trans('diagnostics.test_mail_sent', ['address' => $address]));
+    }
+
+    /**
+     * The app's own mails with made-up details, to the admin's own address.
+     *
+     * Each goes the way the real one goes: event mails through the queue, the
+     * password mail right away. So an event mail that stays away while the
+     * password one arrives points at the queue worker.
+     */
+    public function exampleMail(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'mail' => ['required', 'string', Rule::in(['all', ...ExampleMails::keys()])],
+        ]);
+
+        $user = $request->user();
+
+        if (blank($user->email)) {
+            return back()->with('board-save-error', trans('diagnostics.test_mail_no_address'));
+        }
+
+        $keys = $data['mail'] === 'all' ? ExampleMails::keys() : [$data['mail']];
+
+        try {
+            foreach ($keys as $key) {
+                $mail = ExampleMails::make($key);
+                $example = new ExampleMail($mail);
+
+                $mail instanceof ShouldQueue ? $user->notify($example) : $user->notifyNow($example);
+            }
+        } catch (Throwable $error) {
+            report($error);
+
+            return back()->with('board-save-error', trans('diagnostics.test_mail_failed', [
+                'error' => $error->getMessage(),
+            ]));
+        }
+
+        return back()->with('board-save', trans('diagnostics.example_mail_sent', ['address' => $user->email]));
     }
 
     /**

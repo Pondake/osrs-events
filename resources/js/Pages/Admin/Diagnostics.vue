@@ -126,6 +126,28 @@
                             @click="testMail"
                         />
                     </div>
+
+                    <div class="mt-4 pt-4 border-t border-default space-y-3">
+                        <p class="text-sm text-muted">{{ $t('diagnostics.example_mail_desc') }}</p>
+
+                        <div class="flex items-end gap-2 flex-wrap">
+                            <client-only>
+                                <u-form-field :label="$t('diagnostics.example_mail_which')" class="min-w-56">
+                                    <u-select v-model="exampleMail" :items="exampleMailOptions" class="w-full" />
+                                </u-form-field>
+                            </client-only>
+
+                            <u-button
+                                color="primary"
+                                variant="outline"
+                                size="sm"
+                                icon="i-lucide-mails"
+                                :loading="sending === 'example-mail'"
+                                :label="$t('diagnostics.example_mail_send')"
+                                @click="sendExampleMail"
+                            />
+                        </div>
+                    </div>
                 </template>
 
                 <template v-if="group.key === 'wom'">
@@ -197,6 +219,7 @@ const showStandingsModal = ref(false);
 const props = defineProps({
     groups: { type: Array, required: true },
     categories: { type: Array, default: () => [] },
+    exampleMails: { type: Array, default: () => [] },
     myDevices: { type: Array, default: () => [] },
 });
 
@@ -252,6 +275,12 @@ const categoryOptions = computed(() =>
 
 const pushCategory = ref(props.categories[0]?.key ?? 'claim_reviewed');
 
+const exampleMail = ref('all');
+
+const exampleMailOptions = computed(() =>
+    ['all', ...props.exampleMails].map((key) => ({ label: trans(`diagnostics.example_mail_${key}`), value: key })),
+);
+
 const deviceSummary = computed(() =>
     props.myDevices
         .filter((device) => ! device.expired)
@@ -289,6 +318,10 @@ function testPush() {
 
 function testMail() {
     post('/admin/diagnostics/mail', {}, 'mail');
+}
+
+function sendExampleMail() {
+    post('/admin/diagnostics/example-mail', { mail: exampleMail.value }, 'example-mail');
 }
 
 function runSweep() {

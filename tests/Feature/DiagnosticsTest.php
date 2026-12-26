@@ -9,10 +9,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\DiagnosticsService;
 use App\Support\DiagnosticCheck;
+use App\Support\ExampleMails;
 use App\Support\ScheduleHeartbeat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -334,6 +337,64 @@ class DiagnosticsTest extends TestCase
             [$admin->email],
             array_map(fn ($address) => $address->getAddress(), $messages[0]->getOriginalMessage()->getTo()),
         );
+    }
+
+    #[Test]
+    public function the_example_mails_send_every_kind_to_the_admin_only(): void
+    {
+        $admin = $this->admin();
+        $admin->update(['event_emails' => false]);
+        User::factory()->create();
+
+        $this->actingAs($admin)
+            ->post('/admin/diagnostics/example-mail', ['mail' => 'all'])
+            ->assertSessionHas('board-save');
+
+        $messages = Mail::getSymfonyTransport()->messages();
+
+        $this->assertCount(count(ExampleMails::keys()), $messages);
+
+        foreach ($messages as $message) {
+            $mail = $message->getOriginalMessage();
+
+            $this->assertSame([$admin->email], array_map(fn ($to) => $to->getAddress(), $mail->getTo()));
+            $this->assertStringStartsWith('[Example] ', $mail->getSubject());
+            $this->assertStringNotContainsString('notifications.', $mail->getHtmlBody());
+        }
+    }
+
+    #[Test]
+    public function one_example_mail_takes_the_same_road_as_the_real_one(): void
+    {
+        Queue::fake();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post('/admin/diagnostics/example-mail', ['mail' => 'paused']);
+        Queue::assertPushed(SendQueuedNotifications::class, 1);
+        $this->assertCount(0, Mail::getSymfonyTransport()->messages());
+
+        $this->actingAs($admin)->post('/admin/diagnostics/example-mail', ['mail' => ExampleMails::PASSWORD_RESET]);
+        Queue::assertPushed(SendQueuedNotifications::class, 1);
+        $this->assertCount(1, Mail::getSymfonyTransport()->messages());
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
+    #[Test]
+    public function an_example_mail_needs_a_known_kind_an_address_and_an_admin(): void
+    {
+        $this->actingAs($this->admin())
+            ->post('/admin/diagnostics/example-mail', ['mail' => 'nonsense'])
+            ->assertSessionHasErrors('mail');
+
+        $noAddress = User::factory()->create(['email' => null]);
+        $noAddress->assignRole(Role::findOrCreate('ADMIN', 'web'));
+        $this->actingAs($noAddress)
+            ->post('/admin/diagnostics/example-mail', ['mail' => 'all'])
+            ->assertSessionHas('board-save-error');
+
+        $this->actingAs(User::factory()->create())
+            ->post('/admin/diagnostics/example-mail', ['mail' => 'all'])
+            ->assertForbidden();
     }
 
     /**

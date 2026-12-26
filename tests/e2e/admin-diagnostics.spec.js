@@ -140,3 +140,12 @@ test('diagnostics are for admins only', async ({ as }) => {
 
     expect((await creator.goto('/admin/diagnostics')).status()).toBe(403);
 });
+
+test('an admin sends the example emails to their own address', async ({ as }) => {
+    const admin = await as('admin');
+
+    await open(admin);
+
+    await admin.getByRole('button', { name: 'Send examples' }).click();
+    await expect(admin.getByText(/^On the way to /).first()).toBeVisible();
+});
