@@ -77,8 +77,8 @@ export default async function (THREE, w, h) {
     const lamp = new THREE.PointLight('#ffdca0', 26, 9, 1.5); lamp.position.set(0.5, 4.2, 9.2); scene.add(lamp);
 
     const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
-    // Straight on, so the table, the booth and the screen share one vanishing point.
-    camera.position.set(0, 5.0, 15.6);
-    camera.lookAt(0, 2.3, 5.2);
+    // From the side, aimed at the table: everything in the hall turns with it.
+    camera.position.set(-4, 5.3, 15.2);
+    camera.lookAt(-0.05, 2.4, 5.8);
     return { scene, camera };
 }
