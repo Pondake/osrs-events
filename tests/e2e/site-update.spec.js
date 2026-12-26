@@ -36,7 +36,8 @@ test('a save that hits a deploy keeps the change on screen', async ({ as }) => {
     const page = await as('member');
     await page.goto('/settings/notifications');
     await hydrated(page);
-    const field = page.getByRole('switch').first();
+    // The email switch saves by itself; this needs one that waits for Save.
+    const field = page.locator('[role="switch"]:not(#event-emails)').first();
     const before = await field.getAttribute('aria-checked');
     await field.click();
     const finish = await deploy(page);
