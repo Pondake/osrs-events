@@ -3,9 +3,14 @@
 @font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url('fonts/InstrumentSans-Regular.ttf'); }
 body { margin: 0; width: 1200px; height: 630px; position: relative; overflow: hidden; background: #17110c center / cover; }
 .shade { position: absolute; inset: 0; background: linear-gradient(90deg, #17110c 0%, rgba(23, 17, 12, .92) 30%, rgba(23, 17, 12, .55) 46%, rgba(23, 17, 12, 0) 60%); }
+/* Smoothstep in stops: solid behind the text, no visible edge where it ends. */
+.shade.narrow { background: linear-gradient(90deg, #17110c 0%, rgba(23, 17, 12, 1.000) 33.0%, rgba(23, 17, 12, 0.995) 34.5%, rgba(23, 17, 12, 0.965) 36.0%, rgba(23, 17, 12, 0.896) 37.5%, rgba(23, 17, 12, 0.790) 39.0%, rgba(23, 17, 12, 0.653) 40.5%, rgba(23, 17, 12, 0.500) 42.0%, rgba(23, 17, 12, 0.347) 43.5%, rgba(23, 17, 12, 0.210) 45.0%, rgba(23, 17, 12, 0.104) 46.5%, rgba(23, 17, 12, 0.035) 48.0%, rgba(23, 17, 12, 0.005) 49.5%, rgba(23, 17, 12, 0.000) 51.0%); }
 .text { position: absolute; left: 72px; top: 0; bottom: 0; width: 500px; display: flex; flex-direction: column; justify-content: center; }
 .brand { display: flex; align-items: center; gap: 12px; font: 700 26px 'Cinzel Variable'; color: #e8c46a; letter-spacing: .02em; margin-bottom: 34px; }
 .brand svg { width: 40px; height: 40px; shape-rendering: crispEdges; }
+.brand.mark { margin-bottom: 22px; }
+.brand.mark ~ p { max-width: 330px; }
+.brand.mark svg { width: 72px; height: 72px; }
 h1 { margin: 0; font: 700 112px/0.95 'Cinzel Variable'; color: #f4e7c8; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
 p { margin: 26px 0 0; font: 400 30px/1.35 'Instrument Sans'; color: #d6c7a8; }
 </style></head><body><div class="shade"></div>
@@ -16,6 +21,8 @@ document.body.style.backgroundImage = `url(${q.get('img')})`;
 title.textContent = q.get('title');
 title.style.fontSize = `${q.get('size')}px`;
 line.textContent = q.get('line');
+// The site's own card has the name as its title already: only the logo above it.
+if (q.get('title') === brand.textContent) { brand.textContent = ''; brand.classList.add('mark'); document.querySelector('.shade').classList.add('narrow'); }
 brand.insertAdjacentHTML('afterbegin', await (await fetch('/resources/images/logo/osrs-events-logo-color.svg')).text());
 await Promise.all(['700 40px "Cinzel Variable"', '400 30px "Instrument Sans"'].map((f) => document.fonts.load(f)));
 await new Promise((r) => { const i = new Image(); i.onload = r; i.src = q.get('img'); });

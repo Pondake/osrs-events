@@ -6,9 +6,10 @@ import { chromium } from '@playwright/test';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SCENES = { battleship: 'battleship', bingo: 'bingo', snakes: 'snakes-ladders', 'ge-skill': 'skill-race', 'ge-drop': 'drop-race' };
-// Link previews for the guides: the same scene, pushed right (shift) and
+// Link previews: `default` for the site, the rest for the guides. The same scene, pushed right (shift) and
 // zoomed out to leave room for the title on the left.
 const OG = {
+    default: { scene: 'all', shift: 0.36, zoom: 0.88, size: 92, title: 'OSRS Events', line: 'Bingo, races, Battleship and Snakes & Ladders for your clan.' },
     bingo: { scene: 'bingo', shift: 0.5, zoom: 0.56, size: 112, title: 'Bingo', line: 'Kills, drops and quests on one card. Clear a line with your clan.' },
     'snakes-ladders': { scene: 'snakes', shift: 0.5, zoom: 0.6, size: 76, title: 'Snakes & Ladders', line: 'A task on every tile and a daily roll. Climb the ladders, dodge the snakes.' },
     'skill-race': { scene: 'ge-skill', shift: 0.35, zoom: 0.74, size: 76, title: 'Skill of the Week', line: 'One skill, one week. The XP comes straight from the hiscores.' },
