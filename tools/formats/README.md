@@ -1,6 +1,6 @@
 # Format images
 
-The low-poly scenes on the home page's format cards (`public/images/formats/`)
+The low-poly scenes on the home page's format cards and /about (`public/images/formats/`)
 and the link previews of the site and the format guides (`public/images/og/`). Each scene is
 a three.js module drawn once in headless Chromium. Everything in them is
 modelled here; no game artwork is used.
@@ -13,7 +13,8 @@ node tools/formats/render.mjs --og bingo   # one
 ```
 
 File names carry a hash of the image. For the home cards, put the printed
-paths into `formats` in `resources/js/Pages/Home.vue` and delete the old files.
+paths into `resources/js/Support/eventFormats.js` (`all` goes into
+`resources/js/Pages/About.vue`) and delete the old files.
 `--og` does both itself, through `resources/js/og-images.json`.
 
 Without Playwright's own Chromium, point `CHROMIUM` at a binary.

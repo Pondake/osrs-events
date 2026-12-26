@@ -234,6 +234,7 @@ import EventTime from '@/Components/EventTime.vue';
 import SectionDivider from '@/Components/SectionDivider.vue';
 import BetaBadge from '@/Components/BetaBadge.vue';
 import { eventTypeMeta } from '@/Support/eventTypes';
+import { EVENT_FORMATS } from '@/Support/eventFormats';
 import { useAuth } from '@/Composables/useAuth';
 import { useSiteLock } from '@/Composables/useSiteLock';
 import { useCurrentPage } from '@/Support/pageState';
@@ -272,13 +273,13 @@ const seo = {
 
 const { guideLinks, battleshipOpen } = useGuides();
 
-const formats = [
-    { key: 'bingo', image: '/images/formats/bingo-9b08a62f.webp', to: '/osrs-bingo', icon: 'i-lucide-grid-3x3', title: trans('home.feature_bingo_title'), description: trans('home.feature_bingo_desc') },
-    { key: 'snakes', image: '/images/formats/snakes-ladders-a0d29f80.webp', to: '/osrs-snakes-and-ladders', icon: 'i-lucide-dice-6', title: trans('home.feature_snakes_title'), description: trans('home.feature_snakes_desc') },
-    { key: 'skill_race', image: '/images/formats/skill-race-1c6fd5e8.webp', to: '/osrs-skill-race', icon: 'i-lucide-trophy', title: trans('home.feature_race_title'), description: trans('home.feature_race_desc') },
-    { key: 'drop_race', image: '/images/formats/drop-race-280d3e22.webp', to: '/osrs-drop-race', icon: 'i-lucide-swords', title: trans('home.feature_drop_title'), description: trans('home.feature_drop_desc') },
-    ...(battleshipOpen.value ? [{ key: 'battleship', image: '/images/formats/battleship-36596e59.webp', wide: true, beta: true, to: '/osrs-battleship', icon: 'i-lucide-ship', title: trans('home.feature_battleship_title'), description: trans('home.feature_battleship_desc') }] : []),
-];
+const formats = EVENT_FORMATS
+    .filter((format) => !format.beta || battleshipOpen.value)
+    .map((format) => ({
+        ...format,
+        title: trans(`home.feature_${format.key}_title`),
+        description: trans(`home.feature_${format.key}_desc`),
+    }));
 
 const guides = guideLinks.value.map((link) => ({
     key: link.key,
