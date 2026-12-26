@@ -118,7 +118,7 @@
 
         <!-- Whatever an admin adds in /admin/content/home. -->
         <section v-if="blocks.length">
-            <u-container class="max-w-4xl py-16">
+            <u-container class="max-w-4xl space-y-4 py-16">
                 <page-renderer :blocks="blocks" />
             </u-container>
         </section>

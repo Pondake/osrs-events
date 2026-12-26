@@ -59,7 +59,6 @@ final class LegalPages
     {
         return [
             ['type' => 'prose', 'props' => ['text' => 'OSRS Events is run by one person as a free, ad-free hobby project. This page says exactly what it stores about you and why. Last updated December 2026.']],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'What we store'],
@@ -77,7 +76,6 @@ final class LegalPages
                     ]]],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Staying signed in'],
@@ -85,7 +83,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'Being logged in means a session record, and a session record includes **your IP address and your browser\'s user-agent string** alongside your account. It is deleted when you log out, and a session you leave alone is discarded after **'.self::sessionLifetime().' of inactivity**, and that is the whole of how long it is kept. Admin actions are recorded with an IP address too; see below.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Notifications'],
@@ -96,7 +93,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'If your account has an email address, hosts of events you joined can also have the site email you when their event is paused, cancelled or started again. There is no marketing mail of any kind, and nothing else is ever sent to that address.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'The RuneLite plugin'],
@@ -110,7 +106,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'It never sends chat, other players\' names or your exact position. Disconnecting the plugin under Settings stops it immediately. What it already reported stays with your account, because the tiles it completed are built on it, and goes when your account does.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Teams and invites'],
@@ -121,7 +116,6 @@ final class LegalPages
                     ]]],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Counting visits'],
@@ -130,7 +124,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'Your IP address and browser are used to work out a code that keeps the page views of one visitor together. That code changes every month, and **the IP address itself is not stored** with the visits. The counter never receives your account, your OSRS names or the title of an event. The address of an event page does contain the id of that event.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'What we do not do'],
@@ -142,7 +135,6 @@ final class LegalPages
                     ]]],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Admin actions are logged'],
@@ -151,7 +143,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => '**Entries are deleted after 90 days.** That is the whole retention period, and it is the reason the paragraph above is a limit rather than an open ending.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Other services'],
@@ -167,7 +158,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'One more, only where a host has set it up: an event can be pointed at a **Discord webhook**, and when it is, that event\'s title and whether it has been paused or cancelled are posted into that server. That is a destination the host chooses, not us.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'How long things are kept'],
@@ -185,7 +175,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'The database is also backed up, so a deleted record can survive in a backup until that backup is replaced.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Your data is yours'],
@@ -198,7 +187,6 @@ final class LegalPages
                     ]]],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'callout',
                 'props' => [
@@ -216,7 +204,6 @@ final class LegalPages
     {
         return [
             ['type' => 'prose', 'props' => ['text' => 'Using OSRS Events means accepting what is on this page. It is a free hobby project, and these terms are written to match that rather than to sound like a law firm. Last updated August 2026.']],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Your account'],
@@ -229,7 +216,6 @@ final class LegalPages
                     ]]],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Joining somebody else\'s event'],
@@ -244,7 +230,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'None of that reaches beyond their event. A host is not an administrator: they cannot see your email address, your other events, or anything about your account you did not bring into theirs.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Running one'],
@@ -252,7 +237,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'The other side of the same paragraph. If you host an event, the people in it have trusted you with the list above, so run it the way you would want somebody else to run one you had joined, and do not use what you can see there for anything other than running it.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'Fair use'],
@@ -266,7 +250,6 @@ final class LegalPages
                     ]]],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'section',
                 'props' => ['title' => 'No guarantees'],
@@ -274,7 +257,6 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'This is provided as-is. It may go down, lose data, or change without warning, and it depends on outside services (Discord for login, the OSRS hiscores through Wise Old Man for scoring) that can be unavailable on their own schedule. Accounts that break these terms can be removed.']],
                 ],
             ],
-            ['type' => 'separator', 'props' => []],
             [
                 'type' => 'callout',
                 'props' => [
