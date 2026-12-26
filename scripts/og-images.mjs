@@ -5,9 +5,9 @@
  *     node scripts/og-images.mjs --preview <dir>   also writes each image at 400px wide
  *
  * Writes public/images/og/<name>-<hash>.png per variant and records the paths
- * in resources/js/og-images.json, which useSeoData reads: `default` for every
- * page without its own, `beta` for /beta. The format guides get theirs from
- * tools/formats (`node tools/formats/render.mjs --og`), in the same manifest.
+ * in resources/js/og-images.json, which useSeoData reads: `beta` for /beta. The
+ * site's `default` and the format guides get theirs from tools/formats
+ * (`node tools/formats/render.mjs --og`), in the same manifest.
  *
  * The content hash is in the file name because Discord, X and Reddit cache a
  * preview by its URL for days, and WhatsApp ignores an og:image whose URL has
@@ -66,12 +66,6 @@ const PROMISES = ['Free', 'No ads'];
 const FEATURES = ['Discord', 'RuneLite plugin', 'Wise Old Man'];
 
 const VARIANTS = [
-    {
-        name: 'default',
-        subtitle: 'Free events for your clan',
-        chips: TYPES,
-        art: snakesBoard,
-    },
     {
         name: 'beta',
         badge: 'Closed beta',
