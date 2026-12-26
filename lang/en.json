@@ -3659,6 +3659,7 @@
     "board.route_none": "No rolls were saved for this player. Rolls from before routes were added to the site are not kept.",
     "board.leaderboard_more": "Show all :count players",
     "board.leaderboard_fewer": "Show fewer",
+    "board.piece_rank": "#:rank on the leaderboard",
     "events.replay_open": "Replay",
     "events.replay_title": "Replay of the event",
     "events.replay_play": "Play",

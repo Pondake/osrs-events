@@ -1634,6 +1634,7 @@ const rankedPlayers = computed(() => [...livePlayers.value].sort((a, b) => {
 
     return ra !== rb ? ra - rb : b.current_position - a.current_position;
 }));
+const rankById = computed(() => new Map(rankedPlayers.value.map((p, i) => [p.id, i + 1])));
 const showOtherPlayers = ref(false);
 
 /**
@@ -2352,6 +2353,8 @@ function playersOnTile(position) {
             name: playerName(p),
             avatarUrl: p.team?.icon_url ?? p.team?.guild_icon_url ?? p.user?.avatar_url ?? null,
             isYou: isMyPlayerRow(p),
+            // The leaderboard is the live one, not the moment being replayed.
+            rank: replay.active.value ? null : rankById.value.get(p.id),
         }))
         // Only the first few get a face: the player being pointed at, then your own.
         .sort((a, b) => pieceRank(b) - pieceRank(a));
@@ -2695,7 +2698,7 @@ function contentPadding(tile) {
 
     if (! playersOnTile(tile.position).length) return rail ? 'sm:pt-4 pb-4' : 'sm:pt-4';
 
-    const bottom = rail ? 'pb-4 sm:pb-11' : 'sm:pb-7';
+    const bottom = rail ? 'pb-4 sm:pb-10' : 'sm:pb-6';
 
     if (! tile.task?.icon_url || isCurrentTile(tile)) return ['sm:pt-4', bottom];
 
