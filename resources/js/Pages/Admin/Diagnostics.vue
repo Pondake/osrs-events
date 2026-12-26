@@ -2,55 +2,92 @@
     <Head :title="$t('diagnostics.title')" />
 
     <admin-layout current="diagnostics" :title="$t('diagnostics.title')" :description="$t('diagnostics.description')">
-        <!-- The summary exists so the page answers its own question before
-             anyone reads a single row. Almost every visit here is somebody
-             asking "is it me or is it broken", and making them scan five
-             cards for one red line is the page failing at its only job. -->
-        <div class="mb-6 flex items-center gap-3 flex-wrap">
-            <u-badge
-                :color="overall === 'fail' ? 'error' : overall === 'warn' ? 'warning' : 'success'"
-                variant="subtle"
-                size="lg"
-                :icon="overall === 'fail' ? 'i-lucide-circle-x' : overall === 'warn' ? 'i-lucide-triangle-alert' : 'i-lucide-circle-check'"
-                :label="overallLabel"
-            />
+        <nav :ref="showCurrent" class="flex gap-1 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 border-b border-default" :aria-label="$t('diagnostics.title')">
+            <Link
+                v-for="tab in tabs"
+                :key="tab.href"
+                :href="tab.href"
+                :aria-current="tab.active ? 'page' : undefined"
+                class="flex min-h-11 items-center gap-2 px-3 py-2 rounded-t-md text-sm shrink-0 whitespace-nowrap border-b-2 -mb-px transition-colors sm:min-h-0"
+                :class="tab.active
+                    ? 'border-primary text-highlighted font-medium'
+                    : 'border-transparent text-muted hover:text-highlighted'"
+            >
+                <u-icon :name="tab.icon" class="size-4 shrink-0" />
+                {{ tab.label }}
+            </Link>
+        </nav>
 
-            <u-button
-                color="neutral"
-                variant="outline"
-                size="sm"
-                icon="i-lucide-refresh-cw"
-                :loading="refreshing"
-                :label="$t('diagnostics.refresh')"
-                @click="refresh"
-            />
-        </div>
+        <template v-if="! group">
+            <div class="flex items-center gap-3 flex-wrap">
+                <u-badge
+                    :color="badgeColor[overall]"
+                    variant="subtle"
+                    size="lg"
+                    :icon="toneIcon[overall]"
+                    :label="overallLabel"
+                />
 
-        <div class="space-y-6">
-            <u-card v-for="group in groups" :key="group.key">
-                <template #header>
-                    <div class="flex items-start justify-between gap-4 flex-wrap">
-                        <div class="flex items-start gap-3 min-w-0">
-                            <u-icon :name="group.icon" class="size-5 shrink-0 mt-0.5" :class="toneText[group.status]" />
-                            <div class="min-w-0">
-                                <p class="font-semibold text-highlighted">{{ group.label }}</p>
-                                <p class="text-sm text-muted">{{ group.description }}</p>
-                            </div>
+                <u-button
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    icon="i-lucide-refresh-cw"
+                    :loading="refreshing"
+                    :label="$t('diagnostics.refresh')"
+                    @click="refresh"
+                />
+            </div>
+
+            <u-card :ui="{ body: 'p-0 sm:p-0' }">
+                <div class="divide-y divide-default">
+                    <Link
+                        v-for="item in groups"
+                        :key="item.key"
+                        :href="`/admin/diagnostics/${item.key}`"
+                        class="flex items-center gap-3 px-4 py-4 sm:px-6 transition-colors hover:bg-elevated/50"
+                    >
+                        <u-icon :name="item.icon" class="size-5 shrink-0" :class="toneText[item.status]" />
+
+                        <div class="min-w-0 flex-1">
+                            <p class="font-medium text-highlighted">{{ item.label }}</p>
+                            <p v-if="problems(item)" class="text-sm text-muted">{{ problems(item) }}</p>
                         </div>
 
                         <u-badge
-                            :color="badgeColor[group.status]"
+                            :color="badgeColor[item.status]"
                             variant="subtle"
                             size="sm"
-                            :label="$t(`diagnostics.status_${group.status}`)"
+                            class="shrink-0"
+                            :label="$t(`diagnostics.status_${item.status}`)"
+                        />
+                        <u-icon name="i-lucide-chevron-right" class="size-4 shrink-0 text-dimmed" />
+                    </Link>
+                </div>
+            </u-card>
+        </template>
+
+        <template v-else>
+            <u-card>
+                <template #header>
+                    <div class="flex items-start justify-between gap-4 flex-wrap">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-highlighted">{{ $t('diagnostics.checks') }}</p>
+                            <p class="text-sm text-muted">{{ group.description }}</p>
+                        </div>
+
+                        <u-button
+                            color="neutral"
+                            variant="outline"
+                            size="sm"
+                            icon="i-lucide-refresh-cw"
+                            :loading="refreshing"
+                            :label="$t('diagnostics.refresh')"
+                            @click="refresh"
                         />
                     </div>
                 </template>
 
-                <!-- One row per check, and the row carries its own fix. A
-                     failure with no next step is the same dead end as no
-                     message at all — each of these has a completely different
-                     remedy and the page is the only place that knows which. -->
                 <div class="divide-y divide-default -my-2">
                     <div v-for="(check, index) in group.checks" :key="index" class="py-3 flex items-start gap-3">
                         <u-icon :name="toneIcon[check.status]" class="size-4 shrink-0 mt-0.5" :class="toneText[check.status]" />
@@ -61,11 +98,6 @@
                             <p v-if="check.fix" class="text-sm mt-1" :class="toneText[check.status]">
                                 {{ check.fix }}
                             </p>
-
-                            <!-- The one check with something behind it worth
-                                 a modal — see DiagnosticCheck's own `key` doc
-                                 for why this is keyed rather than matched on
-                                 the label. -->
                             <u-button
                                 v-if="check.key === 'wom_standings'"
                                 size="xs"
@@ -78,12 +110,15 @@
                         </div>
                     </div>
                 </div>
+            </u-card>
 
-                <!-- Per-group actions, under the checks they belong to rather
-                     than in one toolbar: the button that proves push works is
-                     only meaningful next to the push checks. -->
+            <u-card v-if="group.key !== 'rendering'">
+                <template #header>
+                    <p class="font-semibold text-highlighted">{{ $t('diagnostics.try_it') }}</p>
+                </template>
+
                 <template v-if="group.key === 'push'">
-                    <div class="mt-4 pt-4 border-t border-default space-y-3">
+                    <div class="space-y-3">
                         <p class="text-sm text-muted">{{ $t('diagnostics.test_push_desc') }}</p>
 
                         <div class="flex items-end gap-2 flex-wrap">
@@ -113,7 +148,7 @@
                 </template>
 
                 <template v-if="group.key === 'mail'">
-                    <div class="mt-4 pt-4 border-t border-default space-y-3">
+                    <div class="space-y-3">
                         <p class="text-sm text-muted">{{ $t('diagnostics.test_mail_desc') }}</p>
 
                         <u-button
@@ -127,7 +162,7 @@
                         />
                     </div>
 
-                    <div class="mt-4 pt-4 border-t border-default space-y-3">
+                    <div class="mt-6 pt-6 border-t border-default space-y-3">
                         <p class="text-sm text-muted">{{ $t('diagnostics.example_mail_desc') }}</p>
 
                         <div class="flex items-end gap-2 flex-wrap">
@@ -151,7 +186,7 @@
                 </template>
 
                 <template v-if="group.key === 'wom'">
-                    <div class="mt-4 pt-4 border-t border-default space-y-3">
+                    <div class="space-y-3">
                         <p class="text-sm text-muted">{{ $t('diagnostics.wom_check_desc') }}</p>
 
                         <form class="flex items-end gap-2 flex-wrap" @submit.prevent="checkWom">
@@ -173,7 +208,7 @@
                 </template>
 
                 <template v-if="group.key === 'schedule'">
-                    <div class="mt-4 pt-4 border-t border-default space-y-3">
+                    <div class="space-y-3">
                         <p class="text-sm text-muted">{{ $t('diagnostics.sweep_desc') }}</p>
 
                         <u-button
@@ -185,11 +220,6 @@
                             :label="$t('diagnostics.sweep_run')"
                             @click="runSweep"
                         />
-
-                        <!-- Command output verbatim, in a scroll box. Parsing
-                             it into something prettier would mean deciding
-                             which lines matter, and the reason to look at a
-                             dry run is the line nobody predicted. -->
                         <pre
                             v-if="sweepOutput"
                             class="text-xs bg-elevated rounded-md p-3 overflow-x-auto max-h-72 overflow-y-auto whitespace-pre"
@@ -197,7 +227,7 @@
                     </div>
                 </template>
             </u-card>
-        </div>
+        </template>
 
         <client-only>
             <standings-failures-modal v-model:open="showStandingsModal" />
@@ -206,8 +236,8 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, ref } from 'vue';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, defineAsyncComponent, nextTick, ref } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/Components/AdminLayout.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
@@ -218,6 +248,7 @@ const showStandingsModal = ref(false);
 
 const props = defineProps({
     groups: { type: Array, required: true },
+    section: { type: String, default: null },
     categories: { type: Array, default: () => [] },
     exampleMails: { type: Array, default: () => [] },
     myDevices: { type: Array, default: () => [] },
@@ -245,6 +276,28 @@ const badgeColor = {
     fail: 'error',
     info: 'neutral',
 };
+
+const group = computed(() => props.groups.find((item) => item.key === props.section) ?? null);
+
+const tabs = computed(() => [
+    { label: trans('diagnostics.overview'), icon: 'i-lucide-stethoscope', href: '/admin/diagnostics', active: ! group.value },
+    ...props.groups.map((item) => ({
+        label: item.label,
+        icon: item.icon,
+        href: `/admin/diagnostics/${item.key}`,
+        active: item.key === props.section,
+    })),
+]);
+
+/** On a phone the tabs scroll sideways, and the current one can start out of view. */
+function showCurrent(nav) {
+    nextTick(() => nav?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
+}
+
+const problems = (item) => item.checks
+    .filter((check) => ['fail', 'warn'].includes(check.status))
+    .map((check) => check.label)
+    .join(', ');
 
 /**
  * The page's own verdict, which is the worst verdict any group reached.

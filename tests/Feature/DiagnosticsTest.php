@@ -107,7 +107,26 @@ class DiagnosticsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Diagnostics')
+                ->where('section', null)
                 ->has('groups', 5));
+    }
+
+    #[Test]
+    public function every_group_has_a_page_of_its_own(): void
+    {
+        $admin = $this->admin();
+
+        $this->assertSame(DiagnosticsService::SECTIONS, array_column(app(DiagnosticsService::class)->all(), 'key'));
+
+        foreach (DiagnosticsService::SECTIONS as $section) {
+            $this->actingAs($admin)
+                ->get("/admin/diagnostics/{$section}")
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->where('section', $section));
+        }
+
+        $this->actingAs($admin)->get('/admin/diagnostics/nonsense')->assertNotFound();
+        $this->actingAs(User::factory()->create())->get('/admin/diagnostics/mail')->assertForbidden();
     }
 
     /**
