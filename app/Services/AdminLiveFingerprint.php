@@ -9,26 +9,29 @@ use App\Models\PluginCompletion;
 use App\Models\PluginRequestStat;
 use App\Models\PluginToken;
 use App\Models\Setting;
+use App\Models\Supporter;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\SupportersDemo;
 
 /**
  * What the live admin pages compare every few seconds to decide whether to
  * reload. Cheap aggregates only; the page fetches its real props itself.
  *
- * Both include the current minute: "seen 3 min ago", the online dot and the
+ * The first two include the current minute: "seen 3 min ago", the online dot and the
  * timeline's last bar move with the clock even when no row changed.
  */
 class AdminLiveFingerprint
 {
-    public const PAGES = ['dashboard', 'plugin'];
+    public const PAGES = ['dashboard', 'plugin', 'supporters'];
 
     public function for(string $page): string
     {
         return match ($page) {
             'dashboard' => $this->dashboard(),
             'plugin' => $this->plugin(),
+            'supporters' => $this->supporters(),
         };
     }
 
@@ -47,6 +50,15 @@ class AdminLiveFingerprint
             BoardInvite::open()->count(),
             AuditLog::count(),
             AuditLog::max('created_at'),
+        ]));
+    }
+
+    public function supporters(): string
+    {
+        return md5(implode('|', [
+            Supporter::count(),
+            Supporter::max('updated_at'),
+            ...SupportersDemo::kinds(),
         ]));
     }
 

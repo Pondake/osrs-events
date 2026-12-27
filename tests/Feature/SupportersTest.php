@@ -7,6 +7,8 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\Supporter;
 use App\Models\User;
+use App\Services\AdminLiveFingerprint;
+use App\Support\SupportersDemo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
@@ -50,15 +52,15 @@ class SupportersTest extends TestCase
         ]);
     }
 
-    /** @return array<int, array{role: string, supporters: array}> */
-    private function publicGroups(): array
+    /** @return array<int, array{id: string, name: string, kind: string, link: ?string, roles: string[]}> */
+    private function published(): array
     {
-        return $this->get('/supporters')->assertOk()->viewData('page')['props']['groups'];
+        return $this->get('/supporters')->assertOk()->viewData('page')['props']['supporters'];
     }
 
     private function publishedNames(): array
     {
-        return collect($this->publicGroups())->flatMap(fn ($g) => array_column($g['supporters'], 'name'))->unique()->values()->all();
+        return array_column($this->published(), 'name');
     }
 
     // ------------------------------------------------------------ public page
@@ -69,7 +71,7 @@ class SupportersTest extends TestCase
         $page = $this->get('/supporters')->assertOk()->viewData('page');
 
         $this->assertSame('Supporters', $page['component']);
-        $this->assertSame([], $page['props']['groups']);
+        $this->assertSame([], $page['props']['supporters']);
     }
 
     #[Test]
@@ -102,16 +104,12 @@ class SupportersTest extends TestCase
     }
 
     #[Test]
-    public function names_are_grouped_by_role_in_order(): void
+    public function everybody_is_listed_once_with_all_their_roles(): void
     {
         $this->supporter(['name' => 'Second', 'roles' => ['donor', 'tester'], 'sort_order' => 2]);
         $this->supporter(['name' => 'First', 'roles' => ['tester'], 'sort_order' => 1]);
 
-        $groups = collect($this->publicGroups())->mapWithKeys(fn ($g) => [$g['role'] => array_column($g['supporters'], 'name')]);
-
-        $this->assertSame(['tester', 'donor'], $groups->keys()->all());
-        $this->assertSame(['First', 'Second'], $groups['tester']);
-        $this->assertSame(['Second'], $groups['donor']);
+        $this->assertSame(['First' => ['tester'], 'Second' => ['tester', 'donor']], array_column($this->published(), 'roles', 'name'));
     }
 
     #[Test]
@@ -119,9 +117,9 @@ class SupportersTest extends TestCase
     {
         $this->supporter();
 
-        $row = $this->publicGroups()[0]['supporters'][0];
+        $row = $this->published()[0];
 
-        $this->assertSame(['id', 'kind', 'link', 'name'], collect($row)->keys()->sort()->values()->all());
+        $this->assertSame(['id', 'kind', 'link', 'name', 'roles'], collect($row)->keys()->sort()->values()->all());
     }
 
     // ------------------------------------------------------------ admin
@@ -226,7 +224,72 @@ class SupportersTest extends TestCase
         $this->actingAs($admin)->post('/admin/supporters', [...$payload, 'name' => 'Zezima'])->assertRedirect();
         $this->actingAs($admin)->post('/admin/supporters', [...$payload, 'name' => 'Odd', 'kind' => 'guild'])->assertSessionHasErrors('kind');
 
-        $kinds = collect($this->publicGroups()[0]['supporters'])->pluck('kind', 'name')->all();
+        $kinds = collect($this->published())->pluck('kind', 'name')->all();
         $this->assertSame(['Misfit Toys' => 'clan', 'Zezima' => 'person'], $kinds);
+    }
+
+    // ------------------------------------------------------------ demo
+
+    #[Test]
+    public function demo_supporters_are_shown_to_admins_only(): void
+    {
+        $this->supporter();
+        $admin = $this->admin();
+
+        foreach (['person', 'clan', 'person'] as $kind) {
+            $this->actingAs($admin)->post('/admin/supporters/demo', ['kind' => $kind, 'change' => 1])->assertRedirect();
+        }
+
+        $props = $this->actingAs($admin)->get('/supporters')->viewData('page')['props'];
+        $this->assertCount(4, $props['supporters']);
+        $this->assertSame(['person' => 2, 'clan' => 1], $props['manage']['demo']);
+
+        auth()->logout();
+        $this->assertSame(['Zezima'], $this->publishedNames());
+        $this->assertNull($this->get('/supporters')->viewData('page')['props']['manage']);
+        $this->assertSame(1, Supporter::count());
+    }
+
+    #[Test]
+    public function minus_takes_the_last_of_its_kind_and_never_a_real_supporter(): void
+    {
+        $this->supporter();
+        $admin = $this->admin();
+        SupportersDemo::add('person');
+        SupportersDemo::add('clan');
+
+        $this->actingAs($admin)->post('/admin/supporters/demo', ['kind' => 'person', 'change' => -1])->assertRedirect();
+        $this->assertSame(['clan'], SupportersDemo::kinds());
+
+        $this->actingAs($admin)->post('/admin/supporters/demo', ['kind' => 'person', 'change' => -1])->assertRedirect();
+        $this->assertSame(['clan'], SupportersDemo::kinds());
+
+        $this->actingAs($admin)->delete('/admin/supporters/demo')->assertRedirect();
+        $this->assertSame([], SupportersDemo::kinds());
+        $this->assertSame(1, Supporter::count());
+    }
+
+    #[Test]
+    public function only_an_admin_changes_the_demo(): void
+    {
+        $creator = $this->creator();
+
+        $this->actingAs($creator)->post('/admin/supporters/demo', ['kind' => 'person', 'change' => 1])->assertForbidden();
+        $this->actingAs($creator)->delete('/admin/supporters/demo')->assertForbidden();
+        $this->assertSame([], SupportersDemo::kinds());
+    }
+
+    #[Test]
+    public function the_live_version_moves_with_supporters_and_demo(): void
+    {
+        $fingerprints = app(AdminLiveFingerprint::class);
+        $empty = $fingerprints->supporters();
+
+        $this->supporter();
+        $one = $fingerprints->supporters();
+        SupportersDemo::add('clan');
+
+        $this->assertCount(3, array_unique([$empty, $one, $fingerprints->supporters()]));
+        $this->assertSame($fingerprints->supporters(), $fingerprints->for('supporters'));
     }
 }

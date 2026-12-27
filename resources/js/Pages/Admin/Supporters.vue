@@ -30,6 +30,8 @@
             <p v-if="!supporters.length" class="px-4 py-8 text-center text-muted text-sm">{{ $t('admin.no_supporters') }}</p>
         </div>
 
+        <supporters-demo :demo="demo" class="mt-6" />
+
         <client-only>
             <supporter-settings-modal v-model:open="showModal" :supporter="editingSupporter" :roles="roles" :kinds="kinds" />
         </client-only>
@@ -42,6 +44,8 @@ import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import AdminLayout from '@/Components/AdminLayout.vue';
+import SupportersDemo from '@/Components/SupportersDemo.vue';
+import { useAdminLive } from '@/Composables/useAdminLive';
 
 const SupporterSettingsModal = defineAsyncComponent(() => import('@/Components/SupporterSettingsModal.vue'));
 
@@ -49,7 +53,10 @@ defineProps({
     supporters: { type: Array, required: true },
     roles: { type: Array, required: true },
     kinds: { type: Array, required: true },
+    demo: { type: Object, required: true },
 });
+
+useAdminLive('supporters', ['supporters', 'demo']);
 
 const showModal = ref(false);
 const editingSupporter = ref(null);

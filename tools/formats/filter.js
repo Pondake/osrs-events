@@ -19,7 +19,7 @@ function hills(size, seed) {
     };
 }
 
-function views(THREE, renderer, scene, camera, steps) {
+function views(THREE, renderer, scene, camera, steps, { from, detail }) {
     const { width: w, height: h } = renderer.domElement;
     const take = () => { renderer.render(scene, camera); const c = canvas(w, h); ctx(c).drawImage(renderer.domElement, 0, 0); return ctx(c).getImageData(0, 0, w, h); };
     const ramp = new THREE.DataTexture(new Uint8Array(steps), steps.length, 1, THREE.RedFormat);
@@ -49,8 +49,9 @@ function views(THREE, renderer, scene, camera, steps) {
     const part = take();
     const far = new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
+        uniforms: { from: { value: from }, detail: { value: detail } },
         vertexShader: 'varying float d; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); d = -p.z; gl_Position = projectionMatrix * p; }',
-        fragmentShader: 'varying float d; void main() { float v = d * 8.0; gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0); }',
+        fragmentShader: 'varying float d; uniform float from; uniform float detail; void main() { float v = (d - from) * detail; gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0); }',
     });
     each(() => far);
     const depth = take();
@@ -65,9 +66,12 @@ const RIM = 14;
 const INK = 0.18;
 const SATURATION = 1.12;
 
-/** `k` makes lines and wash coarser, for a picture that is shown small. */
-export function drawn(THREE, renderer, scene, camera, k = 1) {
-    const { w, h, color, part, depth } = views(THREE, renderer, scene, camera, [135, 200, 255]);
+/**
+ * `k` makes lines and wash coarser, for a picture that is shown small. Distances are read from
+ * `from` on, up to 255 / `detail` units; `everywhere` draws the lines however far away a part is.
+ */
+export function drawn(THREE, renderer, scene, camera, k = 1, { from = 0, detail = 8, everywhere = false } = {}) {
+    const { w, h, color, part, depth } = views(THREE, renderer, scene, camera, [135, 200, 255], { from, detail });
     const src = color.data, id = part.data, dep = depth.data;
     const img = new ImageData(new Uint8ClampedArray(src), w, h), d = img.data;
     const broad = hills(130 * k, 3), grain = hills(9 * k, 5), slow = hills(60, 9);
@@ -81,7 +85,7 @@ export function drawn(THREE, renderer, scene, camera, k = 1) {
     }
 
     const reach = (x, y) => (Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))) * 4;
-    const far = (i) => (dep[i] + dep[i + 1] / 255) / 8;
+    const far = (i) => (dep[i] + dep[i + 1] / 255) / detail;
     const lines = new Uint8ClampedArray(d);
     const ring = (t) => Array.from({ length: 12 }, (_, n) => [Math.round(Math.cos(n * Math.PI / 6) * t), Math.round(Math.sin(n * Math.PI / 6) * t)]);
     const rings = Array.from({ length: 80 }, (_, t) => ring(t / 2));
@@ -99,14 +103,14 @@ export function drawn(THREE, renderer, scene, camera, k = 1) {
             const step = Math.abs(far(i) - far(j));
             // Beads of one paint in a row are one body; only a step in depth parts them.
             if (id[i] === id[j] && step < 0.16) continue;
-            if (Math.abs(src[i] - src[j]) + Math.abs(src[i + 1] - src[j + 1]) + Math.abs(src[i + 2] - src[j + 2]) < 24 && far(i) > 10) continue;
+            if (Math.abs(src[i] - src[j]) + Math.abs(src[i + 1] - src[j + 1]) + Math.abs(src[i + 2] - src[j + 2]) < 24 && !everywhere && far(i) > 10) continue;
             on = i;
             break;
         }
         // The outer line lies around the object, so thin parts keep their colour.
         else for (const px of [RIM / 2, RIM / 4]) for (const [a, b] of thick(px, x, y)) {
             const j = reach(x + a, y + b);
-            if (id[j + 3] > 128 && id[j] !== GLOW && far(j) < 12) on = j;
+            if (id[j + 3] > 128 && id[j] !== GLOW && (everywhere || far(j) < 12)) on = j;
         }
         if (on >= 0) lines.set([src[on] * INK, src[on + 1] * INK, src[on + 2] * INK, 255], i);
     }

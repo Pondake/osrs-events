@@ -1,0 +1,56 @@
+<!doctype html><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { camp, flames, supporter, LAYOUTS, frame, COUNTS, SPRITE, FEET } from './supporters.js';
+import { drawn } from './filter.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(2);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g]; };
+const shoot = ({ scene, camera }, w, h) => { renderer.setSize(w, h); renderer.render(scene, camera); return renderer.domElement; };
+const ink = ({ scene, camera }, w, h, k, reach) => { renderer.setSize(w, h); return drawn(THREE, renderer, scene, camera, k, { from: camera.position.length() - reach, detail: 127 / reach, everywhere: true }); };
+const webp = (c) => c.toDataURL('image/webp', 0.84);
+
+const FRAMES = 10, UNIT = 110;
+const LIGHTS = { dusk: null, 'glow-a': [-0.35, 1.05, 0.25], 'glow-b': [0.35, 1.5, 0.45] };
+const files = {};
+let place = null;
+
+const jobs = {
+    camp(name, light) {
+        const { w, h } = frame(LAYOUTS[name]);
+        const [c, g] = canvas(w, h);
+        g.drawImage(ink(camp(THREE, name, LIGHTS[light]), w, h, 0.55, 32), 0, 0, w, h);
+        files[`camp-${name}-${light}`] = webp(c);
+    },
+    // The flames, and where everything in this camp goes.
+    fire(name) {
+        const { w, h } = frame(LAYOUTS[name]), { slots, fire: f } = camp(THREE, name);
+        const x = Math.round(f.from * w), y = Math.round(f.top * h), fw = Math.round((f.to - f.from) * w), fh = Math.round((f.bottom - f.top) * h);
+        const [s, sg] = canvas(fw * FRAMES, fh);
+        for (let i = 0; i < FRAMES; i++) sg.drawImage(shoot(flames(THREE, name, i / FRAMES), w, h), x * 2, y * 2, fw * 2, fh * 2, i * fw, 0, fw, fh);
+        files[`fire-${name}`] = webp(s);
+        place = { w, h, slots, fire: { x: x / w, y: y / h, w: fw / w, h: fh / h } };
+    },
+    supporter(kind, i) {
+        const w = SPRITE[kind][0] * UNIT, h = SPRITE[kind][1] * UNIT;
+        for (const side of [1, -1]) for (const lit of [false, true]) {
+            const [c, g] = canvas(w, h);
+            g.drawImage(ink(supporter(THREE, kind, Number(i), side, lit), w, h, 0.75, 8), 0, 0, w, h);
+            files[`${kind}-${i}-${side === 1 ? 'left' : 'right'}${lit ? '-lit' : ''}`] = webp(c);
+        }
+    },
+};
+
+const [job, ...args] = (new URLSearchParams(location.search).get('job') ?? '').split(':');
+if (job) jobs[job](...args);
+window.result = {
+    files, place, sprite: SPRITE, feet: FEET, frames: FRAMES, counts: COUNTS,
+    jobs: [
+        ...Object.keys(LAYOUTS).flatMap((name) => [`fire:${name}`, ...Object.keys(LIGHTS).map((light) => `camp:${name}:${light}`)]),
+        ...Object.entries(COUNTS).flatMap(([kind, count]) => Array.from({ length: count }, (_, i) => `supporter:${kind}:${i}`)),
+    ],
+};
+</script></body>

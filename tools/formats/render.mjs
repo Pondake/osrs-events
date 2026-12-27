@@ -20,6 +20,7 @@ const OG = {
 };
 const og = process.argv.includes('--og');
 const art = process.argv.includes('--art');
+const supporters = process.argv.includes('--supporters');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const wanted = args.length ? args : Object.keys(og ? OG : SCENES);
 
@@ -38,7 +39,7 @@ const port = server.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 await mkdir(join(ROOT, 'public/images/formats'), { recursive: true });
 const shots = new Map();
-for (const scene of og || art ? [] : wanted) {
+for (const scene of og || art || supporters ? [] : wanted) {
     const page = await browser.newPage();
     page.on('pageerror', (e) => console.error(scene, e.message));
     await page.goto(`http://127.0.0.1:${port}/harness.html?scene=${scene}&${FRAMES[scene] ?? ''}`);
@@ -103,6 +104,40 @@ if (art) {
     const sorted = Object.fromEntries(ITEMS.filter((name) => manifest[name]).map((name) => [name, manifest[name]]));
     await writeFile(MANIFEST, `${JSON.stringify(sorted, null, 4)}\n`);
     console.log(`${Object.keys(sorted).length} objects`);
+}
+// The camp on /supporters, with everyone who can stand in it.
+if (supporters) {
+    const OUT = join(ROOT, 'public/images/supporters');
+    const run = async (job) => {
+        const page = await browser.newPage();
+        page.on('pageerror', (e) => console.error(job, e.message));
+        await page.goto(`http://127.0.0.1:${port}/supporters.html?job=${job}`, { waitUntil: 'commit' });
+        const result = await page.waitForFunction(() => window.result, null, { timeout: 120000 }).then((h) => h.jsonValue());
+        await page.close();
+        return result;
+    };
+    const { jobs, sprite, feet, frames, counts } = await run('');
+    const layouts = Object.fromEntries(jobs.filter((job) => job.startsWith('fire:')).map((job) => [job.slice(5), null]));
+    const files = {}, queue = [...jobs];
+    const draw = async () => {
+        for (let job = queue.shift(); job; job = queue.shift()) {
+            const { files: made, place } = await run(job);
+            Object.assign(files, made);
+            if (place) layouts[job.slice(5)] = place;
+        }
+    };
+    await Promise.all([draw(), draw(), draw(), draw()]);
+    await rm(OUT, { recursive: true, force: true });
+    await mkdir(OUT, { recursive: true });
+    const scene = { layouts, sprite, feet, frames, counts, files: {} };
+    for (const [name, data] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
+        const bytes = Buffer.from(data.split(',')[1], 'base64');
+        const file = `${name}-${createHash('md5').update(bytes).digest('hex').slice(0, 8)}.webp`;
+        await writeFile(join(OUT, file), bytes);
+        scene.files[name] = `/images/supporters/${file}`;
+    }
+    await writeFile(join(ROOT, 'resources/js/supporters-camp.json'), `${JSON.stringify(scene, (k, v) => (typeof v === 'number' ? Number(v.toFixed(4)) : v), 4)}\n`);
+    console.log(`${Object.keys(files).length} images`);
 }
 await browser.close();
 server.close();
