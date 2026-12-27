@@ -48,11 +48,21 @@
                     <u-button href="/events" color="primary" icon="i-lucide-compass" :label="$t('boards.browse_all')" />
                 </div>
 
-                <ul v-else class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default">
-                    <li v-for="entry in boards" :key="entry.board.id">
-                        <my-event-row :entry="entry" />
-                    </li>
-                </ul>
+                <div v-else class="space-y-10">
+                    <section v-for="group in groups" :key="group.key" :aria-labelledby="`mine-${group.key}`">
+                        <h2 :id="`mine-${group.key}`" class="mb-4 text-xl font-semibold text-highlighted">{{ $t(`boards.status_${group.key}`) }}</h2>
+                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            <board-card
+                                v-for="entry in group.entries"
+                                :key="entry.board.id"
+                                :board="{ ...entry.board, participants: entry.participants }"
+                                :standing="standingOf(entry)"
+                                :progress="progressOf(entry)"
+                                grouped
+                            />
+                        </div>
+                    </section>
+                </div>
 
                 <section v-if="deleted.length" class="mt-12">
                     <h2 class="text-xl font-bold text-highlighted mb-4">{{ $t('boards.mine_deleted') }}</h2>
@@ -88,9 +98,9 @@ import { computed, defineAsyncComponent, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { useAuth } from '@/Composables/useAuth';
+import BoardCard from '@/Components/BoardCard.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
-import MyEventRow from '@/Components/MyEventRow.vue';
-import { formatDate } from '@/Support/board';
+import { eventStatus, formatDate } from '@/Support/board';
 
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 
@@ -107,6 +117,34 @@ const breadcrumbs = [
     { label: trans('nav.events'), href: '/events' },
     { label: trans('boards.mine_title') },
 ];
+
+const groups = computed(() => {
+    const byStatus = { live: [], upcoming: [], ended: [] };
+
+    for (const entry of props.boards) {
+        const status = eventStatus(entry.board);
+        byStatus[status === 'paused' ? 'live' : status]?.push(entry);
+    }
+
+    return Object.entries(byStatus)
+        .map(([key, entries]) => ({ key, entries }))
+        .filter((group) => group.entries.length);
+});
+
+function standingOf({ progress, card, standing }) {
+    if (progress) return trans('boards.progress_tile', progress);
+    if (standing?.rank) return `#${standing.rank} ${trans('events.of_participants', { count: standing.participants })}`;
+    if (standing) return trans(standing.error ? `events.error_${standing.error}` : 'events.pending_sync');
+    if (card?.completed.length) return trans('bingo.squares_done', { done: card.completed.length, total: card.size ** 2 });
+
+    return null;
+}
+
+function progressOf({ progress, card }) {
+    if (progress) return progress.pct;
+
+    return card?.completed.length ? Math.round((card.completed.length / card.size ** 2) * 100) : null;
+}
 
 const filterTabs = computed(() => [
     { key: 'all', label: trans('events.mine_filter_all'), count: props.counts.all, href: '/my-events' },
