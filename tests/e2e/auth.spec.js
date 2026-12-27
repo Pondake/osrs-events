@@ -91,7 +91,7 @@ test('logging out returns to a signed-out site', async ({ page }) => {
 });
 
 test.describe('protected pages', () => {
-    for (const path of ['/my-events', '/settings/profile', '/settings/account', '/community', '/teams', '/admin', '/admin/users']) {
+    for (const path of ['/my-events', '/settings/profile', '/settings/account', '/teams', '/admin', '/admin/users']) {
         test(`${path} sends a signed-out visitor to the login form`, async ({ page }) => {
             await page.goto(path);
 

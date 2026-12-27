@@ -26,7 +26,6 @@ use App\Http\Controllers\BingoController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardInviteController;
 use App\Http\Controllers\BoardProgressController;
-use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\EventBlueprintController;
 use App\Http\Controllers\EventDraftController;
 use App\Http\Controllers\EventEmailsController;
@@ -482,7 +481,6 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
     Route::post('/push/subscriptions', [NotificationController::class, 'subscribe'])->name('push.subscribe');
     Route::delete('/push/subscriptions', [NotificationController::class, 'unsubscribe'])->name('push.unsubscribe');
 
-    Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
     Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
     // Declared above /teams/{team} so the literal segment wins the match —
     // it only collides with the PATCH/DELETE verbs today, but the next GET
@@ -640,6 +638,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
 // catch-all so a stale link redirects rather than 404ing as an unknown page.
 Route::redirect('/boards', '/events');
 Route::redirect('/my-boards', '/my-events');
+Route::redirect('/community', '/teams');
 Route::redirect('/boards/{path}', '/events/{path}')->where('path', '.*');
 
 // Walkthrough sign-in, local only; links come from `php artisan dev:login-link`.

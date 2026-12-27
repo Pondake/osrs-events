@@ -466,27 +466,7 @@ const navigation = computed(() => {
                 { label: trans('nav.browse_boards'), to: '/events', icon: 'i-lucide-compass' },
             ],
         },
-        {
-            label: trans('nav.community'),
-            icon: 'i-lucide-users-round',
-            // Same "group with a destination of its own" fix the Boards
-            // group got above, for the same reason: hovering/the chevron
-            // opens the children, a click on the label itself should go
-            // somewhere rather than only ever open a list.
-            to: '/community',
-            children: [
-                // Every signed-in account gets Teams. It used to be gated on
-                // isAdmin || isTeamManager, which was wrong in both
-                // directions: creating a team needs no permission at all
-                // (TeamController::store), and the page is now scoped to the
-                // teams you are actually in or share a Discord server with —
-                // so an ordinary player has both a reason to open it and
-                // something to see there.
-                { label: trans('nav.teams'), to: '/teams', icon: 'i-lucide-users' },
-                soon({ label: trans('nav.leaderboards'), icon: 'i-lucide-trophy' }),
-                soon({ label: trans('nav.clans'), icon: 'i-lucide-shield' }),
-            ],
-        },
+        { label: trans('nav.teams'), to: '/teams', icon: 'i-lucide-users' },
         { label: trans('nav.guides'), icon: 'i-lucide-book-open', children: guideChildren() },
     ];
 
