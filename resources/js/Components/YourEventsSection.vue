@@ -6,10 +6,10 @@
                 <p class="text-sm text-muted">{{ $t('events.hub_mine_desc') }}</p>
             </div>
             <u-button
-                v-if="total > events.length"
+                v-if="total"
                 href="/my-events"
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 color="primary"
                 trailing-icon="i-lucide-arrow-right"
                 :label="$t('events.hub_mine_all', { count: total })"
