@@ -428,10 +428,11 @@ test.describe('an admin on somebody else\'s board', () => {
     test('a player gets neither the menu row nor Edit', async ({ as }) => {
         const page = await visit(as, LADDER, 'member');
 
-        await open(page, 5);
+        // Past what play.spec.js can roll: the tile you stand on has no "Selected tile" card.
+        await open(page, 20);
         await expect(page.getByText('Selected tile')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
-        await tile(page, 6).getByRole('button').first().click({ button: 'right' });
+        await tile(page, 21).getByRole('button').first().click({ button: 'right' });
         await expect(page.getByRole('menuitem', { name: 'Show tile details' })).toBeVisible();
         await expect(page.getByRole('menuitem', { name: 'Edit this tile' })).toHaveCount(0);
     });
