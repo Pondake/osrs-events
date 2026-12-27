@@ -1709,7 +1709,7 @@
     "events.hub_mine": "Your events",
     "events.hub_mine_empty": "You're not in any event yet. Join one below, or create your own.",
     "events.hub_mine_desc": "Everything you host or play in, and what it needs from you next.",
-    "events.hub_mine_all": "All :count of yours",
+    "events.hub_mine_all": "My events (:count)",
     "events.hub_community": "Community events",
     "events.hub_community_desc": "Every public event on the site. Upcoming ones have a dashed edge.",
     "events.hub_community_empty": "No events match these filters.",

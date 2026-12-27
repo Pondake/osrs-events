@@ -47,6 +47,15 @@ test.describe('the events page for one type', () => {
         await expect(owner.getByRole('heading', { level: 2 })).toHaveText(['Community events', 'Your events']);
     });
 
+    test('your own events link to My events, also when all of them are shown', async ({ as }) => {
+        const member = await as('member');
+
+        await member.goto('/events');
+        await hydrated(member);
+        await member.getByRole('link', { name: /^My events \(\d+\)$/ }).click();
+        await expect(member).toHaveURL(/\/my-events$/);
+    });
+
     test('with only your own open, yours comes first', async ({ as }) => {
         const owner = await as('owner');
 
