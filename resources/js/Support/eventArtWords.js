@@ -150,8 +150,8 @@ export const SURE = {
     magnifier: 'hide and seek|verstoppertje|murder mystery|detective|sherlock|whodunnit|cluedo|the traitors|traitors|de verraders|among us|wie is de mol|who is the mole|secret agent|undercover',
     camera: 'screenshot contest|screenshot|screenshots|photo contest|photography|photo shoot|selfie|selfies|fotowedstrijd',
     palette: 'art contest|drawing contest|fan art|meme contest|paint night|bob ross|tekenwedstrijd|pictionary|skribbl',
-    cape: 'fashionscape|fashion|fashion show|fashion contest|best dressed|dress up|catwalk|drip check|outfit contest|transmog',
-    spoon: 'spoon bingo|spooned|big spoon|spoon race|spoons|spoon fed',
+    'cape rack mirror boots tophat mannequin': 'fashionscape|fashionscapes|fashion week|fashion police|best outfit|best fit|runway|dressed to kill|dress to impress|drip or drown|mogscape|fashion|fashion show|fashion contest|best dressed|dress up|catwalk|drip check|outfit contest|transmog',
+    'spoon spoons spoonheap spoonbowl spoontrophy': 'spooning|spoon season|spoon club|one kc|1 kc|first kc|spooned|big spoon|spoon race|spoons|spoon fed',
     horse: 'horse race|horse races|horse racing|derby day|kentucky derby|grand national|paardenrace',
     unicorn: 'unicorn race',
     basketball: 'basketball|march madness|nba|slam dunk|basketbal',
@@ -295,7 +295,6 @@ export const LOOSE = {
     key: 'key|keys|jail|prison',
     potato: 'potato|potatoes|spud|spuds',
     wheel: 'wheel|spin',
-    spoon: 'spoon|spoony',
     plane: 'pilot|pilots|airline|skies',
     bike: 'bike|bikes|biker|bikers',
     train: 'train|railway',
@@ -316,7 +315,9 @@ export const LOOSE = {
     camera: 'photo|photos|camera',
     palette: 'art|artist|paint|drawing|meme|memes',
     rainbow: 'rainbows',
-    cape: 'cape|capes|drip',
+    cape: 'cape|capes',
+    'cape rack mirror boots tophat mannequin': 'drip|outfit|outfits',
+    'spoon spoons spoonheap spoonbowl spoontrophy': 'spoon|spoony',
 };
 
 /** Words about the mood or the place, for when nothing clearer turns up. The first row that matches wins. */

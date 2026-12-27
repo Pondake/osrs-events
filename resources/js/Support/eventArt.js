@@ -29,6 +29,7 @@ export const ITEMS = [
     'umbrella', 'taco', 'sushi', 'icecream', 'donut', 'candy', 'bike', 'train', 'plane', 'globe',
     'gradcap', 'ring', 'ufo', 'dino', 'ninja', 'key', 'maze', 'excalibur', 'wine', 'broom',
     'medkit', 'impling', 'quiver', 'scythe', 'clover', 'potato', 'ski', 'surf',
+    'rack', 'mirror', 'boots', 'tophat', 'mannequin', 'spoons', 'spoonheap', 'spoonbowl', 'spoontrophy',
 ];
 
 /** Objects with letters or numbers on them, which cannot be mirrored. */
@@ -144,11 +145,11 @@ const BY_TYPE = {
 };
 
 const matcher = (words) => new RegExp(` (?:${words.split('|').sort((a, b) => b.length - a.length).join('|')})(?:e?s)?(?= )`, 'g');
-const rules = (words) => Object.entries(words).map(([item, list]) => [matcher(list), [item]]);
+const rules = (words) => Object.entries(words).map(([item, list]) => [matcher(list), item.split(' ')]);
 const SURE_RULES = rules(SURE);
 const LOOSE_RULES = rules(LOOSE);
 // A loose word right before one of these is the subject, whatever else is in the title.
-const THEMED_RULES = Object.entries(LOOSE).map(([item, list]) => [new RegExp(` (?:${list})(?= (?:night|hunt|hunting|mass|fest|quiz|contest) )`, 'g'), [item]]);
+const THEMED_RULES = Object.entries(LOOSE).map(([item, list]) => [new RegExp(` (?:${list})(?= (?:night|hunt|hunting|mass|fest|quiz|contest) )`, 'g'), item.split(' ')]);
 const VAGUE_RULES = VAGUE.map(([words, items]) => [matcher(words), items]);
 
 const split = (text) => text.split(/[ |]/);
