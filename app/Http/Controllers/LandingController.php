@@ -6,7 +6,9 @@ use App\Models\Event;
 use App\Models\Page;
 use App\Models\Supporter;
 use App\Models\User;
+use App\Support\SupportersDemo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -107,21 +109,23 @@ class LandingController extends Controller
      */
     public function supporters(): Response
     {
-        $supporters = Supporter::query()->published()->ordered()->get();
+        $isAdmin = (bool) Auth::user()?->isAdmin();
+
+        $supporters = Supporter::query()->published()->ordered()->get()->map(fn (Supporter $s) => [
+            'id' => $s->id,
+            'name' => $s->name,
+            'kind' => $s->kind,
+            'link' => $s->link,
+            'roles' => array_values(array_intersect(Supporter::ROLES, $s->roles ?? [])),
+        ])->all();
 
         return Inertia::render('Supporters', [
-            'groups' => collect(Supporter::ROLES)
-                ->map(fn (string $role) => [
-                    'role' => $role,
-                    'supporters' => $supporters
-                        ->filter(fn (Supporter $s) => in_array($role, $s->roles ?? [], true))
-                        ->map(fn (Supporter $s) => ['id' => $s->id, 'name' => $s->name, 'kind' => $s->kind, 'link' => $s->link])
-                        ->values()
-                        ->all(),
-                ])
-                ->filter(fn (array $group) => $group['supporters'] !== [])
-                ->values()
-                ->all(),
+            'supporters' => $isAdmin ? [...$supporters, ...SupportersDemo::supporters()] : $supporters,
+            'manage' => $isAdmin ? [
+                'roles' => Supporter::ROLES,
+                'kinds' => Supporter::KINDS,
+                'demo' => SupportersDemo::counts(),
+            ] : null,
         ]);
     }
 

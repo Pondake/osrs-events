@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Supporter;
+use App\Support\SupportersDemo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,7 @@ class SupporterController extends Controller
             ]),
             'roles' => Supporter::ROLES,
             'kinds' => Supporter::KINDS,
+            'demo' => SupportersDemo::counts(),
         ]);
     }
 
@@ -68,6 +70,30 @@ class SupporterController extends Controller
         $supporter->delete();
 
         return back()->with('board-save', trans('admin.supporter_deleted'));
+    }
+
+    /** One made-up supporter more or fewer, for the admin to see the camp fill up. */
+    public function demo(Request $request): RedirectResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+
+        $data = $request->validate([
+            'kind' => ['required', 'string', Rule::in(Supporter::KINDS)],
+            'change' => ['required', 'integer', Rule::in([1, -1])],
+        ]);
+
+        (int) $data['change'] === 1 ? SupportersDemo::add($data['kind']) : SupportersDemo::remove($data['kind']);
+
+        return back();
+    }
+
+    public function clearDemo(): RedirectResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+
+        SupportersDemo::clear();
+
+        return back();
     }
 
     /** @return array<string, mixed> */

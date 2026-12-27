@@ -565,6 +565,8 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
 
         Route::get('/supporters', [AdminSupporterController::class, 'index'])->name('supporters');
         Route::post('/supporters', [AdminSupporterController::class, 'store'])->name('supporters.store');
+        Route::post('/supporters/demo', [AdminSupporterController::class, 'demo'])->name('supporters.demo');
+        Route::delete('/supporters/demo', [AdminSupporterController::class, 'clearDemo'])->name('supporters.demo.clear');
         Route::patch('/supporters/{supporter}', [AdminSupporterController::class, 'update'])->name('supporters.update');
         Route::delete('/supporters/{supporter}', [AdminSupporterController::class, 'destroy'])->name('supporters.destroy');
 

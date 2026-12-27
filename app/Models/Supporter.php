@@ -15,7 +15,7 @@ class Supporter extends Model
 {
     use HasUuids;
 
-    /** In the order the public page groups them. */
+    /** In the order the public page names them. */
     public const ROLES = ['tester', 'ideas', 'donor'];
 
     public const KINDS = ['person', 'clan'];

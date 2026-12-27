@@ -1,0 +1,943 @@
+{
+    "layouts": {
+        "wide-6": {
+            "w": 1440,
+            "h": 640,
+            "slots": [
+                {
+                    "x": 0.3737,
+                    "y": 0.6301,
+                    "unit": 0.0561,
+                    "at": [
+                        -2.25,
+                        0.4
+                    ]
+                },
+                {
+                    "x": 0.6263,
+                    "y": 0.6301,
+                    "unit": 0.0561,
+                    "at": [
+                        2.25,
+                        0.4
+                    ]
+                },
+                {
+                    "x": 0.2497,
+                    "y": 0.5754,
+                    "unit": 0.0538,
+                    "at": [
+                        -4.65,
+                        -0.6
+                    ]
+                },
+                {
+                    "x": 0.7503,
+                    "y": 0.5754,
+                    "unit": 0.0538,
+                    "at": [
+                        4.65,
+                        -0.6
+                    ]
+                },
+                {
+                    "x": 0.1196,
+                    "y": 0.6359,
+                    "unit": 0.0564,
+                    "at": [
+                        -6.75,
+                        0.5
+                    ]
+                },
+                {
+                    "x": 0.8804,
+                    "y": 0.6359,
+                    "unit": 0.0564,
+                    "at": [
+                        6.75,
+                        0.5
+                    ]
+                }
+            ],
+            "fire": {
+                "x": 0.4451,
+                "y": 0.3156,
+                "w": 0.1104,
+                "h": 0.3344
+            }
+        },
+        "wide-16": {
+            "w": 1440,
+            "h": 784,
+            "slots": [
+                {
+                    "x": 0.3519,
+                    "y": 0.6334,
+                    "unit": 0.0549,
+                    "at": [
+                        -2.7,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.6481,
+                    "y": 0.6334,
+                    "unit": 0.0549,
+                    "at": [
+                        2.7,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.2037,
+                    "y": 0.6334,
+                    "unit": 0.0549,
+                    "at": [
+                        -5.4,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.7963,
+                    "y": 0.6334,
+                    "unit": 0.0549,
+                    "at": [
+                        5.4,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.4254,
+                    "y": 0.7585,
+                    "unit": 0.0552,
+                    "at": [
+                        -1.35,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.5746,
+                    "y": 0.7585,
+                    "unit": 0.0552,
+                    "at": [
+                        1.35,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.2763,
+                    "y": 0.7585,
+                    "unit": 0.0552,
+                    "at": [
+                        -4.05,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.7237,
+                    "y": 0.7585,
+                    "unit": 0.0552,
+                    "at": [
+                        4.05,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.2793,
+                    "y": 0.5101,
+                    "unit": 0.0545,
+                    "at": [
+                        -4.05,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.7207,
+                    "y": 0.5101,
+                    "unit": 0.0545,
+                    "at": [
+                        4.05,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.4264,
+                    "y": 0.5101,
+                    "unit": 0.0545,
+                    "at": [
+                        -1.35,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.5736,
+                    "y": 0.5101,
+                    "unit": 0.0545,
+                    "at": [
+                        1.35,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.1271,
+                    "y": 0.7585,
+                    "unit": 0.0552,
+                    "at": [
+                        -6.75,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.8729,
+                    "y": 0.7585,
+                    "unit": 0.0552,
+                    "at": [
+                        6.75,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.1322,
+                    "y": 0.5101,
+                    "unit": 0.0545,
+                    "at": [
+                        -6.75,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.8678,
+                    "y": 0.5101,
+                    "unit": 0.0545,
+                    "at": [
+                        6.75,
+                        -3
+                    ]
+                }
+            ],
+            "fire": {
+                "x": 0.4451,
+                "y": 0.4031,
+                "w": 0.1097,
+                "h": 0.2615
+            }
+        },
+        "wide-26": {
+            "w": 1440,
+            "h": 968,
+            "slots": [
+                {
+                    "x": 0.3535,
+                    "y": 0.6069,
+                    "unit": 0.0543,
+                    "at": [
+                        -2.7,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.6465,
+                    "y": 0.6069,
+                    "unit": 0.0543,
+                    "at": [
+                        2.7,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.207,
+                    "y": 0.6069,
+                    "unit": 0.0543,
+                    "at": [
+                        -5.4,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.793,
+                    "y": 0.6069,
+                    "unit": 0.0543,
+                    "at": [
+                        5.4,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.4262,
+                    "y": 0.7071,
+                    "unit": 0.0546,
+                    "at": [
+                        -1.35,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.5738,
+                    "y": 0.7071,
+                    "unit": 0.0546,
+                    "at": [
+                        1.35,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.2787,
+                    "y": 0.7071,
+                    "unit": 0.0546,
+                    "at": [
+                        -4.05,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.7213,
+                    "y": 0.7071,
+                    "unit": 0.0546,
+                    "at": [
+                        4.05,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.2817,
+                    "y": 0.5081,
+                    "unit": 0.0539,
+                    "at": [
+                        -4.05,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.7183,
+                    "y": 0.5081,
+                    "unit": 0.0539,
+                    "at": [
+                        4.05,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.4272,
+                    "y": 0.5081,
+                    "unit": 0.0539,
+                    "at": [
+                        -1.35,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.5728,
+                    "y": 0.5081,
+                    "unit": 0.0539,
+                    "at": [
+                        1.35,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.1312,
+                    "y": 0.7071,
+                    "unit": 0.0546,
+                    "at": [
+                        -6.75,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.8688,
+                    "y": 0.7071,
+                    "unit": 0.0546,
+                    "at": [
+                        6.75,
+                        3
+                    ]
+                },
+                {
+                    "x": 0.1362,
+                    "y": 0.5081,
+                    "unit": 0.0539,
+                    "at": [
+                        -6.75,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.8638,
+                    "y": 0.5081,
+                    "unit": 0.0539,
+                    "at": [
+                        6.75,
+                        -3
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.8086,
+                    "unit": 0.055,
+                    "at": [
+                        0,
+                        6
+                    ]
+                },
+                {
+                    "x": 0.3514,
+                    "y": 0.8086,
+                    "unit": 0.055,
+                    "at": [
+                        -2.7,
+                        6
+                    ]
+                },
+                {
+                    "x": 0.6486,
+                    "y": 0.8086,
+                    "unit": 0.055,
+                    "at": [
+                        2.7,
+                        6
+                    ]
+                },
+                {
+                    "x": 0.2029,
+                    "y": 0.8086,
+                    "unit": 0.055,
+                    "at": [
+                        -5.4,
+                        6
+                    ]
+                },
+                {
+                    "x": 0.7971,
+                    "y": 0.8086,
+                    "unit": 0.055,
+                    "at": [
+                        5.4,
+                        6
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.4138,
+                    "unit": 0.0535,
+                    "at": [
+                        0,
+                        -5.9
+                    ]
+                },
+                {
+                    "x": 0.3554,
+                    "y": 0.4138,
+                    "unit": 0.0535,
+                    "at": [
+                        -2.7,
+                        -5.9
+                    ]
+                },
+                {
+                    "x": 0.6446,
+                    "y": 0.4138,
+                    "unit": 0.0535,
+                    "at": [
+                        2.7,
+                        -5.9
+                    ]
+                },
+                {
+                    "x": 0.2108,
+                    "y": 0.4138,
+                    "unit": 0.0535,
+                    "at": [
+                        -5.4,
+                        -5.9
+                    ]
+                },
+                {
+                    "x": 0.7892,
+                    "y": 0.4138,
+                    "unit": 0.0535,
+                    "at": [
+                        5.4,
+                        -5.9
+                    ]
+                }
+            ],
+            "fire": {
+                "x": 0.4458,
+                "y": 0.4225,
+                "w": 0.1083,
+                "h": 0.2097
+            }
+        },
+        "tall-4": {
+            "w": 760,
+            "h": 660,
+            "slots": [
+                {
+                    "x": 0.3005,
+                    "y": 0.6195,
+                    "unit": 0.1023,
+                    "at": [
+                        -1.95,
+                        -0.2
+                    ]
+                },
+                {
+                    "x": 0.6995,
+                    "y": 0.6195,
+                    "unit": 0.1023,
+                    "at": [
+                        1.95,
+                        -0.2
+                    ]
+                },
+                {
+                    "x": 0.2287,
+                    "y": 0.7975,
+                    "unit": 0.1155,
+                    "at": [
+                        -2.35,
+                        2.8
+                    ]
+                },
+                {
+                    "x": 0.7713,
+                    "y": 0.7975,
+                    "unit": 0.1155,
+                    "at": [
+                        2.35,
+                        2.8
+                    ]
+                }
+            ],
+            "fire": {
+                "x": 0.3974,
+                "y": 0.353,
+                "w": 0.2066,
+                "h": 0.3182
+            }
+        },
+        "tall-10": {
+            "w": 760,
+            "h": 1106,
+            "slots": [
+                {
+                    "x": 0.2579,
+                    "y": 0.5014,
+                    "unit": 0.1053,
+                    "at": [
+                        -2.3,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.7421,
+                    "y": 0.5014,
+                    "unit": 0.1053,
+                    "at": [
+                        2.3,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.2561,
+                    "y": 0.5965,
+                    "unit": 0.106,
+                    "at": [
+                        -2.3,
+                        3.2
+                    ]
+                },
+                {
+                    "x": 0.7439,
+                    "y": 0.5965,
+                    "unit": 0.106,
+                    "at": [
+                        2.3,
+                        3.2
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.6839,
+                    "unit": 0.1067,
+                    "at": [
+                        0,
+                        6.1
+                    ]
+                },
+                {
+                    "x": 0.2606,
+                    "y": 0.3556,
+                    "unit": 0.1041,
+                    "at": [
+                        -2.3,
+                        -5
+                    ]
+                },
+                {
+                    "x": 0.7394,
+                    "y": 0.3556,
+                    "unit": 0.1041,
+                    "at": [
+                        2.3,
+                        -5
+                    ]
+                },
+                {
+                    "x": 0.2421,
+                    "y": 0.7724,
+                    "unit": 0.1075,
+                    "at": [
+                        -2.4,
+                        9
+                    ]
+                },
+                {
+                    "x": 0.7579,
+                    "y": 0.7724,
+                    "unit": 0.1075,
+                    "at": [
+                        2.4,
+                        9
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.8622,
+                    "unit": 0.1082,
+                    "at": [
+                        0,
+                        11.9
+                    ]
+                }
+            ],
+            "fire": {
+                "x": 0.3947,
+                "y": 0.3354,
+                "w": 0.2105,
+                "h": 0.1881
+            }
+        },
+        "tall-19": {
+            "w": 760,
+            "h": 1680,
+            "slots": [
+                {
+                    "x": 0.2569,
+                    "y": 0.3294,
+                    "unit": 0.1057,
+                    "at": [
+                        -2.3,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.7431,
+                    "y": 0.3294,
+                    "unit": 0.1057,
+                    "at": [
+                        2.3,
+                        0
+                    ]
+                },
+                {
+                    "x": 0.2551,
+                    "y": 0.3909,
+                    "unit": 0.1065,
+                    "at": [
+                        -2.3,
+                        3.2
+                    ]
+                },
+                {
+                    "x": 0.7449,
+                    "y": 0.3909,
+                    "unit": 0.1065,
+                    "at": [
+                        2.3,
+                        3.2
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.4475,
+                    "unit": 0.1072,
+                    "at": [
+                        0,
+                        6.1
+                    ]
+                },
+                {
+                    "x": 0.2597,
+                    "y": 0.2349,
+                    "unit": 0.1045,
+                    "at": [
+                        -2.3,
+                        -5
+                    ]
+                },
+                {
+                    "x": 0.7403,
+                    "y": 0.2349,
+                    "unit": 0.1045,
+                    "at": [
+                        2.3,
+                        -5
+                    ]
+                },
+                {
+                    "x": 0.241,
+                    "y": 0.5049,
+                    "unit": 0.1079,
+                    "at": [
+                        -2.4,
+                        9
+                    ]
+                },
+                {
+                    "x": 0.759,
+                    "y": 0.5049,
+                    "unit": 0.1079,
+                    "at": [
+                        2.4,
+                        9
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.5631,
+                    "unit": 0.1086,
+                    "at": [
+                        0,
+                        11.9
+                    ]
+                },
+                {
+                    "x": 0.2375,
+                    "y": 0.622,
+                    "unit": 0.1094,
+                    "at": [
+                        -2.4,
+                        14.8
+                    ]
+                },
+                {
+                    "x": 0.7625,
+                    "y": 0.622,
+                    "unit": 0.1094,
+                    "at": [
+                        2.4,
+                        14.8
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.6818,
+                    "unit": 0.1102,
+                    "at": [
+                        0,
+                        17.7
+                    ]
+                },
+                {
+                    "x": 0.2338,
+                    "y": 0.7424,
+                    "unit": 0.1109,
+                    "at": [
+                        -2.4,
+                        20.6
+                    ]
+                },
+                {
+                    "x": 0.7662,
+                    "y": 0.7424,
+                    "unit": 0.1109,
+                    "at": [
+                        2.4,
+                        20.6
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.8039,
+                    "unit": 0.1117,
+                    "at": [
+                        0,
+                        23.5
+                    ]
+                },
+                {
+                    "x": 0.23,
+                    "y": 0.8662,
+                    "unit": 0.1125,
+                    "at": [
+                        -2.4,
+                        26.4
+                    ]
+                },
+                {
+                    "x": 0.77,
+                    "y": 0.8662,
+                    "unit": 0.1125,
+                    "at": [
+                        2.4,
+                        26.4
+                    ]
+                },
+                {
+                    "x": 0.5,
+                    "y": 0.9294,
+                    "unit": 0.1133,
+                    "at": [
+                        0,
+                        29.3
+                    ]
+                }
+            ],
+            "fire": {
+                "x": 0.3947,
+                "y": 0.2196,
+                "w": 0.2118,
+                "h": 0.1244
+            }
+        }
+    },
+    "sprite": {
+        "person": [
+            2.4,
+            2.9
+        ],
+        "clan": [
+            3.4,
+            3.7
+        ]
+    },
+    "feet": 0.42,
+    "frames": 10,
+    "counts": {
+        "person": 16,
+        "clan": 8
+    },
+    "files": {
+        "camp-tall-10-dusk": "/images/supporters/camp-tall-10-dusk-293c42ec.webp",
+        "camp-tall-10-glow-a": "/images/supporters/camp-tall-10-glow-a-9aa70836.webp",
+        "camp-tall-10-glow-b": "/images/supporters/camp-tall-10-glow-b-f47b00ff.webp",
+        "camp-tall-19-dusk": "/images/supporters/camp-tall-19-dusk-3faade78.webp",
+        "camp-tall-19-glow-a": "/images/supporters/camp-tall-19-glow-a-c4b446cc.webp",
+        "camp-tall-19-glow-b": "/images/supporters/camp-tall-19-glow-b-c2c1fcac.webp",
+        "camp-tall-4-dusk": "/images/supporters/camp-tall-4-dusk-a4b43a66.webp",
+        "camp-tall-4-glow-a": "/images/supporters/camp-tall-4-glow-a-9aef1213.webp",
+        "camp-tall-4-glow-b": "/images/supporters/camp-tall-4-glow-b-2ff4e2fd.webp",
+        "camp-wide-16-dusk": "/images/supporters/camp-wide-16-dusk-05b0ab99.webp",
+        "camp-wide-16-glow-a": "/images/supporters/camp-wide-16-glow-a-439d83ed.webp",
+        "camp-wide-16-glow-b": "/images/supporters/camp-wide-16-glow-b-3052a311.webp",
+        "camp-wide-26-dusk": "/images/supporters/camp-wide-26-dusk-280c54fa.webp",
+        "camp-wide-26-glow-a": "/images/supporters/camp-wide-26-glow-a-3c2d7904.webp",
+        "camp-wide-26-glow-b": "/images/supporters/camp-wide-26-glow-b-3bc30bfd.webp",
+        "camp-wide-6-dusk": "/images/supporters/camp-wide-6-dusk-a391fe70.webp",
+        "camp-wide-6-glow-a": "/images/supporters/camp-wide-6-glow-a-6d312e51.webp",
+        "camp-wide-6-glow-b": "/images/supporters/camp-wide-6-glow-b-f009f065.webp",
+        "clan-0-left": "/images/supporters/clan-0-left-472abbbc.webp",
+        "clan-0-left-lit": "/images/supporters/clan-0-left-lit-217214fd.webp",
+        "clan-0-right": "/images/supporters/clan-0-right-254348df.webp",
+        "clan-0-right-lit": "/images/supporters/clan-0-right-lit-be84e3a3.webp",
+        "clan-1-left": "/images/supporters/clan-1-left-973ad034.webp",
+        "clan-1-left-lit": "/images/supporters/clan-1-left-lit-fb267fbd.webp",
+        "clan-1-right": "/images/supporters/clan-1-right-f9caf00c.webp",
+        "clan-1-right-lit": "/images/supporters/clan-1-right-lit-429e5a8b.webp",
+        "clan-2-left": "/images/supporters/clan-2-left-5ea60acd.webp",
+        "clan-2-left-lit": "/images/supporters/clan-2-left-lit-b91d06eb.webp",
+        "clan-2-right": "/images/supporters/clan-2-right-66862e1c.webp",
+        "clan-2-right-lit": "/images/supporters/clan-2-right-lit-75b2fb06.webp",
+        "clan-3-left": "/images/supporters/clan-3-left-c4302633.webp",
+        "clan-3-left-lit": "/images/supporters/clan-3-left-lit-4ceb0cba.webp",
+        "clan-3-right": "/images/supporters/clan-3-right-6da6fd13.webp",
+        "clan-3-right-lit": "/images/supporters/clan-3-right-lit-81e89bbd.webp",
+        "clan-4-left": "/images/supporters/clan-4-left-a3e88a77.webp",
+        "clan-4-left-lit": "/images/supporters/clan-4-left-lit-71f25789.webp",
+        "clan-4-right": "/images/supporters/clan-4-right-db267a6b.webp",
+        "clan-4-right-lit": "/images/supporters/clan-4-right-lit-e130ebe1.webp",
+        "clan-5-left": "/images/supporters/clan-5-left-98a0268e.webp",
+        "clan-5-left-lit": "/images/supporters/clan-5-left-lit-02dae737.webp",
+        "clan-5-right": "/images/supporters/clan-5-right-b8156e2a.webp",
+        "clan-5-right-lit": "/images/supporters/clan-5-right-lit-986ddde8.webp",
+        "clan-6-left": "/images/supporters/clan-6-left-0152618f.webp",
+        "clan-6-left-lit": "/images/supporters/clan-6-left-lit-5a33eae3.webp",
+        "clan-6-right": "/images/supporters/clan-6-right-a9142836.webp",
+        "clan-6-right-lit": "/images/supporters/clan-6-right-lit-c38bdcb7.webp",
+        "clan-7-left": "/images/supporters/clan-7-left-02479f8e.webp",
+        "clan-7-left-lit": "/images/supporters/clan-7-left-lit-5558261a.webp",
+        "clan-7-right": "/images/supporters/clan-7-right-d724539b.webp",
+        "clan-7-right-lit": "/images/supporters/clan-7-right-lit-8375434d.webp",
+        "fire-tall-10": "/images/supporters/fire-tall-10-acdda9b8.webp",
+        "fire-tall-19": "/images/supporters/fire-tall-19-1bea0f9b.webp",
+        "fire-tall-4": "/images/supporters/fire-tall-4-92b1db5e.webp",
+        "fire-wide-16": "/images/supporters/fire-wide-16-938a9f09.webp",
+        "fire-wide-26": "/images/supporters/fire-wide-26-0f90261b.webp",
+        "fire-wide-6": "/images/supporters/fire-wide-6-001c05e5.webp",
+        "person-0-left": "/images/supporters/person-0-left-2f71198c.webp",
+        "person-0-left-lit": "/images/supporters/person-0-left-lit-186d8edf.webp",
+        "person-0-right": "/images/supporters/person-0-right-2572c383.webp",
+        "person-0-right-lit": "/images/supporters/person-0-right-lit-636bf1df.webp",
+        "person-1-left": "/images/supporters/person-1-left-1cfd6303.webp",
+        "person-1-left-lit": "/images/supporters/person-1-left-lit-f8bb4f6c.webp",
+        "person-1-right": "/images/supporters/person-1-right-d9d18976.webp",
+        "person-1-right-lit": "/images/supporters/person-1-right-lit-0a810c3e.webp",
+        "person-10-left": "/images/supporters/person-10-left-77dfb32a.webp",
+        "person-10-left-lit": "/images/supporters/person-10-left-lit-62c9de4f.webp",
+        "person-10-right": "/images/supporters/person-10-right-ba10fec6.webp",
+        "person-10-right-lit": "/images/supporters/person-10-right-lit-ef70801e.webp",
+        "person-11-left": "/images/supporters/person-11-left-6ff2c71c.webp",
+        "person-11-left-lit": "/images/supporters/person-11-left-lit-24516c58.webp",
+        "person-11-right": "/images/supporters/person-11-right-1fb27c42.webp",
+        "person-11-right-lit": "/images/supporters/person-11-right-lit-4f511d73.webp",
+        "person-12-left": "/images/supporters/person-12-left-f52e0c16.webp",
+        "person-12-left-lit": "/images/supporters/person-12-left-lit-f8e53f5a.webp",
+        "person-12-right": "/images/supporters/person-12-right-224b486d.webp",
+        "person-12-right-lit": "/images/supporters/person-12-right-lit-eed2edaa.webp",
+        "person-13-left": "/images/supporters/person-13-left-c9d4e606.webp",
+        "person-13-left-lit": "/images/supporters/person-13-left-lit-52b9fc80.webp",
+        "person-13-right": "/images/supporters/person-13-right-47df998b.webp",
+        "person-13-right-lit": "/images/supporters/person-13-right-lit-bdb73c3e.webp",
+        "person-14-left": "/images/supporters/person-14-left-4d457ae5.webp",
+        "person-14-left-lit": "/images/supporters/person-14-left-lit-3b26ea96.webp",
+        "person-14-right": "/images/supporters/person-14-right-44b2a9ef.webp",
+        "person-14-right-lit": "/images/supporters/person-14-right-lit-735fc36f.webp",
+        "person-15-left": "/images/supporters/person-15-left-443990f2.webp",
+        "person-15-left-lit": "/images/supporters/person-15-left-lit-b9091af3.webp",
+        "person-15-right": "/images/supporters/person-15-right-a2e649d8.webp",
+        "person-15-right-lit": "/images/supporters/person-15-right-lit-9dd7ed93.webp",
+        "person-2-left": "/images/supporters/person-2-left-bb392a19.webp",
+        "person-2-left-lit": "/images/supporters/person-2-left-lit-b79e0bbb.webp",
+        "person-2-right": "/images/supporters/person-2-right-6136bc6d.webp",
+        "person-2-right-lit": "/images/supporters/person-2-right-lit-653541fe.webp",
+        "person-3-left": "/images/supporters/person-3-left-0b88eec2.webp",
+        "person-3-left-lit": "/images/supporters/person-3-left-lit-5e008ed1.webp",
+        "person-3-right": "/images/supporters/person-3-right-0f0802f2.webp",
+        "person-3-right-lit": "/images/supporters/person-3-right-lit-0f9dbcae.webp",
+        "person-4-left": "/images/supporters/person-4-left-e04ca6c7.webp",
+        "person-4-left-lit": "/images/supporters/person-4-left-lit-54259744.webp",
+        "person-4-right": "/images/supporters/person-4-right-1352f778.webp",
+        "person-4-right-lit": "/images/supporters/person-4-right-lit-b0be2832.webp",
+        "person-5-left": "/images/supporters/person-5-left-1dd14264.webp",
+        "person-5-left-lit": "/images/supporters/person-5-left-lit-1182e001.webp",
+        "person-5-right": "/images/supporters/person-5-right-eb858667.webp",
+        "person-5-right-lit": "/images/supporters/person-5-right-lit-3bce63c2.webp",
+        "person-6-left": "/images/supporters/person-6-left-57db5212.webp",
+        "person-6-left-lit": "/images/supporters/person-6-left-lit-c8f0f3aa.webp",
+        "person-6-right": "/images/supporters/person-6-right-424ce9df.webp",
+        "person-6-right-lit": "/images/supporters/person-6-right-lit-bd7f4345.webp",
+        "person-7-left": "/images/supporters/person-7-left-29aa1bad.webp",
+        "person-7-left-lit": "/images/supporters/person-7-left-lit-52a2179a.webp",
+        "person-7-right": "/images/supporters/person-7-right-bcbe7ded.webp",
+        "person-7-right-lit": "/images/supporters/person-7-right-lit-89092607.webp",
+        "person-8-left": "/images/supporters/person-8-left-be3a85cd.webp",
+        "person-8-left-lit": "/images/supporters/person-8-left-lit-343e51f7.webp",
+        "person-8-right": "/images/supporters/person-8-right-f498c72b.webp",
+        "person-8-right-lit": "/images/supporters/person-8-right-lit-91e0ce88.webp",
+        "person-9-left": "/images/supporters/person-9-left-101852a9.webp",
+        "person-9-left-lit": "/images/supporters/person-9-left-lit-59d98c9d.webp",
+        "person-9-right": "/images/supporters/person-9-right-bc03c01e.webp",
+        "person-9-right-lit": "/images/supporters/person-9-right-lit-83066ba7.webp"
+    }
+}
