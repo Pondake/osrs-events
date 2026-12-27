@@ -163,12 +163,7 @@ Route::middleware(['signed:relative', 'throttle:20,1'])->group(function () {
     Route::post('/event-emails/{user}', [EventEmailsController::class, 'stop'])->name('event-emails.stop');
 });
 
-// The beta tester's page. Public on purpose although it describes a closed
-// beta: the link is handed out in Discord to people who have not typed the
-// shared password yet, so a page behind the door would only be readable by
-// the people who no longer need it. It carries `noindex` instead — see
-// Beta.vue — and is deliberately absent from SitemapController.
-Route::get('/beta', [LandingController::class, 'beta'])->name('beta');
+Route::redirect('/beta', '/');
 
 // The short link to the Discord server — the one you can paste into a clan
 // chat or read out loud, which `discord.gg/<code>` is not.

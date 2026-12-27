@@ -8,7 +8,7 @@
  * its own.
  */
 /**
- * Tailwind classes shared by the guide pages, /about and /beta. Plain classes
+ * Tailwind classes shared by the guide pages and /about. Plain classes
  * rather than a scoped style: Tailwind v4 rejects `@apply` there.
  */
 export const GUIDE_PROSE = {

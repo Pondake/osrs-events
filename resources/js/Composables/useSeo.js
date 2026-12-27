@@ -4,7 +4,7 @@ import ogImages from '../og-images.json';
 
 const SITE_URL = 'https://osrs-events.com';
 const SITE_NAME = 'OSRS Events';
-// Written by scripts/og-images.mjs: variant name to a path with the image's
+// Written by tools/formats/render.mjs --og: variant name to a path with the image's
 // content hash in it, so a new image always gets a new URL.
 const DEFAULT_OG_IMAGE = 'default';
 
