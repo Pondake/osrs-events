@@ -1,10 +1,9 @@
 <template>
     <Link
         :href="`/events/${board.id}`"
-        class="group relative z-0 flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-default p-4 ring ring-default transition hover:ring-primary"
+        class="group flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-default p-4 ring ring-default transition hover:ring-primary"
         :class="{ 'outline-2 outline-dashed outline-primary/70 -outline-offset-2': markUpcoming && upcoming }"
     >
-        <event-art :event="board" class="absolute -bottom-1 right-1 -z-10 size-28" />
         <div class="flex items-start justify-between gap-3 text-xs">
             <event-kind :event="board" class="min-w-0" />
             <event-status v-if="!grouped || upcoming || status === 'paused'" :event="board" :countdown="upcoming" class="shrink-0" />
@@ -12,38 +11,40 @@
 
         <h3 class="mt-1.5 line-clamp-2 font-sans! text-base font-semibold text-highlighted break-words group-hover:text-primary">{{ board.title }}</h3>
 
-        <p v-if="board.start_date || board.end_date" class="mt-1 text-sm text-muted">
-            <event-date-span :start="board.start_date" :end="board.end_date" date-only />
-        </p>
-        <p v-if="access" class="mt-1 flex items-center gap-1.5 text-sm text-muted">
-            <u-icon :name="access.icon" class="size-4 shrink-0" />
-            {{ $t(access.labelKey) }}
-        </p>
-
-        <div v-if="progress != null" class="mt-3 mr-26 h-1.5 shrink-0 overflow-hidden rounded-full bg-muted">
-            <div class="h-full rounded-full" :class="status === 'ended' ? 'bg-inverted/30' : 'bg-primary'" :style="{ width: `${progress}%` }" />
-        </div>
-
-        <!-- The right margin keeps the text off the picture. -->
-        <div class="mt-auto mr-26 flex min-w-0 items-center gap-2 pt-3 text-xs text-muted">
-            <span v-if="standing" class="truncate text-sm font-medium tabular-nums text-highlighted">{{ standing }}</span>
-            <template v-else-if="hosts.length">
-                <span class="flex shrink-0 -space-x-2">
-                    <u-avatar
-                        v-for="host in hosts.slice(0, 3)"
-                        :key="host.id"
-                        :src="host.avatar ?? undefined"
-                        :alt="host.name"
-                        size="2xs"
-                        class="ring-2 ring-bg"
-                    />
-                </span>
-                <span class="truncate">{{ hosts.map((host) => host.name).join(', ') }}</span>
-            </template>
-            <template v-if="board.participants != null">
-                <span v-if="standing || hosts.length" aria-hidden="true">·</span>
-                <span class="shrink-0">{{ participantsLabel }}</span>
-            </template>
+        <div class="mt-1 flex grow gap-3">
+            <div class="flex min-w-0 grow flex-col">
+                <p v-if="board.start_date || board.end_date" class="text-sm text-muted">
+                    <event-date-span :start="board.start_date" :end="board.end_date" date-only />
+                </p>
+                <p v-if="access" class="mt-1 flex items-center gap-1.5 text-sm text-muted">
+                    <u-icon :name="access.icon" class="size-4 shrink-0" />
+                    {{ $t(access.labelKey) }}
+                </p>
+                <div v-if="progress != null" class="mt-3 h-1.5 shrink-0 overflow-hidden rounded-full bg-muted">
+                    <div class="h-full rounded-full" :class="status === 'ended' ? 'bg-inverted/30' : 'bg-primary'" :style="{ width: `${progress}%` }" />
+                </div>
+                <div class="mt-auto flex min-w-0 items-center gap-2 pt-3 text-xs text-muted">
+                    <span v-if="standing" class="truncate text-sm font-medium tabular-nums text-highlighted">{{ standing }}</span>
+                    <template v-else-if="hosts.length">
+                        <span class="flex shrink-0 -space-x-2">
+                            <u-avatar
+                                v-for="host in hosts.slice(0, 3)"
+                                :key="host.id"
+                                :src="host.avatar ?? undefined"
+                                :alt="host.name"
+                                size="2xs"
+                                class="ring-2 ring-bg"
+                            />
+                        </span>
+                        <span class="truncate">{{ hosts.map((host) => host.name).join(', ') }}</span>
+                    </template>
+                    <template v-if="board.participants != null">
+                        <span v-if="standing || hosts.length" aria-hidden="true">·</span>
+                        <span class="shrink-0">{{ participantsLabel }}</span>
+                    </template>
+                </div>
+            </div>
+            <event-art :event="board" class="-mt-4 -mr-3 -mb-5 size-28 shrink-0 self-end" />
         </div>
     </Link>
 </template>
