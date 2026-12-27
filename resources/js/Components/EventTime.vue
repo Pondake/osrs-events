@@ -43,6 +43,8 @@ const props = defineProps({
     at: { type: String, default: null },
     relative: { type: Boolean, default: false },
     capitalise: { type: Boolean, default: false },
+    // Day and month only; the time moves to the hover card.
+    dateOnly: { type: Boolean, default: false },
 });
 
 const open = ref(false);
@@ -50,7 +52,7 @@ const open = ref(false);
 const moment = computed(() => toMoment(props.at));
 
 // Says what the trigger does not: the date behind a countdown, or the countdown behind a date.
-const headline = computed(() => (props.relative
+const headline = computed(() => (props.relative || props.dateOnly
     ? `${formatWeekday(moment.value)} ${formatShort(moment.value)}`
     : `${formatWeekday(moment.value)}, ${relativeTime(moment.value)}`));
 
@@ -67,12 +69,14 @@ function cased(value) {
     return props.capitalise ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 }
 
-const text = computed(() => cased(props.relative ? relativeTime(moment.value) : formatShort(moment.value)));
+const text = computed(() => cased(props.relative ? relativeTime(moment.value) : formatShort(moment.value, { time: !props.dateOnly })));
 
 // The server cannot know the viewer's zone, so until mount the page says game time outright.
 const fallbackText = computed(() => cased(props.relative
     ? relativeTime(moment.value)
-    : `${formatShort(moment.value, { timeZone: 'UTC' })} UTC`));
+    : props.dateOnly
+        ? formatShort(moment.value, { timeZone: 'UTC', time: false })
+        : `${formatShort(moment.value, { timeZone: 'UTC' })} UTC`));
 
 // Hover cards ignore touch; a tap opens it, except inside a link where the tap navigates.
 function toggle(event) {

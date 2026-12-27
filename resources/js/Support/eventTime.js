@@ -27,9 +27,9 @@ export function viewerTimeZone() {
 
 /**
  * Short form for cards and headings: "19 Dec, 01:00", with the year only when
- * it is not this year.
+ * it is not this year. `time: false` leaves the clock out.
  */
-export function formatShort(date, { timeZone, now = new Date() } = {}) {
+export function formatShort(date, { timeZone, now = new Date(), time = true } = {}) {
     const zone = timeZone ?? viewerTimeZone();
     const yearOf = (d) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: zone }).format(d);
 
@@ -37,7 +37,7 @@ export function formatShort(date, { timeZone, now = new Date() } = {}) {
         day: 'numeric',
         month: 'short',
         year: yearOf(date) === yearOf(now) ? undefined : 'numeric',
-        ...clock(timeZone),
+        ...(time ? clock(timeZone) : {}),
         timeZone: zone,
     }).format(date);
 }
