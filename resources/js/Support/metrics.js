@@ -49,8 +49,7 @@ export function rankedByLabel(metric, kind) {
 /**
  * Grouped thousands for a race's gained value — XP runs into the millions
  * (and boss KC into the hundreds) and an unbroken run of digits can't be
- * read at a glance. Shared by SkillRace.vue, Boards/Mine.vue and
- * RacePreview.vue, which each had their own copy of the same one-liner.
+ * read at a glance.
  */
 export function formatMetricValue(value) {
     return new Intl.NumberFormat('en-GB').format(value ?? 0);

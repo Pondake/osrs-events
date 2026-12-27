@@ -441,19 +441,6 @@ class BattleshipService
             : null;
     }
 
-    /** What this account's team has fired so far, for the preview in a list of events. */
-    public function enemyWaters(Event $event, BattleSea $sea, User $user): array
-    {
-        $team = $sea->isDealt() ? $this->teamFor($event, $user) : null;
-        $state = $team === null ? null : $this->state($event, $sea);
-
-        return [
-            'size' => $sea->size,
-            'shots' => $state === null ? [] : array_values(array_filter($state['shots'], fn (array $shot) => $shot['teamId'] === $team->id)),
-            'ships' => $state === null ? [] : (collect($state['teams'])->firstWhere('id', '!=', $team->id)['ships'] ?? []),
-        ];
-    }
-
     /**
      * The battle as anyone may see it.
      *

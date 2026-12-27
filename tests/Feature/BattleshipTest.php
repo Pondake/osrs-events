@@ -616,21 +616,6 @@ class BattleshipTest extends TestCase
 
     // --------------------------------------------------------------- plugin
 
-    #[Test]
-    public function my_events_shows_what_my_team_fired_and_no_floating_ship(): void
-    {
-        $this->start();
-        $this->fireAll($this->reds, [0, 24, 25, 40]);
-        $this->fireAll($this->blues, [5]);
-
-        $this->actingAs($this->redMember)->post("/events/{$this->event->id}/join")->assertSessionHasNoErrors();
-        $battle = $this->actingAs($this->redMember)->get('/my-events')->assertOk()->inertiaProps('boards.0.battle');
-        $this->assertSame([0, 24, 25, 40], array_column($battle['shots'], 'position'));
-        $this->assertSame(['RAFT'], array_column(array_filter($battle['ships'], fn (array $ship) => $ship['position'] !== null), 'name'));
-
-        $this->actingAs($this->host)->get('/my-events')->assertInertia(fn (AssertableInertia $page) => $page->where('boards.0.battle.shots', [])->where('boards.0.battle.ships', []));
-    }
-
     private function report(User $user, string $name, int $kc = 1)
     {
         return $this->withHeader('Authorization', 'Bearer '.PluginToken::issueFor($user))->postJson('/api/plugin/v1/completions', [

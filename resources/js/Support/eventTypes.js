@@ -14,9 +14,7 @@ import { metricKindFor, metricLabel } from '@/Support/metrics';
 const EVENT_TYPE_META = {
     // Lucide has no snake icon — `worm` was the stand-in and read as neither
     // a snake nor anything else recognizable. `mdi:snake` is a real,
-    // filled snake glyph; pulled in `@iconify-json/mdi` for it specifically
-    // (that set also has `mdi:ladder`, kept in reserve — see BoardCard.vue
-    // if the mark ever needs to say "ladder" too, not just "snake").
+    // filled snake glyph; pulled in `@iconify-json/mdi` for it specifically.
     SNAKES_LADDERS: { icon: 'i-mdi-snake', label: 'events.type_snakes_ladders' },
     SKILL_RACE: { icon: 'i-lucide-trophy', label: 'events.type_skill_race' },
     DROP_RACE: { icon: 'i-lucide-swords', label: 'events.type_drop_race' },
