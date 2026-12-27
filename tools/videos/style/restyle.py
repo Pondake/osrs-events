@@ -146,9 +146,24 @@ def fill(what, heading):
     return [lambda t=t: st.clip(at(t), heading) for t in span(0.2, end)], 0.6, 2.8 - 0.2
 
 
+def fill_phone(what):
+    # No heading: on a phone the page's own stands right above it, and this one would be too small to read.
+    at, end = load('fill').clip(f'{what}-phone')
+
+    def frame(t):
+        im = at(t)
+        # The player's own buttons lie over the bottom corners; the strip keeps them off Edit and Save.
+        cv = st.background(im.width + 64, im.height + 168)
+        st.panel(cv, im, (32, 32), r=36)
+        return cv.convert('RGB')
+    return [lambda t=t: frame(t) for t in span(0.2, end)], 0.6, 2.8 - 0.2
+
+
 CLIPS = {
     'fill-board': lambda: fill('board', 'h-fill'),
     'fill-card': lambda: fill('card', 'h-fill-card'),
+    'fill-board-phone': lambda: fill_phone('board'),
+    'fill-card-phone': lambda: fill_phone('card'),
     'sl-board': lambda: simple('sl-video', 'h-sl', span(0.3, 19.6), 0.7, 0.0),
     'skill-race': lambda: simple('race', 'h-race', fast([(2.99, 3.63), (5.99, 6.64), (8.82, 9.49), (11.83, 12.51)]), 0.6, 0.0),
     'drop-race': lambda: simple('drop', 'h-drop', fast([(3.03, 3.73), (6.03, 6.73), (8.87, 9.57), (11.87, 12.57)]), 0.6, 0.0),

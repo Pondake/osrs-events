@@ -43,12 +43,23 @@
 
         <guide-fill id="fill" :title="$t('landing.bingo.fill_title')" :body="$t('landing.bingo.fill_body')" :items="fillPoints">
             <guide-screenshot
+                class="max-sm:hidden"
                 corners
-                src="/videos/fill-card-poster-be1ebceb.webp"
-                :videos="['/videos/fill-card-585fb876.webm', '/videos/fill-card-c423533b.mp4']"
+                src="/videos/fill-card-poster-bdc5bcb6.webp"
+                :videos="['/videos/fill-card-c3409eb5.webm', '/videos/fill-card-2a544daa.mp4']"
                 :width="1288"
                 :height="1376"
                 :alt="$t('landing.bingo.video_fill_alt')"
+            />
+            <!-- Recorded on a phone, for a phone. A hidden loop never scrolls into view, so it never loads. -->
+            <guide-screenshot
+                class="mx-auto max-w-sm sm:hidden"
+                corners
+                src="/videos/fill-card-phone-poster-b68c134c.webp"
+                :videos="['/videos/fill-card-phone-88633342.webm', '/videos/fill-card-phone-ecef54cd.mp4']"
+                :width="844"
+                :height="1568"
+                :alt="$t('landing.bingo.video_fill_phone_alt')"
             />
         </guide-fill>
 
