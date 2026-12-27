@@ -19,7 +19,7 @@ describe('event art', () => {
         ['Barrows Rush', 'graves'],
         ["K'ril & friends", 'demon'],
         ['Wintertodt Weekend', 'campfire'],
-        ['King Black Dragon mass', 'dragon'],
+        ['King Black Dragon mass', 'kbd'],
         ['Giant Mole Monday', 'mole'],
         ['TOA learners', 'pyramid'],
         ['Fishing Championship', 'fish'],
@@ -31,10 +31,10 @@ describe('event art', () => {
         ['ToA', 'pyramid'],
         ['CoX CM race', 'crystal'],
         ['tob trio', 'bat'],
-        ['KBD kc', 'dragon'],
+        ['KBD kc', 'kbd'],
         ['GOTR week', 'rune'],
-        ['Vorcath weekend', 'dragon'],
-        ['Zulra race', 'snake'],
+        ['Vorcath weekend', 'vorkath'],
+        ['Zulra race', 'zulrah'],
         ['Chrismas event', 'tree'],
         ['Hallowen bingo', 'pumpkin'],
         ['Colloseum', 'helm'],
@@ -70,7 +70,7 @@ describe('event art', () => {
 
     it('puts the title above the metric, and the metric above a vague title', () => {
         expect(art({ title: 'Bowling night', type: 'SKILL_RACE', metric: 'fishing' })).toBe('bowling');
-        expect(art({ title: 'Boss of the Week', type: 'DROP_RACE', metric: 'zulrah' })).toBe('snake');
+        expect(art({ title: 'Boss of the Week', type: 'DROP_RACE', metric: 'zulrah' })).toBe('zulrah');
         expect(art({ title: 'Winter bingo', description: 'Bowling comes later' })).not.toBe('bowling');
         expect(art({ title: 'Bingo 4', description: 'Bowling comes later' })).toBe('bowling');
     });
