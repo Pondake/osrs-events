@@ -77,3 +77,22 @@ for (const scheme of ['light', 'dark']) {
     }
     });
 }
+
+/** Two recordings of filling a board, and only the one made at this size plays. */
+for (const [device, width] of [['phone', 375], ['desktop', 1280]]) {
+    test(`the guides show the ${device} recording at ${width}px`, async ({ as }) => {
+        const page = await as('unreachable');
+
+        await page.setViewportSize({ width, height: 800 });
+
+        for (const path of ['/osrs-snakes-and-ladders', '/osrs-bingo']) {
+            await page.goto(path);
+            await hydrated(page);
+
+            const clip = page.locator('#fill video').filter({ visible: true });
+
+            await expect(clip).toHaveCount(1);
+            await expect(clip).toHaveAttribute('poster', device === 'phone' ? /-phone-poster-/ : /fill-(board|card)-poster-/);
+        }
+    });
+}

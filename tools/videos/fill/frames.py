@@ -8,6 +8,7 @@ def clip(what):
     d = json.load(open(os.path.join(HERE, f'frames-{what}.json')))
     times = [(m['t'] - d['t0']) / d['K'] for m in d['meta']]
     b, pad = d['box'], 14
+    phone = what.endswith('-phone')
     crop = [round(v * d['ZOOM']) for v in (b['x'] - pad, b['y'] - pad, b['x'] + b['width'] + pad, b['y'] + b['height'] + pad)]
 
     # Filling the rest plays FAST times faster.
@@ -18,7 +19,10 @@ def clip(what):
         if t > start:
             t = min(start + (t - start) * FAST, stop) if t < stop - saved else t + saved
         i = max(0, bisect.bisect_right(times, t) - 1)
-        im = Image.open(os.path.join(HERE, f'frames-{what}', d['meta'][i]['file'])).convert('RGB').crop(crop)
+        im = Image.open(os.path.join(HERE, f'frames-{what}', d['meta'][i]['file'])).convert('RGB')
+        if phone:
+            return im
+        im = im.crop(crop)
         return im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS)
 
     return at, times[-1] - saved

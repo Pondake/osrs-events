@@ -85,12 +85,23 @@
 
         <guide-fill id="fill" :title="$t('landing.snakes.fill_title')" :body="$t('landing.snakes.fill_body')" :items="fillPoints">
             <guide-screenshot
+                class="max-sm:hidden"
                 corners
-                src="/videos/fill-board-poster-aa565b66.webp"
-                :videos="['/videos/fill-board-1cdd0e21.webm', '/videos/fill-board-5db3b47f.mp4']"
+                src="/videos/fill-board-poster-9bc7b8c8.webp"
+                :videos="['/videos/fill-board-8eea11c7.webm', '/videos/fill-board-ee3dc8ea.mp4']"
                 :width="1288"
                 :height="1376"
                 :alt="$t('landing.snakes.video_fill_alt')"
+            />
+            <!-- Recorded on a phone, for a phone. A hidden loop never scrolls into view, so it never loads. -->
+            <guide-screenshot
+                class="mx-auto max-w-sm sm:hidden"
+                corners
+                src="/videos/fill-board-phone-poster-d71952cd.webp"
+                :videos="['/videos/fill-board-phone-f2c25c28.webm', '/videos/fill-board-phone-1e7da8ac.mp4']"
+                :width="844"
+                :height="1568"
+                :alt="$t('landing.snakes.video_fill_phone_alt')"
             />
         </guide-fill>
 
