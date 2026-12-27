@@ -35,6 +35,12 @@ describe('event art', () => {
         ['GOTR week', 'rune'],
         ['Vorcath weekend', 'vorkath'],
         ['Zulra race', 'zulrah'],
+        ['Tilerace 4', 'tiles'],
+        ['Spin the wheel', 'wheel'],
+        ['Clan Raffle', 'ticket'],
+        ['Fashionscape Contest', 'cape'],
+        ['Spooned bingo', 'spoon'],
+        ['Hide & Seek', 'magnifier'],
         ['Chrismas event', 'tree'],
         ['Hallowen bingo', 'pumpkin'],
         ['Colloseum', 'helm'],
@@ -94,11 +100,11 @@ describe('event art', () => {
     });
 
     it.each([
-        ['BINGO', ['card', 'drum', 'balls']],
-        ['SNAKES_LADDERS', ['climb', 'dice', 'ladder']],
+        ['BINGO', ['card', 'drum', 'dabber']],
+        ['SNAKES_LADDERS', ['climb', 'snakeboard', 'ladder']],
         ['BATTLESHIP', ['ship', 'cannon']],
     ])('shows the game itself when a %s says nothing else', (type, items) => {
-        for (const title of ['Misfit Toys', 'Weekend event', 'Friday night grind', 'Iron Ravens vs Holy Foxes', '']) {
+        for (const title of ['Misfit Toys', 'Snakes & Ladders', 'Snakes and Ladders #3', 'Weekend event', 'Friday night grind', 'Iron Ravens vs Holy Foxes', '']) {
             for (let i = 0; i < 20; i++) expect(items).toContain(eventArt({ id: `${i}`, type, title }).item);
         }
     });
@@ -106,7 +112,7 @@ describe('event art', () => {
     it('never mirrors an object with numbers on it', () => {
         for (let i = 0; i < 60; i++) {
             const { item, mirrored } = eventArt({ id: `${i}`, type: 'BINGO', title: 'Bingo' });
-            if (item === 'balls') expect(mirrored).toBe(false);
+            if (item === 'card' || item === 'dabber') expect(mirrored).toBe(false);
         }
     });
 

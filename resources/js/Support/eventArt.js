@@ -17,17 +17,22 @@ export const ITEMS = [
     'chicken', 'eagle', 'kraken', 'scorpion', 'scarab', 'ghost', 'graves', 'volcano', 'crystal', 'ice', 'pyramid',
     'helm', 'flower', 'moon', 'chest', 'scroll', 'coins', 'trophy', 'crown', 'lamp', 'flags', 'hourglass', 'cannon',
     'bomb', 'cake', 'beer', 'partyhat', 'tree', 'snowman', 'pumpkin', 'egg', 'fireworks', 'sun', 'mushroom',
-    'bowling', 'football', 'cards', 'banana', 'rocket', 'music', 'pizza', 'dice', 'ladder', 'balls', 'drum', 'climb', 'card',
+    'bowling', 'football', 'cards', 'banana', 'rocket', 'music', 'pizza', 'dice', 'ladder', 'drum', 'climb', 'card',
     'anchor', 'crab', 'penguin', 'bat', 'goblin', 'gnome', 'star', 'frog', 'duck', 'book', 'chess', 'popcorn',
     'coffee', 'burger', 'gamepad', 'car', 'golf',
     'vorkath', 'blackdragon', 'kbd', 'reddragon', 'hydra', 'zulrah', 'hueycoatl', 'leviathan', 'skotizo',
     'nex', 'duke', 'giant', 'mossgiant', 'graardor', 'dagannoth', 'corp', 'hellhound', 'cerberus',
     'callisto', 'brutus', 'smokedevil', 'whisperer', 'araxxor', 'sarachnis', 'multicannon', 'sandcrab', 'tbow',
     'warhammer', 'slayerhelm', 'vetion', 'hespori', 'mimic', 'greataxe',
+    'dabber', 'snakeboard', 'tiles', 'pool', 'wheel', 'ticket', 'magnifier', 'camera', 'palette', 'cape',
+    'spoon', 'horse', 'unicorn', 'basketball', 'tennis', 'baseball', 'glove', 'dumbbell', 'rainbow', 'storm',
+    'umbrella', 'taco', 'sushi', 'icecream', 'donut', 'candy', 'bike', 'train', 'plane', 'globe',
+    'gradcap', 'ring', 'ufo', 'dino', 'ninja', 'key', 'maze', 'excalibur', 'wine', 'broom',
+    'medkit', 'impling', 'quiver', 'scythe', 'clover', 'potato', 'ski', 'surf',
 ];
 
 /** Objects with letters or numbers on them, which cannot be mirrored. */
-const READABLE = new Set(['podium', 'balls', 'cards']);
+const READABLE = new Set(['podium', 'cards', 'card', 'dabber']);
 
 const METRICS = {
     overall: ['podium', 'lamp', 'trophy'],
@@ -131,8 +136,8 @@ const METRICS = {
 
 /** Per type, for a title that says nothing: always the game itself. */
 const BY_TYPE = {
-    BINGO: ['card', 'drum', 'balls'],
-    SNAKES_LADDERS: ['climb', 'dice', 'ladder'],
+    BINGO: ['card', 'drum', 'dabber'],
+    SNAKES_LADDERS: ['climb', 'snakeboard', 'ladder'],
     SKILL_RACE: ['podium'],
     DROP_RACE: ['chest'],
     BATTLESHIP: ['ship', 'cannon'],
@@ -169,7 +174,10 @@ function normalise(text) {
         .normalize('NFD')
         .replace(/[\u0300-\u036f'’`]/g, '')
         .toLowerCase()
+        .replace(/&/g, ' and ')
         .replace(/[^a-z0-9]+/g, ' ')
+        // The game's own name says no more than its type does.
+        .replace(/\bsnakes? (?:and |n |en )?ladders?\b/g, '')
         .trim();
 }
 
