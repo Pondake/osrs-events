@@ -112,11 +112,7 @@ class EnsureSiteUnlocked
         // `pages.show` and needs naming here in its own right.
         'about',
         'supporters',
-        // The one page written FOR the person standing at the door. Behind
-        // it, it would only ever be read by people already through.
-        'beta',
-        // The Discord short link, for the same reason and more sharply: the
-        // server is where somebody without the password goes to ask for it.
+        // The Discord short link: the server is where somebody without the password goes to ask for it.
         // A door that redirects that link back to itself is a closed loop.
         'discord',
         'sitemap',

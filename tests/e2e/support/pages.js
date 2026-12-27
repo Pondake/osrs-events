@@ -25,7 +25,6 @@ export const PAGES = {
         '/osrs-skill-race',
         '/osrs-drop-race',
         '/about',
-        '/beta',
         '/privacy',
         '/terms',
         '/events',
