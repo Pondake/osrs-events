@@ -4,13 +4,9 @@
         class="group relative z-0 flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-default p-4 ring ring-default transition hover:ring-primary"
         :class="{ 'outline-2 outline-dashed outline-primary/70 -outline-offset-2': markUpcoming && upcoming }"
     >
-        <u-icon
-            v-if="typeIcon"
-            :name="typeIcon"
-            class="absolute -bottom-3 -right-3 -z-10 size-24 text-muted opacity-20 pointer-events-none"
-        />
+        <event-art :event="board" class="absolute -bottom-1 right-1 -z-10 size-28" />
         <div class="flex items-start justify-between gap-3 text-xs">
-            <span class="min-w-0 text-muted">{{ kind }}</span>
+            <event-kind :event="board" class="min-w-0" />
             <event-status v-if="!grouped || upcoming || status === 'paused'" :event="board" :countdown="upcoming" class="shrink-0" />
         </div>
 
@@ -24,12 +20,12 @@
             {{ $t(access.labelKey) }}
         </p>
 
-        <div v-if="progress != null" class="mt-3 mr-20 h-1.5 shrink-0 overflow-hidden rounded-full bg-muted">
+        <div v-if="progress != null" class="mt-3 mr-26 h-1.5 shrink-0 overflow-hidden rounded-full bg-muted">
             <div class="h-full rounded-full" :class="status === 'ended' ? 'bg-inverted/30' : 'bg-primary'" :style="{ width: `${progress}%` }" />
         </div>
 
-        <!-- The right margin keeps the text off the type icon. -->
-        <div class="mt-auto mr-20 flex min-w-0 items-center gap-2 pt-3 text-xs text-muted">
+        <!-- The right margin keeps the text off the picture. -->
+        <div class="mt-auto mr-26 flex min-w-0 items-center gap-2 pt-3 text-xs text-muted">
             <span v-if="standing" class="truncate text-sm font-medium tabular-nums text-highlighted">{{ standing }}</span>
             <template v-else-if="hosts.length">
                 <span class="flex shrink-0 -space-x-2">
@@ -57,8 +53,9 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { transChoice } from 'laravel-vue-i18n';
 import { eventStatus, BOARD_ACCESS_META } from '@/Support/board';
-import { eventKindLine, eventTypeMeta } from '@/Support/eventTypes';
+import EventArt from '@/Components/EventArt.vue';
 import EventDateSpan from '@/Components/EventDateSpan.vue';
+import EventKind from '@/Components/EventKind.vue';
 import EventStatus from '@/Components/EventStatus.vue';
 
 const props = defineProps({
@@ -72,8 +69,6 @@ const props = defineProps({
     progress: { type: Number, default: null },
 });
 
-const typeIcon = computed(() => eventTypeMeta(props.board.type)?.icon);
-const kind = computed(() => eventKindLine(props.board));
 const status = computed(() => eventStatus(props.board));
 const upcoming = computed(() => (props.markUpcoming || props.grouped) && status.value === 'upcoming');
 const access = computed(() => (props.board.access_mode === 'OPEN' ? null : BOARD_ACCESS_META[props.board.access_mode]));

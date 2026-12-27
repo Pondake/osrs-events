@@ -9,7 +9,7 @@ import * as THREE from 'three';
 await Promise.all(['700 40px "Cinzel Variable"', '400 40px "Instrument Sans"', '700 40px "Instrument Sans"'].map((f) => document.fonts.load(f)));
 const q = new URLSearchParams(location.search);
 const w = Number(q.get('w') ?? 960), h = Number(q.get('h') ?? 540);
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(2); renderer.setSize(w, h);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -20,10 +20,12 @@ const shift = Number(q.get('shift') ?? 0);
 camera.zoom = Number(q.get('zoom') ?? 1);
 if (shift) { camera.aspect = (w * (1 + shift)) / h; camera.setViewOffset(w * (1 + shift), h, 0, 0, w, h); camera.updateProjectionMatrix(); }
 camera.updateProjectionMatrix();
-renderer.render(scene, camera);
+// ?drawn=1 turns the render into a drawing, with coarser lines the higher the number.
+const picture = q.has('drawn') ? (await import('./filter.js')).drawn(THREE, renderer, scene, camera, Number(q.get('drawn'))) : renderer.domElement;
+if (!q.has('drawn')) renderer.render(scene, camera);
 // Rendered at twice the size and scaled down: smoother edges than MSAA alone.
 const out = document.createElement('canvas'); out.width = w; out.height = h;
 const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
-g.drawImage(renderer.domElement, 0, 0, w, h);
+g.drawImage(picture, 0, 0, w, h);
 window.result = out.toDataURL('image/webp', 0.82);
 </script></body></html>

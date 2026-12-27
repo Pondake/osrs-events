@@ -4,14 +4,10 @@
         class="relative z-0 flex h-full min-w-0 flex-col gap-2 overflow-hidden rounded-lg bg-default/80 p-4 transition-colors"
         :class="ended ? 'outline-1 outline-dashed -outline-offset-1 outline-primary/40 hover:outline-primary' : 'ring ring-primary/30 hover:ring-primary'"
     >
-        <u-icon
-            v-if="typeIcon"
-            :name="typeIcon"
-            class="absolute -bottom-3 -right-3 -z-10 size-20 text-muted opacity-20 pointer-events-none"
-        />
+        <event-art :event="event" class="absolute -bottom-1 right-1 -z-10 size-28" />
         <div>
             <span class="line-clamp-2 font-semibold break-words" :class="ended ? 'text-muted' : 'text-highlighted'">{{ event.title }}</span>
-            <p class="mt-0.5 text-sm text-muted">{{ meta }}</p>
+            <event-kind :event="event" class="mt-1 text-sm" />
             <p v-if="event.end_date" class="text-sm text-muted">{{ until[0] }}<event-time :at="event.end_date" date-only />{{ until[1] }}</p>
         </div>
 
@@ -34,8 +30,9 @@
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { eventKindLine, eventTypeMeta } from '@/Support/eventTypes';
 import { splitAround } from '@/Support/eventTime';
+import EventArt from '@/Components/EventArt.vue';
+import EventKind from '@/Components/EventKind.vue';
 import EventTime from '@/Components/EventTime.vue';
 
 const props = defineProps({
@@ -44,8 +41,6 @@ const props = defineProps({
 
 const ended = computed(() => props.event.next.key === 'results');
 
-const typeIcon = computed(() => eventTypeMeta(props.event.type)?.icon);
-const meta = computed(() => eventKindLine(props.event));
 
 const until = splitAround('boards.date_until', 'date');
 const startsLabel = splitAround('events.next_starts', 'when');

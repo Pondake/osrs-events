@@ -36,6 +36,7 @@ use App\Services\TargetDetailService;
 use App\Services\TargetProgressService;
 use App\Support\AnnouncementTrigger;
 use App\Support\DiscordCdn;
+use App\Support\EventArtTitles;
 use App\Support\EventCard;
 use App\Support\EventLaunchpad;
 use Illuminate\Http\JsonResponse;
@@ -90,21 +91,25 @@ class BoardController extends Controller
 
         // Your own events sit in the band above, so the community list leaves
         // them out: the same card twice on one page reads as a bug.
-        $community = fn () => Event::where('is_listed', true)
-            ->whereNotIn('id', $mineIds)
-            ->with(self::EVENT_WITH)
-            ->withCount('participants')
-            ->orderByDesc('start_date')
-            ->get()
-            ->map(fn (Event $event) => [
+        $community = function () use ($mineIds, $guilds) {
+            $events = Event::where('is_listed', true)
+                ->whereNotIn('id', $mineIds)
+                ->with(self::EVENT_WITH)
+                ->withCount('participants')
+                ->orderByDesc('start_date')
+                ->get();
+            $artTitles = EventArtTitles::for($events);
+
+            return $events->map(fn (Event $event) => [
                 ...EventCard::for($event),
+                'art_title' => $artTitles[$event->id] ?? null,
                 'participants' => $event->participants_count,
                 'active_at' => ($event->updated_at ?? $event->created_at)?->toIso8601String(),
                 'my_guild' => $event->access_mode === 'GUILD' && ($g = $guilds->get($event->required_guild_id))
                     ? ['id' => $g->guild_id, 'name' => $g->guild_name, 'icon' => DiscordCdn::guildIcon($g->guild_id, $g->guild_icon)]
                     : null,
-            ])
-            ->values();
+            ])->values();
+        };
 
         return Inertia::render('Boards/Index', [
             'type' => $type,
@@ -139,7 +144,9 @@ class BoardController extends Controller
             ->get()
             ->keyBy('board_id');
 
-        return $events->map(function (Event $event) use ($user, $playerBoards) {
+        $artTitles = EventArtTitles::for($events);
+
+        return $events->map(function (Event $event) use ($user, $playerBoards, $artTitles) {
             $isHost = $event->authors->contains(fn ($a) => $a->user_id === $user->id);
             $pb = $event->board ? $playerBoards->get($event->board->id) : null;
 
@@ -151,6 +158,7 @@ class BoardController extends Controller
 
             return [
                 ...EventCard::for($event),
+                'art_title' => $artTitles[$event->id] ?? null,
                 'role' => $isHost ? 'host' : 'player',
                 'progress' => $progress,
                 'next' => $this->nextStep($event, $isHost, $pb),
@@ -288,7 +296,9 @@ class BoardController extends Controller
 
         $bingoService = app(BingoService::class);
 
-        $entries = $events->map(function (Event $event) use ($tileCounts, $playerBoards, $standingRows, $standings, $user, $bingoService) {
+        $artTitles = EventArtTitles::for($events);
+
+        $entries = $events->map(function (Event $event) use ($artTitles, $tileCounts, $playerBoards, $standingRows, $standings, $user, $bingoService) {
             $entry = [
                 // What the row IS, for the icon and the meta line. The detail
                 // block below is keyed on what data exists instead, so an
@@ -300,7 +310,7 @@ class BoardController extends Controller
                     'BATTLESHIP' => 'battle',
                     default => 'race',
                 },
-                'board' => EventCard::for($event),
+                'board' => [...EventCard::for($event), 'art_title' => $artTitles[$event->id] ?? null],
                 'isHost' => $event->authors->contains(fn ($a) => $a->user_id === $user->id),
                 // From withCount('participants') above — a fact every kind
                 // has, unlike progress/standing which only exist once you've
