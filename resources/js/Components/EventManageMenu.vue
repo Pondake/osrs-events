@@ -29,12 +29,7 @@ import { computed } from 'vue';
  * it is the first thing a host sees rather than a number on a menu.
  */
 const props = defineProps({
-    /**
-     * `[{ key, label, icon, badge, active }]`. `active` marks a mode that is
-     * currently on (editing tiles), which the menu shows with a check rather
-     * than by changing the item's colour — a menu row has no room to say
-     * "this is a toggle and it is on" any other way.
-     */
+    /** `[{ key, label, icon, badge }]` */
     items: { type: Array, required: true },
 });
 
@@ -48,7 +43,7 @@ const emit = defineEmits(['select']);
  */
 const menuItems = computed(() => [props.items.map((item) => ({
     label: item.badge ? `${item.label} · ${item.badge}` : item.label,
-    icon: item.active ? 'i-lucide-check' : item.icon,
+    icon: item.icon,
     onSelect: () => emit('select', item.key),
 }))]);
 </script>

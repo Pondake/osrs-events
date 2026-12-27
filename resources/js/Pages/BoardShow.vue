@@ -177,10 +177,7 @@
                             />
                         </client-only>
                         <tile-surface
-                            :editing="editMode"
-                            :label="$t('board.editing_tiles_notice')"
                             :min-width="minWidthClass"
-                            @done="editMode = false"
                         >
 
                             <!-- The overlay is positioned on THIS box, not on the
@@ -263,7 +260,7 @@
                                          --past styling on tiles behind it. -->
                                     <transition name="here-label">
                                         <div
-                                            v-if="isCurrentTile(tile) && !walker && !editMode && !replay.active.value"
+                                            v-if="isCurrentTile(tile) && !walker && !replay.active.value"
                                             class="board-tile--here-label absolute top-0 inset-x-0 z-10 text-[8px] sm:text-[10px] font-bold uppercase tracking-wide text-center leading-tight py-0.5 truncate px-0.5"
                                         >
                                             {{ $t('board.you_are_here') }}
@@ -374,7 +371,7 @@
                                 >{{ pendingOn(tile.position) }}</button>
                                 <template v-if="offersQuickFill && !jumps.active && quick.position === null">
                                     <button
-                                        v-if="!editMode && !isUnfilled(tile)"
+                                        v-if="!isUnfilled(tile)"
                                         type="button"
                                         class="quick-fill-handle right-1 size-7 bg-default ring ring-default shadow-sm"
                                         :class="pendingOn(tile.position) ? 'top-5' : 'top-1'"
@@ -415,7 +412,7 @@
 
                             <replay-trails v-if="replay.active.value" :trails="replayTrails" :cols="cols" :active-id="replay.current.value?.playerId ?? null" />
 
-                            <board-route v-if="routeMoves.length && !editMode && !replay.active.value" :key="routeRow?.id" :moves="routeMoves" :cols="cols" :compact="narrow" :highlight-seq="routeStepSeq" />
+                            <board-route v-if="routeMoves.length && !replay.active.value" :key="routeRow?.id" :moves="routeMoves" :cols="cols" :compact="narrow" :highlight-seq="routeStepSeq" />
 
                             <!-- The piece that moves. Bigger than the avatars
                                  stacked on a tile, and drawn after the top
@@ -751,6 +748,15 @@
                                             :label="$t('tile_editor.wiki')"
                                             :title="$t('tile_editor.open_wiki_page')"
                                             :aria-label="$t('tile_editor.open_wiki_page')"
+                                        />
+                                        <u-button
+                                            v-if="offersEditing"
+                                            size="xs"
+                                            color="neutral"
+                                            variant="outline"
+                                            icon="i-lucide-pencil"
+                                            :label="$t('common.edit')"
+                                            @click="openTileEditor(clickedTile)"
                                         />
                                         <u-button size="xs" variant="soft" color="primary" icon="i-lucide-x" :aria-label="$t('common.close')" @click="clickedTile = null" />
                                     </div>
@@ -1350,7 +1356,7 @@ const pendingCounts = computed(() => reviewQueue.value.reduce((counts, claim) =>
 }, {}));
 
 function pendingOn(position) {
-    return editMode.value ? 0 : (pendingCounts.value[position] ?? 0);
+    return pendingCounts.value[position] ?? 0;
 }
 
 function reviewPosition(position) {
@@ -1369,7 +1375,6 @@ onMounted(() => {
 watch(showTileList, (open) => {
     if (!open) dropQueryParam('setup');
 });
-const editMode = ref(false);
 
 // ------------------------------------------------------- tile context menu
 
@@ -1461,10 +1466,6 @@ const tileMenuItems = computed(() => {
             {
                 label: trans('board.menu_edit_tile'),
                 icon: 'i-lucide-pencil',
-                // Deliberately not gated on editMode: needing to turn a mode
-                // on before a right-click will offer the one thing a host
-                // right-clicks a tile for is the kind of step that makes a
-                // menu not worth opening.
                 onSelect: () => openTileEditor(tile),
             },
         ]);
@@ -1942,7 +1943,6 @@ const isUpcoming = computed(() => eventStatus(liveBoard.value) === 'upcoming');
 /** The host's tools, in one menu — see EventManageMenu. */
 const manageItems = computed(() => [
     ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
-    { key: 'edit', label: editMode.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editMode.value },
     { key: 'tiles', label: trans(boardIsFull.value ? 'tile_list.open_full' : 'tile_list.open'), icon: boardIsFull.value ? 'i-lucide-list-ordered' : 'i-lucide-list-checks' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
     // Its own entry rather than "go to settings, then the last tab": where
@@ -1975,7 +1975,6 @@ function onMore(key) {
 
 function onManage(key) {
     if (key === 'launchpad') saveLaunchpad({ hidden: false });
-    if (key === 'edit') editMode.value = ! editMode.value;
     if (key === 'tiles') showTileList.value = true;
     if (key === 'settings') showSettingsModal.value = true;
     if (key === 'review') router.visit(`/events/${liveBoard.value.id}/progress`);
@@ -2331,13 +2330,6 @@ if (typeof window !== 'undefined' && props.canForceRoll) {
 }
 
 function playersOnTile(position) {
-    // Nobody's piece while editing: the tiles are being rewritten, and a stack
-    // of avatars on a tile you are about to change is noise about a game that
-    // is paused for the moment.
-    if (editMode.value) {
-        return [];
-    }
-
     return livePlayers.value
         .filter((p) => !replay.active.value || !replay.only.value.length || replay.only.value.includes(p.id))
         .filter((p) => replay.active.value || isMyPlayerRow(p) || showingOthers.value || pieceId(p) === spotlight.value?.id)
@@ -2517,7 +2509,7 @@ const spotlight = computed(() => {
 
     if (p) return { id: pieceId(p), position: p.current_position };
 
-    if (clickedTile.value && !editMode.value && clickedTile.value.position !== props.playerBoard?.current_position) {
+    if (clickedTile.value && clickedTile.value.position !== props.playerBoard?.current_position) {
         return { id: null, position: clickedTile.value.position };
     }
 
@@ -2827,11 +2819,8 @@ function editFromDetail(tile) {
     setTimeout(() => openTileEditor(tile), DETAIL_CLOSES_IN);
 }
 
-// Ported from useBoardPage's handleTileClick: in edit mode a click opens the
-// tile editor (including on an unconfigured tile — that's how you configure
-// one); otherwise it selects the tile for the sidebar's "Selected tile"
-// preview. It does NOT toggle completion — see the clickedTile declaration
-// above for why that's deliberate, not a missing feature.
+// Selects the tile for the sidebar's "Selected tile" preview. It does NOT
+// toggle completion — see the clickedTile declaration above for why.
 function handleTileClick(tile) {
     if (jumps.active) {
         jumps.choose(tile.position);
@@ -2845,11 +2834,6 @@ function handleTileClick(tile) {
         return;
     }
 
-    if (editMode.value) {
-        if (!props.canEdit) return;
-        openTileEditor(tile);
-        return;
-    }
     // Under `lg` the sidebar card sits below the whole board, so the dialog
     // answers instead. Selecting the tile as well would leave its spotlight
     // on the board after the dialog closes, with the only way out a close

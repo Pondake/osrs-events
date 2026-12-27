@@ -331,3 +331,43 @@ for (const width of [320, 375]) {
         expect(problems).toEqual([]);
     });
 }
+
+test.describe('an admin on somebody else\'s bingo card', () => {
+    const OTHERS = 'E2E Bingo';
+    const restore = () => run(
+        `UPDATE bingo_squares SET title_override = 'Square 5', task_id = NULL, points = 1
+         WHERE position = 4 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)`,
+        [eventId(OTHERS)],
+    );
+
+    test.beforeEach(restore);
+    test.afterEach(restore);
+
+    const savedTitle = () => query(
+        'SELECT title_override FROM bingo_squares WHERE position = 4 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
+        [eventId(OTHERS)],
+    )[0].title_override;
+
+    test('changes a filled square from its details', async ({ as }) => {
+        const page = await visit(as, OTHERS);
+
+        await tap(page, 4);
+        await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).tap();
+        await page.getByLabel('Title').fill('Kill two cows');
+        await button(page, 'Save').tap();
+
+        await expect(tile(page, 4)).toContainText('Kill two cows');
+        await expect.poll(savedTitle).toBe('Kill two cows');
+    });
+
+    test('a player gets no Edit, and a right click leaves the square alone', async ({ as }) => {
+        const page = await visit(as, OTHERS, 'member');
+
+        await tile(page, 4).getByRole('button').first().dispatchEvent('contextmenu');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await tap(page, 4);
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await expect(page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+    });
+});

@@ -108,6 +108,7 @@ class AuditLog extends Model
         // see whether it gets used, and how much of it is edited afterwards.
         'board.auto_filled',
         'bingo.auto_filled',
+        'bingo.square_edited',
         'battleship.auto_filled',
         'battleship.started',
         // The one way to see floating ships: it has to leave a trace.

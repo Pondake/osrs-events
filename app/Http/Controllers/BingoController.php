@@ -321,10 +321,10 @@ class BingoController extends Controller
     }
 
     /** Set what a square asks for. Authors only, like the tile editor. */
-    public function updateSquare(Request $request, Event $event, BingoSquare $square): RedirectResponse|JsonResponse
+    public function updateSquare(Request $request, Event $event, BingoSquare $square, bool $asAdmin = false): RedirectResponse|JsonResponse
     {
         abort_unless($event->type === 'BINGO', 404);
-        $this->assertCanEditEvent($request->user(), $event);
+        $this->assertCanEditEvent($request->user(), $event, $asAdmin);
         abort_unless($square->bingo_card_id === $event->bingoCard?->id, 404);
 
         $data = $request->validate([

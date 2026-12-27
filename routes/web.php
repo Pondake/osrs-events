@@ -525,6 +525,10 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         // here or the admin copy of the button posts into a 404.
         Route::patch('/events/{event}/close', [AdminBoardController::class, 'close'])->name('events.close');
         Route::post('/events/{event}/restore', [AdminBoardController::class, 'restore'])->withTrashed()->name('events.restore');
+        Route::patch('/events/{event}/bingo/squares/{square}', [AdminBoardController::class, 'updateSquare'])->name('events.bingo.square');
+        Route::get('/events/{event}/tasks/suggestions', [AdminBoardController::class, 'suggestTasks'])->name('events.tasks.suggestions');
+        Route::get('/events/{event}/wiki/search', [AdminBoardController::class, 'searchWiki'])->middleware('throttle:60,1')->name('events.wiki.search');
+        Route::post('/events/{event}/wiki/tasks', [AdminBoardController::class, 'importTask'])->middleware('throttle:60,1')->name('events.wiki.import');
         Route::get('/events/{event}/teams', [AdminBoardController::class, 'teamsIndex'])->name('events.teams.index');
         Route::post('/events/{event}/teams', [AdminBoardController::class, 'addTeam'])->name('events.teams.add');
         Route::delete('/events/{event}/teams/{team}', [AdminBoardController::class, 'removeTeam'])->name('events.teams.remove');

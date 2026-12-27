@@ -437,7 +437,7 @@ function discard() {
 
 // ----------------------------------------------------------------- filling
 
-const { search, results, loading, importing, failed, onSearch, importTask, reset } = useWikiTasks(() => props.quick.eventId());
+const { search, results, loading, importing, failed, onSearch, importTask, reset } = useWikiTasks(props.quick.base);
 
 // Enter pressed before the wiki answered: takes the first result when it does.
 let enterWaiting = false;
@@ -587,7 +587,7 @@ async function loadSuggestions({ fresh = false } = {}) {
     fetching = true;
 
     try {
-        const response = await fetch(`/events/${props.quick.eventId()}/tasks/suggestions`, { headers: { Accept: 'application/json' } });
+        const response = await fetch(`${props.quick.base()}/tasks/suggestions`, { headers: { Accept: 'application/json' } });
 
         if (!response.ok) throw new Error(`task suggestions failed: ${response.status}`);
 

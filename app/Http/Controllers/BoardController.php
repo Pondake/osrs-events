@@ -847,6 +847,7 @@ class BoardController extends Controller
             'pending' => $canEdit ? $bingo->pendingQueue($card) : [],
             'canEdit' => $canEdit,
             'quickFill' => $canEdit && $user->hasQuickFill(),
+            'adminQuickFill' => $user !== null && $user->hasQuickFill() && $this->adminEditUrl($user, $event) !== null,
             'shareVisits' => $canEdit ? $event->share_visits : null,
             'webhookUrl' => $canEdit ? $event->discord_webhook_url : null,
             // Withheld the same way, for a plainer reason than the URL: this

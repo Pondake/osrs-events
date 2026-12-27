@@ -377,3 +377,25 @@ test('a title of your own replaces the one of the task, and an emptied field bri
     reset();
     run('DELETE FROM tasks WHERE id = ?', [task]);
 });
+
+test('a right click edits a filled square, also for an admin on somebody else\'s card', async ({ as }) => {
+    for (const seat of ['owner', 'admin']) {
+        const page = await visit(as, 'E2E Bingo', seat);
+
+        await tile(page, 4).getByRole('button').first().click({ button: 'right' });
+        await expect(page.getByRole('dialog', { name: 'Square 5' }).getByLabel('Title')).toHaveValue('Square 5');
+    }
+});
+
+test('the selected tile beside the board has Edit for a host', async ({ as }) => {
+    const page = await visit(as, BOARD);
+
+    await open(page, 5);
+    await searchFor(page, 'Kill a cow');
+    await page.getByRole('option', { name: /Kill a cow/ }).click();
+    await save(page);
+
+    await open(page, 5);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Tile 6' }).getByLabel('Title')).toHaveValue('Kill a cow');
+});

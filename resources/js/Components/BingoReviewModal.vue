@@ -219,7 +219,17 @@
 
         <template #footer>
             <div class="flex items-center justify-between gap-2 w-full">
-                <u-button color="neutral" variant="ghost" :label="$t('common.close')" @click="isOpen = false" />
+                <div class="flex items-center gap-2">
+                    <u-button color="neutral" variant="ghost" :label="$t('common.close')" @click="isOpen = false" />
+                    <u-button
+                        v-if="canEdit && claims.length && !showingVerdictButtons"
+                        icon="i-lucide-pencil"
+                        color="neutral"
+                        variant="ghost"
+                        :label="$t('common.edit')"
+                        @click="emit('edit', claim.position)"
+                    />
+                </div>
 
                 <div v-if="claims.length" class="flex items-center gap-2">
                     <template v-if="showingVerdictButtons">
@@ -278,9 +288,11 @@ const props = defineProps({
     eventId: { type: String, required: true },
     path: { type: String, default: 'bingo/claims' },
     claims: { type: Array, default: () => [] },
+    // Set where this stands in for the square's details, which carry Edit.
+    canEdit: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['update:open']);
+const emit = defineEmits(['update:open', 'edit']);
 
 const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 

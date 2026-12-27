@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\BoardAuthor;
 use App\Models\Event;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\Setting;
 use App\Models\Task;
 use App\Models\Tile;
@@ -55,6 +58,63 @@ class QuickFillTest extends TestCase
             $this->actingAs(User::factory()->create(['osrs_username' => 'Player'.$type]))->get("/events/{$event->id}")
                 ->assertInertia(fn (AssertableInertia $page) => $page->where('quickFill', false));
         }
+    }
+
+    #[Test]
+    public function an_admin_who_is_not_a_host_edits_a_square_through_the_admin_routes(): void
+    {
+        [$owner, $event] = $this->event('BINGO');
+        $square = $event->bingoCard->squares()->first();
+        $admin = User::factory()->create(['osrs_username' => 'Admin']);
+        $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
+
+        $this->actingAs($admin)->get("/events/{$event->id}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('quickFill', false)->where('adminQuickFill', true)->where('canEdit', false));
+        $this->patchJson("/events/{$event->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])->assertForbidden();
+        $this->patchJson("/admin/events/{$event->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])
+            ->assertOk()->assertJson(['id' => $square->id]);
+        $this->getJson("/admin/events/{$event->id}/tasks/suggestions")->assertOk();
+
+        $this->assertSame('Moo', $square->fresh()->title_override);
+        $this->assertEquals(['square' => 1, 'from' => null, 'to' => 'Moo'], AuditLog::where('action', 'bingo.square_edited')->sole()->metadata);
+
+        $this->actingAs($owner)->get("/events/{$event->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('adminQuickFill', false));
+    }
+
+    #[Test]
+    public function the_admin_routes_for_squares_are_for_admins_only(): void
+    {
+        [$owner, $event] = $this->event('BINGO');
+        $square = $event->bingoCard->squares()->first();
+        $editor = User::factory()->create(['osrs_username' => 'Editor']);
+        $editor->givePermissionTo(Permission::findOrCreate('canCreateTiles', 'web'));
+
+        foreach ([$owner, $editor] as $user) {
+            $this->actingAs($user);
+            $this->patchJson("/admin/events/{$event->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])->assertForbidden();
+            $this->getJson("/admin/events/{$event->id}/tasks/suggestions")->assertForbidden();
+            $this->getJson("/admin/events/{$event->id}/wiki/search?search=cow")->assertForbidden();
+            $this->postJson("/admin/events/{$event->id}/wiki/tasks", ['page_id' => 1, 'title' => 'Cow'])->assertForbidden();
+        }
+
+        $this->assertNull($square->fresh()->title_override);
+    }
+
+    #[Test]
+    public function an_admin_cannot_overwrite_a_square_that_is_not_drawn_yet(): void
+    {
+        [, $event] = $this->event('BINGO');
+        $event->bingoCard->update(['reveal' => true]);
+        $square = $event->bingoCard->squares()->first();
+        $square->update(['title_override' => 'Secret']);
+        $admin = User::factory()->create(['osrs_username' => 'Admin']);
+        $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
+
+        $this->actingAs($admin)
+            ->patchJson("/admin/events/{$event->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])
+            ->assertForbidden();
+        $this->assertSame('Secret', $square->fresh()->title_override);
     }
 
     #[Test]

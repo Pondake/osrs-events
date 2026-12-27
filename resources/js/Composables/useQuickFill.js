@@ -19,8 +19,10 @@ const NAMES = { board: 'board.tile', bingo: 'bingo.square_number', battleship: '
  * @param records  the page's own list of tiles or squares, written to directly
  * @param total    getter: how many positions the grid has
  * @param reload   the props that depend on the tiles, refetched on close
+ * @param base     getter: the address saves go to, for an admin who is not a host
+ * @param locked   records this account cannot see, so "next empty" passes them by
  */
-export function useQuickFill({ kind, eventId, records, total, reload }) {
+export function useQuickFill({ kind, eventId, records, total, reload, base = () => `/events/${eventId()}`, locked = () => false }) {
     const shape = shapes[kind];
     const position = ref(null);
     const revision = ref(0);
@@ -37,7 +39,7 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
 
     const draftAt = (at) => shape.read(recordAt(at));
     const endAt = (at) => (kind === 'board' ? openEnd(recordAt(at), total()) : null);
-    const isEmptyAt = (at) => isEmptyDraft(draftAt(at)) && !endAt(at);
+    const isEmptyAt = (at) => isEmptyDraft(draftAt(at)) && !endAt(at) && !locked(recordAt(at));
 
     const nameOf = (at) => trans(NAMES[kind], { n: at + 1 });
 
@@ -51,8 +53,8 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
 
     async function send(record, draft) {
         const [method, url] = kind === 'board'
-            ? ['POST', `/events/${eventId()}/tiles`]
-            : ['PATCH', `/events/${eventId()}/${kind}/squares/${record.id}`];
+            ? ['POST', `${base()}/tiles`]
+            : ['PATCH', `${base()}/${kind}/squares/${record.id}`];
 
         const response = await fetch(url, {
             method,
@@ -132,5 +134,5 @@ export function useQuickFill({ kind, eventId, records, total, reload }) {
 
     const nextEmpty = () => nextEmptyPosition(position.value, total(), isEmptyAt);
 
-    return reactive({ kind, position, revision, unsaved, leaving, open, close, save, draftAt, endAt, nameOf, nextEmpty, eventId, total });
+    return reactive({ kind, position, revision, unsaved, leaving, open, close, save, draftAt, endAt, nameOf, nextEmpty, base, total });
 }
