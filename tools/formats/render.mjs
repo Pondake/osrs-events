@@ -19,7 +19,8 @@ const OG = {
     battleship: { scene: 'battleship', shift: 0.5, zoom: 0.78, size: 84, title: 'Battleship', line: 'Finish a task to fire a shot. Sink their fleet before they sink yours.' },
 };
 const og = process.argv.includes('--og');
-const args = process.argv.slice(2).filter((a) => a !== '--og');
+const art = process.argv.includes('--art');
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const wanted = args.length ? args : Object.keys(og ? OG : SCENES);
 
 // Module scripts need http, not file://.
@@ -37,7 +38,7 @@ const port = server.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 await mkdir(join(ROOT, 'public/images/formats'), { recursive: true });
 const shots = new Map();
-for (const scene of og ? [] : wanted) {
+for (const scene of og || art ? [] : wanted) {
     const page = await browser.newPage();
     page.on('pageerror', (e) => console.error(scene, e.message));
     await page.goto(`http://127.0.0.1:${port}/harness.html?scene=${scene}&${FRAMES[scene] ?? ''}`);
@@ -74,6 +75,34 @@ if (og) {
         await page.close();
     }
     await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 4)}\n`);
+}
+// The pictures on event cards, a few at a time.
+if (art) {
+    const { ITEMS } = await import('../../resources/js/Support/eventArt.js');
+    const MANIFEST = join(ROOT, 'resources/js/event-art.json');
+    const OUT = join(ROOT, 'public/images/events');
+    await mkdir(OUT, { recursive: true });
+    const manifest = JSON.parse(await readFile(MANIFEST, 'utf8').catch(() => '{}'));
+    const existing = await readdir(OUT);
+    const queue = args.length ? [...args] : [...ITEMS];
+    const draw = async () => {
+        for (let name = queue.shift(); name; name = queue.shift()) {
+            const page = await browser.newPage();
+            page.on('pageerror', (e) => console.error(name, e.message));
+            await page.goto(`http://127.0.0.1:${port}/harness.html?scene=art&item=${name}&w=320&h=320&drawn=0.96`);
+            const data = await page.waitForFunction(() => window.result, null, { timeout: 60000 }).then((h) => h.jsonValue());
+            const bytes = Buffer.from(data.split(',')[1], 'base64');
+            const file = `${name}-${createHash('md5').update(bytes).digest('hex').slice(0, 8)}.webp`;
+            for (const old of existing.filter((f) => f !== file && new RegExp(`^${name}-[0-9a-f]{8}\\.webp$`).test(f))) await rm(join(OUT, old));
+            await writeFile(join(OUT, file), bytes);
+            manifest[name] = `/images/events/${file}`;
+            await page.close();
+        }
+    };
+    await Promise.all([draw(), draw(), draw(), draw()]);
+    const sorted = Object.fromEntries(ITEMS.filter((name) => manifest[name]).map((name) => [name, manifest[name]]));
+    await writeFile(MANIFEST, `${JSON.stringify(sorted, null, 4)}\n`);
+    console.log(`${Object.keys(sorted).length} objects`);
 }
 await browser.close();
 server.close();
