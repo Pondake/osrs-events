@@ -270,7 +270,7 @@ class BoardController extends Controller
         };
 
         $events = $query
-            ->with([...self::EVENT_WITH, 'board.tiles:id,board_id,position,type', 'bingoCard'])
+            ->with(self::EVENT_WITH)
             // One count per event via a subquery rather than N calls to
             // participants()->count() in the map() below — the difference
             // between one query and one-per-row on a page that can list
@@ -281,15 +281,14 @@ class BoardController extends Controller
 
         // Fetched once and matched in memory rather than per event, so the
         // page costs the same whether you are in three events or thirty.
-        $playerBoards = $user->playerBoards()->with('completedTiles')->get()->keyBy('board_id');
+        $playerBoards = $user->playerBoards()->get()->keyBy('board_id');
         // An account with alts has a row per character; the best one speaks
         // for it, as on the leaderboard.
         $standingRows = EventStanding::where('user_id', $user->id)->orderBy('gained')->get()->keyBy('event_id');
 
         $bingoService = app(BingoService::class);
-        $battleship = app(BattleshipService::class);
 
-        $entries = $events->map(function (Event $event) use ($tileCounts, $playerBoards, $standingRows, $standings, $user, $bingoService, $battleship) {
+        $entries = $events->map(function (Event $event) use ($tileCounts, $playerBoards, $standingRows, $standings, $user, $bingoService) {
             $entry = [
                 // What the row IS, for the icon and the meta line. The detail
                 // block below is keyed on what data exists instead, so an
@@ -312,10 +311,6 @@ class BoardController extends Controller
                 'standing' => null,
             ];
 
-            // A bingo event had nothing beside it on this page while a
-            // Snakes & Ladders one got a board preview, so the row read as
-            // less of an event than its neighbour. Its shape is the card:
-            // the grid, and which squares are done.
             if ($event->type === 'BINGO' && $event->bingoCard) {
                 $card = $event->bingoCard;
 
@@ -328,10 +323,6 @@ class BoardController extends Controller
                 ];
             }
 
-            if ($event->type === 'BATTLESHIP' && $event->battleSea) {
-                $entry['battle'] = $battleship->enemyWaters($event, $event->battleSea, $user);
-            }
-
             if ($event->board && ($pb = $playerBoards->get($event->board->id))) {
                 $total = $tileCounts[$event->board->size] ?? 49;
                 $position = max(0, $pb->current_position);
@@ -340,19 +331,6 @@ class BoardController extends Controller
                     'current' => $position + 1,
                     'total' => $total,
                     'pct' => $total <= 1 ? 0 : min(99, (int) floor(($position / ($total - 1)) * 100)),
-                ];
-
-                $entry['preview'] = [
-                    'size' => $event->board->size,
-                    'specialTiles' => $event->board->tiles
-                        ->filter(fn ($tile) => $tile->type !== 'NORMAL')
-                        ->map(fn ($tile) => ['position' => $tile->position, 'type' => $tile->type])
-                        ->values(),
-                    'currentPosition' => $position,
-                    'completedPositions' => $event->board->tiles
-                        ->whereIn('id', $pb->completedTiles->pluck('tile_id'))
-                        ->pluck('position')
-                        ->values(),
                 ];
             }
 
