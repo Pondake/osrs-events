@@ -588,35 +588,6 @@ html:not(.dark) .landing-panel {
     }
 }
 
-/* Edit mode, on the thing being edited: a board's parchment or a bingo grid.
-   A breathing ring — of which only the four corner arcs are ever seen.
-   TileSurface's scroller sits flush against the surface and clips everything
-   outside its own box, so the straight runs of the ring are cut away and the
-   rounded corners, which curve inward, keep theirs. That began as an accident
-   of `overflow-x-auto` and is now the design: corner accents that pulse,
-   instead of a frame around the whole grid. Do not give the scroller padding
-   to "fix" the clipping — that is what turns this into a full orange ring. */
-@keyframes editing-breathe {
-    0%,
-    100% {
-        box-shadow: 0 0 0 2px var(--ui-color-primary-500, #d4a33e), 0 0 18px -6px var(--ui-color-primary-500, #d4a33e);
-    }
-    50% {
-        box-shadow: 0 0 0 4px var(--ui-color-primary-500, #d4a33e), 0 0 34px -2px var(--ui-color-primary-500, #d4a33e);
-    }
-}
-
-.is-editing {
-    animation: editing-breathe 2.6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .is-editing {
-        animation: none;
-        box-shadow: 0 0 0 3px var(--ui-color-primary-500, #d4a33e);
-    }
-}
-
 /* Connectors you have already gone past. Faded, never removed: a snake higher
    up the board can still put you below one of these, and then it matters
    again — so this says "not on your way right now", which is the same thing

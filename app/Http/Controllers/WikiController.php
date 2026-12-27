@@ -23,9 +23,9 @@ use Illuminate\Http\Request;
  */
 class WikiController extends Controller
 {
-    public function search(Request $request, Event $event, Wiki $wiki): JsonResponse
+    public function search(Request $request, Event $event, Wiki $wiki, bool $asAdmin = false): JsonResponse
     {
-        $this->assertCanEditEvent($request->user(), $event);
+        $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
         return response()->json([
             'results' => $wiki->search($request->string('search')->toString()),
@@ -59,9 +59,9 @@ class WikiController extends Controller
      * so the second person to want "Zulrah" finds it in the local search
      * without the wiki being touched at all.
      */
-    public function importTask(Request $request, Event $event, Wiki $wiki): JsonResponse
+    public function importTask(Request $request, Event $event, Wiki $wiki, bool $asAdmin = false): JsonResponse
     {
-        $this->assertCanEditEvent($request->user(), $event);
+        $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
         $data = $request->validate([
             'page_id' => ['required', 'integer', 'min:1'],

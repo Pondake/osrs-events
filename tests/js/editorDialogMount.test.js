@@ -60,26 +60,10 @@ describe.each(PAGES)('$tag', ({ file, tag, target }) => {
         expect(source.indexOf(`<${tag}`)).toBeGreaterThan(gate);
     });
 
-    /**
-     * Both formats say "you are editing this" with the same component and
-     * switch the mode off the same way. They each had their own version — a
-     * pill with a Done button on the board, a line of small text on the card
-     * that could only be switched off again from the Manage menu — so the
-     * same mode looked and ended differently depending on which event you
-     * happened to be looking at.
-     */
-    it('announces the mode through the surface, not markup of its own', () => {
-        expect(source).toMatch(/<tile-surface[\s\S]{0,200}:label=/);
-        // The pill's own markup belongs to the component, nowhere else.
-        expect(source).not.toMatch(/rounded-full bg-default ring-1 ring-primary/);
-        expect(source).not.toMatch(/overflow-x-auto/);
-    });
-
-    /** And the grid sits on the shared surface, which is where the box and
-     *  the edit ring live. Neither belongs in a page. */
+    /** Both formats share the surface, so neither draws a box of its own. */
     it('puts the grid on the shared surface', () => {
         expect(source).toMatch(/<tile-surface/);
-        expect(source).not.toMatch(/is-editing/);
+        expect(source).not.toMatch(/overflow-x-auto/);
         expect(source).not.toMatch(/border-stone-400/);
     });
 

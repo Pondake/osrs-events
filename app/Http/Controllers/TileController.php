@@ -142,9 +142,9 @@ class TileController extends Controller
     }
 
     /** Random tasks this event does not use yet, to pick from without searching. */
-    public function suggestTasks(Request $request, Event $event, RandomTaskPicker $picker): JsonResponse
+    public function suggestTasks(Request $request, Event $event, RandomTaskPicker $picker, bool $asAdmin = false): JsonResponse
     {
-        $this->assertCanEditEvent($request->user(), $event);
+        $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
         $inUse = $event->board?->tiles()->pluck('task_id')
             ?? $event->bingoCard?->squares()->pluck('task_id')

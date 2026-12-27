@@ -79,6 +79,22 @@ test('a claim waits for the host, and only scores once it is approved', async ({
     await expect(player.getByText('Nobody has marked a square yet.')).toHaveCount(0);
 });
 
+test('a host who plays along edits a square they already have from its verdict', async ({ as }) => {
+    const host = await as('owner');
+
+    await open(host, REVIEWED);
+    await claim(host, 1);
+    await openQueue(host);
+    await host.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
+    await expect(host.getByText('Claim approved').first()).toBeVisible();
+    await host.keyboard.press('Escape');
+    await expect(host.getByRole('dialog')).toHaveCount(0);
+
+    await host.getByRole('button', { name: 'Open your claim for this square' }).click();
+    await host.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(host.getByRole('dialog', { name: 'Square 1' }).getByLabel('Title')).toHaveValue('Square 1');
+});
+
 test('a rejected claim tells the player why, and scores nothing', async ({ as }) => {
     const player = await as('creator');
     const host = await as('owner');

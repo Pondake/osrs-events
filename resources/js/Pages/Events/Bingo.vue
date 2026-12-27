@@ -247,20 +247,8 @@
                              it belongs with. It sat above the grid, which
                              pushed the board a line out of alignment with the
                              cards beside it for the sake of a sentence read
-                             once.
-                             The editing notice stays: that one is about a
-                             mode you are currently in, and belongs where the
-                             mode is. -->
-                        <!-- The board's surface, notice and edit ring: the
-                             same component, no props that let the two drift.
-                             The card used to carry a box, a ring and a line of
-                             small text of its own, so the same mode looked
-                             different depending on which event you opened. -->
-                        <tile-surface
-                            :editing="editing"
-                            :label="$t('bingo.editing_squares_notice')"
-                            @done="editing = false"
-                        >
+                             once. -->
+                        <tile-surface>
                         <div class="relative">
                             <!-- The line itself, drawn over the grid.
                                  Tinting the squares alone told you which
@@ -312,7 +300,7 @@
                                 type="button"
                                 class="@container relative w-full aspect-square overflow-hidden min-w-0 rounded-md p-1.5 sm:p-2 flex flex-col items-center justify-center text-center gap-1 sm:gap-2 transition-all duration-150"
                                 :class="[squareClass(square), hasRequirement(square) ? 'pb-3.5 sm:pb-5' : '', quick.position === square.position ? 'board-tile--filling' : '']"
-                                :disabled="!opensQuickFill(square) && ((!canPlay && !canEdit) || (square.isWildcard && !editing) || (square.hidden && !canEdit))"
+                                :disabled="!opensEditor(square) && ((!canPlay && !mayEdit) || square.isWildcard || isOutOfReach(square))"
                                 :title="squareTitle(square)"
                                 :aria-label="squareTitle(square)"
                                 @click="onSquareClick(square)"
@@ -457,13 +445,13 @@
                                 @click="reviewPosition(square.position)"
                             >{{ pendingOn(square.position) }}</button>
                             <button
-                                v-if="offersQuickFill && !editing && quick.position === null && !isSquareEmpty(square)"
+                                v-if="offersEditing && !isOutOfReach(square) && quick.position === null && !isSquareEmpty(square)"
                                 type="button"
                                 class="quick-fill-handle right-1 size-7 bg-default ring ring-default shadow-sm"
                                 :class="pendingOn(square.position) ? 'top-5' : 'top-1'"
                                 :aria-label="$t('tile_editor.quick_edit_square_n', { n: square.position + 1 })"
                                 :title="$t('bingo.edit_square')"
-                                @click="quick.open(square.position)"
+                                @click="openSquareEditor(square)"
                             >
                                 <u-icon name="i-lucide-pencil" class="size-3.5" />
                             </button>
@@ -578,10 +566,7 @@
                                     <u-icon name="i-lucide-plus" class="size-4 text-muted shrink-0" />
                                     <span>{{ $t('bingo.line_bonus') }}: {{ liveCard.lineBonus }}</span>
                                 </div>
-                                <!-- How to play, beside the rules it plays
-                                     by. Hidden while editing, when clicking a
-                                     square does something else entirely. -->
-                                <div v-if="!editing && canPlay" class="flex items-center gap-2">
+                                <div v-if="canPlay" class="flex items-center gap-2">
                                     <u-icon name="i-lucide-mouse-pointer-click" class="size-4 text-muted shrink-0" />
                                     <span>{{ $t('bingo.mark_hint') }}</span>
                                 </div>
@@ -661,7 +646,7 @@
             <bingo-claim-modal
                 v-if="claimingSquare"
                 v-model:open="claimModalOpen"
-                :can-edit="canEdit && !replay.active.value && status !== 'ended'"
+                :can-edit="offersEditing && !isOutOfReach(claimingSquare)"
                 @edit="editFromDetail(claimingSquare)"
                 :event-id="liveEvent.id"
                 :square="claimingSquare"
@@ -711,8 +696,9 @@
                      reviewed square: same dialog, one claim instead of the
                      whole queue, so flipping a verdict doesn't require
                      hunting for it in a list of nothing-else-pending. -->
-                <bingo-review-modal v-model:open="squareReviewModalOpen" :event-id="liveEvent.id" :claims="squareReviewClaims" />
+                <bingo-review-modal v-model:open="squareReviewModalOpen" :event-id="liveEvent.id" :claims="squareReviewClaims" :can-edit="offersEditing" @edit="(position) => editFromDetail(squares[position])" />
             </template>
+            <quick-fill-panel v-if="adminQuickFill" :quick="quick" />
         </client-only>
     </u-main>
 
@@ -799,6 +785,8 @@ const props = defineProps({
     canEdit: { type: Boolean, default: false },
     // The beta way of filling squares, on the card itself.
     quickFill: { type: Boolean, default: false },
+    // The same panel for an admin who is not a host, saving through the admin routes.
+    adminQuickFill: { type: Boolean, default: false },
     shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
     // invited to — the heading says so rather than letting it be silent.
@@ -866,7 +854,6 @@ const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
  */
 const manageItems = computed(() => [
     ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
-    { key: 'edit', label: editing.value ? trans('bingo.editing_tiles') : trans('bingo.edit_tiles'), icon: 'i-lucide-grid-2x2-plus', active: editing.value },
     { key: 'tiles', label: trans(emptySquares.value ? 'tile_list.open' : 'tile_list.open_full'), icon: emptySquares.value ? 'i-lucide-list-checks' : 'i-lucide-list-ordered' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
     // Same entry BoardShow's menu carries, for the same reason: where the
@@ -934,7 +921,6 @@ onMounted(() => {
 
 function onManage(key) {
     if (key === 'launchpad') saveLaunchpad({ hidden: false });
-    if (key === 'edit') editing.value = ! editing.value;
     if (key === 'tiles') showTileList.value = true;
     if (key === 'review') showReviewModal.value = true;
 
@@ -1238,13 +1224,9 @@ function progressOn(square) {
 
 /**
  * The line the hovered square would finish, as positions.
- *
- * Silent while editing: in that mode a click changes what a square ASKS for,
- * and a hint about completing lines is answering a question nobody is asking
- * — it also fights the ring that marks the mode.
  */
 const suggestedPositions = computed(() => {
-    if (editing.value || hoveredPosition.value === null) return [];
+    if (hoveredPosition.value === null) return [];
 
     // A line through a square another team holds can never be finished.
     return openLinesThrough(hoveredPosition.value, liveCard.value.size, mine.value, winLines.value)
@@ -1379,7 +1361,6 @@ function squareTitle(square) {
         return square.label ? trans('bingo.hidden_square_host', { square: square.label }) : trans('bingo.hidden_square');
     }
     if (square.isWildcard) return trans('bingo.wildcard_desc');
-    if (editing.value) return trans('bingo.edit_tiles_desc');
     if (lockHolder(square)) return lockLabel(square);
 
     // A claimed square says a click opens it rather than what the verdict
@@ -1435,7 +1416,6 @@ function dismissRejection() {
     rejectionIndex.value = 0;
 }
 
-const editing = ref(false);
 // Opened automatically on ?setup=tiles — the redirect BoardController::store
 // sends a brand-new event to. onMounted rather than at setup, because
 // `location` does not exist during SSR.
@@ -1458,20 +1438,28 @@ const quick = useQuickFill({
     records: squares,
     total: () => squares.value.length,
     reload: ['card', 'launchpad'],
+    base: () => `${props.adminQuickFill ? '/admin' : ''}/events/${liveEvent.value.id}`,
+    locked: (square) => isOutOfReach(square),
 });
 
-const offersQuickFill = computed(() => props.quickFill && !replay.active.value && status.value !== 'ended');
+const mayEdit = computed(() => props.canEdit || props.adminQuickFill);
+const offersEditing = computed(() => mayEdit.value && !replay.active.value && status.value !== 'ended');
+
+/** Not drawn yet, so sent without its contents: saving it would wipe what the host put there. */
+const isOutOfReach = (square) => Boolean(square.hidden) && !props.canEdit;
 
 /** An empty or a free square has nothing to show a host, so a click on one edits it. */
-function opensQuickFill(square) {
-    return quick.position !== null || (offersQuickFill.value && (isSquareEmpty(square) || square.isWildcard));
+function opensEditor(square) {
+    if (isOutOfReach(square)) return false;
+
+    return quick.position !== null || (offersEditing.value && (isSquareEmpty(square) || square.isWildcard));
 }
 
 function onSquareContextMenu(event, square) {
-    if (!offersQuickFill.value) return;
+    if (!offersEditing.value || isOutOfReach(square)) return;
 
     event.preventDefault();
-    quick.open(square.position);
+    openSquareEditor(square);
 }
 const rollingCard = ref(false);
 const reviewingRoll = ref(false);
@@ -1552,7 +1540,7 @@ const pendingCounts = computed(() => reviewQueue.value.reduce((counts, claim) =>
 }, {}));
 
 function pendingOn(position) {
-    return editing.value ? 0 : (pendingCounts.value[position] ?? 0);
+    return pendingCounts.value[position] ?? 0;
 }
 
 function reviewPosition(position) {
@@ -1561,7 +1549,7 @@ function reviewPosition(position) {
 }
 
 function openSquareEditor(square) {
-    if (props.quickFill) {
+    if (props.quickFill || props.adminQuickFill) {
         quick.open(square.position);
 
         return;
@@ -1573,11 +1561,12 @@ function openSquareEditor(square) {
 
 function editFromDetail(square) {
     claimModalOpen.value = false;
+    squareReviewModalOpen.value = false;
     setTimeout(() => openSquareEditor(square), DETAIL_CLOSES_IN);
 }
 
 function onSquareClick(square) {
-    if (opensQuickFill(square) || editing.value) {
+    if (opensEditor(square)) {
         openSquareEditor(square);
 
         return;
@@ -1629,7 +1618,7 @@ function onSquareClick(square) {
 }
 
 /**
- * The dialog every non-editing click ends at.
+ * The dialog a click on a filled square ends at.
  *
  * It used to be a claim dialog, and only a player on a running card ever saw
  * it: a click while paused, before the start date, or by somebody who had not

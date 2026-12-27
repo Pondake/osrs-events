@@ -98,7 +98,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
-const { search, results, loading, importing, searched, failed, onSearch, importTask, reset } = useWikiTasks(() => props.eventId);
+const { search, results, loading, importing, searched, failed, onSearch, importTask, reset } = useWikiTasks(() => `/events/${props.eventId}`);
 
 async function choose(result) {
     const task = await importTask(result);

@@ -27,6 +27,7 @@ export const AUDIT_STYLES = {
     'board.participant_removed': { color: 'warning', icon: 'i-lucide-user-minus' },
     'board.auto_filled': { color: 'neutral', icon: 'i-lucide-wand-sparkles' },
     'bingo.auto_filled': { color: 'neutral', icon: 'i-lucide-dices' },
+    'bingo.square_edited': { color: 'warning', icon: 'i-lucide-grid-2x2-plus' },
     'battleship.started': { color: 'success', icon: 'i-lucide-circle-play' },
     'battleship.fleets_viewed': { color: 'warning', icon: 'i-lucide-eye' },
     'battleship.auto_filled': { color: 'neutral', icon: 'i-lucide-dices' },

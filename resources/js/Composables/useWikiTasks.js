@@ -4,8 +4,10 @@ import { xsrfHeader } from '@/Support/csrf';
 /**
  * Searching the OSRS Wiki and turning a result into a task, for every editor
  * that asks what a tile or square is about.
+ *
+ * @param base  getter: the event's address, `/events/{id}` or its admin twin
  */
-export function useWikiTasks(eventId) {
+export function useWikiTasks(base) {
     const search = ref('');
     const results = ref([]);
     const loading = ref(false);
@@ -49,7 +51,7 @@ export function useWikiTasks(eventId) {
         const request = latest;
 
         try {
-            const response = await fetch(`/events/${eventId()}/wiki/search?search=${encodeURIComponent(term)}`, {
+            const response = await fetch(`${base()}/wiki/search?search=${encodeURIComponent(term)}`, {
                 headers: { Accept: 'application/json' },
             });
 
@@ -78,7 +80,7 @@ export function useWikiTasks(eventId) {
         importing.value = true;
 
         try {
-            const response = await fetch(`/events/${eventId()}/wiki/tasks`, {
+            const response = await fetch(`${base()}/wiki/tasks`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...xsrfHeader() },
                 body: JSON.stringify({ page_id: result.page_id, title: result.title }),

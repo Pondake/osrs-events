@@ -2,15 +2,22 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\BingoController;
 use App\Http\Controllers\BoardController as EventController;
 use App\Http\Controllers\BoardInviteController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TileController;
+use App\Http\Controllers\WikiController;
+use App\Models\AuditLog;
+use App\Models\BingoSquare;
 use App\Models\BoardInvite;
 use App\Models\Event;
 use App\Models\Team;
 use App\Services\BoardAccessService;
 use App\Services\EventFinishService;
 use App\Services\EventNotificationService;
+use App\Services\OsrsWikiService;
+use App\Services\RandomTaskPicker;
 use App\Support\AnnouncementTrigger;
 use App\Support\EventCard;
 use Illuminate\Http\JsonResponse;
@@ -25,8 +32,9 @@ use Inertia\Response;
  *
  * This is the only place a site admin can edit an event they did not author.
  * On the public side of the app `User::canEditEvent()` answers on authorship
- * alone, so an admin browsing the site is an ordinary user there — no extra
- * buttons, no quiet writes. Reaching for the power means coming here.
+ * alone, so an admin browsing the site is an ordinary user there. The one
+ * exception is a bingo card, where they can edit a square in place. Those
+ * saves come here too.
  *
  * The work itself is not duplicated: each method asserts admin and then hands
  * off to the same controller the public routes use, passing `asAdmin: true`.
@@ -140,6 +148,46 @@ class BoardController extends Controller
     }
 
     // ------------------------------------------------------------ the teams
+
+    /** A square on somebody else's card. Logged, because the host sees it change without having done it. */
+    public function updateSquare(Request $request, Event $event, BingoSquare $square, BingoController $bingo): RedirectResponse|JsonResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+        // Not drawn yet: the page never sent what is on it, so a save would wipe it unseen.
+        abort_if($event->bingoCard?->hides($square) ?? false, 403);
+
+        $before = $square->label();
+        $response = $bingo->updateSquare($request, $event, $square, asAdmin: true);
+
+        AuditLog::record('bingo.square_edited', $event, [
+            'square' => $square->position + 1,
+            'from' => $before,
+            'to' => $square->fresh()->label(),
+        ]);
+
+        return $response;
+    }
+
+    public function suggestTasks(Request $request, Event $event, TileController $tiles, RandomTaskPicker $picker): JsonResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+
+        return $tiles->suggestTasks($request, $event, $picker, asAdmin: true);
+    }
+
+    public function searchWiki(Request $request, Event $event, WikiController $controller, OsrsWikiService $wiki): JsonResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+
+        return $controller->search($request, $event, $wiki, asAdmin: true);
+    }
+
+    public function importTask(Request $request, Event $event, WikiController $controller, OsrsWikiService $wiki): JsonResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+
+        return $controller->importTask($request, $event, $wiki, asAdmin: true);
+    }
 
     public function teamsIndex(Request $request, Event $event, EventController $events): JsonResponse
     {
