@@ -150,9 +150,9 @@ final class LegalPages
                     ['type' => 'prose', 'props' => ['text' => 'A few outside services are involved, and each has its own policy:']],
                     ['type' => 'list', 'props' => ['items' => [
                         ['text' => '**Discord**, for logging in. See [their privacy policy](https://discord.com/privacy). Profile pictures are shown straight from Discord\'s image server, so Discord can see the IP address of anyone viewing a page with a Discord avatar on it.'],
-                        ['text' => '**[Wise Old Man](https://wiseoldman.net)**, for reading OSRS hiscores. We send them the OSRS account name you gave us so they can return your XP. Nothing else about you is sent.'],
+                        ['text' => '[Wise Old Man](https://wiseoldman.net), for reading OSRS hiscores. We send them the OSRS account name you gave us so they can return your XP. Nothing else about you is sent.'],
                         ['text' => '**Your browser\'s push service** (Google, Apple or Mozilla), but only if you turn notifications on, and only ever carrying a message they cannot read.'],
-                        ['text' => '**[RuneLite](https://runelite.net)**, only if you use the plugin. The plugin runs inside RuneLite and sends its reports straight to this site, not through RuneLite.'],
+                        ['text' => '[RuneLite](https://runelite.net), only if you use the plugin. The plugin runs inside RuneLite and sends its reports straight to this site, not through RuneLite.'],
                         ['text' => '**Our hosting provider and email provider**, who run the server this site lives on and deliver the email it sends. They process data only to keep the site running, on our behalf, and do nothing else with it.'],
                     ]]],
                     ['type' => 'prose', 'props' => ['text' => 'One more, only where a host has set it up: an event can be pointed at a **Discord webhook**, and when it is, that event\'s title and whether it has been paused or cancelled are posted into that server. That is a destination the host chooses, not us.']],
