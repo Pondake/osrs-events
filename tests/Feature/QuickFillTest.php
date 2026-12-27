@@ -76,10 +76,65 @@ class QuickFillTest extends TestCase
         $this->getJson("/admin/events/{$event->id}/tasks/suggestions")->assertOk();
 
         $this->assertSame('Moo', $square->fresh()->title_override);
-        $this->assertEquals(['square' => 1, 'from' => null, 'to' => 'Moo'], AuditLog::where('action', 'bingo.square_edited')->sole()->metadata);
+        $this->assertEquals(['square' => 1, 'task' => ['from' => null, 'to' => 'Moo']], AuditLog::where('action', 'bingo.square_edited')->sole()->metadata);
 
         $this->actingAs($owner)->get("/events/{$event->id}")
             ->assertInertia(fn (AssertableInertia $page) => $page->where('adminQuickFill', false));
+    }
+
+    #[Test]
+    public function an_admin_who_is_not_a_host_edits_a_tile_through_the_admin_route(): void
+    {
+        [, $event] = $this->event();
+        $admin = User::factory()->create(['osrs_username' => 'Admin']);
+        $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
+        $moo = ['position' => 5, 'type' => 'NORMAL', 'title_override' => 'Moo', 'required_count' => 20];
+
+        $this->actingAs($admin)->get("/events/{$event->id}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('quickFill', false)->where('adminQuickFill', true)->where('canEdit', false));
+        $this->postJson("/events/{$event->id}/tiles", $moo)->assertForbidden();
+        $this->postJson("/admin/events/{$event->id}/tiles", $moo)->assertOk();
+        // The same again changes nothing, so it is not logged either.
+        $this->postJson("/admin/events/{$event->id}/tiles", $moo)->assertOk();
+        $this->postJson("/admin/events/{$event->id}/tiles", ['position' => 5, 'type' => 'LADDER', 'target_position' => 11])->assertOk();
+
+        $this->assertEqualsCanonicalizing([
+            ['tile' => 6, 'task' => ['from' => null, 'to' => 'Moo, 20x']],
+            ['tile' => 6, 'task' => ['from' => 'Moo, 20x', 'to' => 'Ladder to 12']],
+        ], AuditLog::where('action', 'board.tile_edited')->get()->pluck('metadata')->all());
+    }
+
+    #[Test]
+    public function nobody_changes_a_tile_once_the_event_has_ended(): void
+    {
+        $admin = User::factory()->create(['osrs_username' => 'Admin']);
+        $admin->assignRole(Role::findOrCreate('ADMIN', 'web'));
+
+        [$owner, $board] = $this->event();
+        $tile = $board->board->tiles()->create(['position' => 5, 'type' => 'NORMAL', 'title_override' => 'Kept']);
+        $moo = ['position' => 5, 'type' => 'NORMAL', 'title_override' => 'Moo'];
+        $board->forceFill(['closed_at' => now()])->save();
+
+        $this->actingAs($owner)->postJson("/events/{$board->id}/tiles", $moo)->assertConflict();
+        $this->post("/events/{$board->id}/tiles", $moo)->assertSessionHas('board-save-error');
+        $this->post("/events/{$board->id}/tiles/fill")->assertSessionHas('board-save-error', trans('events.tiles_locked'));
+        $this->delete("/events/{$board->id}/tiles/{$tile->id}")->assertSessionHas('board-save-error');
+        $this->actingAs($admin)->postJson("/admin/events/{$board->id}/tiles", $moo)->assertConflict();
+        $this->assertSame('Kept', $tile->fresh()->title_override);
+        $this->assertSame(1, $board->board->tiles()->count());
+
+        [$owner, $card] = $this->event('BINGO');
+        $square = $card->bingoCard->squares()->first();
+        $card->update(['end_date' => now()->subMinute()]);
+
+        $this->actingAs($owner)->patchJson("/events/{$card->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])->assertConflict();
+        $this->post("/events/{$card->id}/bingo/fill")->assertSessionHas('board-save-error', trans('events.tiles_locked'));
+        $this->actingAs($admin)->patchJson("/admin/events/{$card->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])->assertConflict();
+        $this->assertNull($square->fresh()->title_override);
+        $this->assertSame(0, AuditLog::whereIn('action', ['board.tile_edited', 'bingo.square_edited'])->count());
+
+        $card->update(['end_date' => now()->addDay()]);
+        $this->actingAs($owner)->patchJson("/events/{$card->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])->assertOk();
     }
 
     #[Test]
@@ -93,6 +148,7 @@ class QuickFillTest extends TestCase
         foreach ([$owner, $editor] as $user) {
             $this->actingAs($user);
             $this->patchJson("/admin/events/{$event->id}/bingo/squares/{$square->id}", ['title_override' => 'Moo'])->assertForbidden();
+            $this->postJson("/admin/events/{$event->id}/tiles", ['position' => 5, 'type' => 'NORMAL'])->assertForbidden();
             $this->getJson("/admin/events/{$event->id}/tasks/suggestions")->assertForbidden();
             $this->getJson("/admin/events/{$event->id}/wiki/search?search=cow")->assertForbidden();
             $this->postJson("/admin/events/{$event->id}/wiki/tasks", ['page_id' => 1, 'title' => 'Cow'])->assertForbidden();

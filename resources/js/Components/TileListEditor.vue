@@ -1,8 +1,8 @@
 <template>
     <u-modal
         v-model:open="isOpen"
-        :title="$t(isBattle ? 'battleship.tasks_title' : 'tile_list.title')"
-        :description="$t(isBattle ? 'battleship.tasks_desc' : isBingo ? 'tile_list.desc_bingo' : 'tile_list.desc_board')"
+        :title="$t(isBattle ? 'battleship.tasks_title' : locked ? 'tile_list.open_full' : 'tile_list.title')"
+        :description="$t(locked ? 'events.tiles_locked' : isBattle ? 'battleship.tasks_desc' : isBingo ? 'tile_list.desc_bingo' : 'tile_list.desc_board')"
         :ui="{ content: 'max-w-2xl' }"
     >
         <template #body>
@@ -21,7 +21,7 @@
                 <!-- The way out of filling 49 rows by hand, offered up front
                      while there is anything left to fill. -->
                 <div
-                    v-if="!isBingo && filled < rows.length"
+                    v-if="!locked && !isBingo && filled < rows.length"
                     class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg ring ring-default p-3"
                 >
                     <p class="text-sm text-muted flex-1">{{ $t('tile_list.fill_rest_hint') }}</p>
@@ -35,7 +35,7 @@
                     />
                 </div>
 
-                <div v-if="isBingo && filled === 0" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div v-if="!locked && isBingo && filled === 0" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                         type="button"
                         class="flex flex-col items-start gap-1.5 rounded-lg p-4 text-left ring ring-primary/60 bg-primary/5 hover:bg-primary/10 transition-colors disabled:opacity-60"
@@ -62,7 +62,7 @@
                 </div>
 
                 <div
-                    v-else-if="isBingo && filled < rows.length"
+                    v-else-if="!locked && isBingo && filled < rows.length"
                     class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg ring ring-primary/60 bg-primary/5 p-3"
                 >
                     <p class="text-sm text-muted flex-1">{{ $t('tile_list.fill_empty_hint', { count: rows.length - filled }) }}</p>
@@ -77,7 +77,7 @@
                 </div>
 
                 <u-alert
-                    v-else-if="isBingo && (justRolled || reviewing)"
+                    v-else-if="!locked && isBingo && (justRolled || reviewing)"
                     color="success"
                     variant="subtle"
                     icon="i-lucide-dices"
@@ -103,7 +103,9 @@
                         <div class="flex items-center" :class="expanded === row.position ? 'bg-elevated' : ''">
                             <button
                                 type="button"
-                                class="flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 text-left hover:bg-elevated transition-colors"
+                                class="flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 text-left transition-colors"
+                                :class="locked ? 'cursor-default' : 'hover:bg-elevated'"
+                                :disabled="locked"
                                 @click="toggle(row.position)"
                             >
                                 <span class="w-8 shrink-0 text-xs font-semibold tabular-nums text-muted">
@@ -157,12 +159,13 @@
                                 />
 
                                 <u-icon
+                                    v-if="!locked"
                                     :name="expanded === row.position ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
                                     class="size-4 text-muted shrink-0"
                                 />
                             </button>
                             <u-button
-                                v-if="isBingo && !row.isWildcard"
+                                v-if="!locked && isBingo && !row.isWildcard"
                                 color="neutral"
                                 variant="ghost"
                                 icon="i-lucide-dices"
@@ -179,7 +182,7 @@
                              of a modal traps focus twice and hides the list
                              you are working down, which is the only reason to
                              be in a list. -->
-                        <div v-if="expanded === row.position" class="px-3 pb-3 pt-1 space-y-3 bg-elevated/50">
+                        <div v-if="!locked && expanded === row.position" class="px-3 pb-3 pt-1 space-y-3 bg-elevated/50">
                             <!-- Gone rather than disabled on a snake or a
                                  ladder — see TileEditModal for the same call.
                                  Nobody ever stands on one, so a task on it is
@@ -327,6 +330,8 @@ const props = defineProps({
     total: { type: Number, required: true },
     // Opened straight after a random fill from the board, to review it.
     reviewing: { type: Boolean, default: false },
+    // The event is over: the list can be read, not changed.
+    locked: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update:open']);

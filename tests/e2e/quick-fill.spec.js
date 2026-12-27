@@ -1,6 +1,6 @@
 import { test, expect, hydrated } from './fixtures.js';
 import { clearThrottles, eventId, query, removeE2eTasks, resetSettings, run } from './support/db.js';
-import { BOARD, CARD, open, reset, save, savedTile, searchFor, tile, visit } from './support/quickFill.js';
+import { BOARD, CARD, editAnyway, open, reset, save, savedTile, searchFor, tile, visit } from './support/quickFill.js';
 
 /** Filling tiles from the board itself. */
 test.beforeEach(reset);
@@ -383,6 +383,7 @@ test('a right click edits a filled square, also for an admin on somebody else\'s
         const page = await visit(as, 'E2E Bingo', seat);
 
         await tile(page, 4).getByRole('button').first().click({ button: 'right' });
+        if (seat === 'admin') await editAnyway(page);
         await expect(page.getByRole('dialog', { name: 'Square 5' }).getByLabel('Title')).toHaveValue('Square 5');
     }
 });
@@ -398,4 +399,71 @@ test('the selected tile beside the board has Edit for a host', async ({ as }) =>
     await open(page, 5);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Tile 6' }).getByLabel('Title')).toHaveValue('Kill a cow');
+});
+
+test.describe('an admin on somebody else\'s board', () => {
+    const LADDER = 'E2E Ladder';
+    const where = 'position = 5 AND board_id = (SELECT id FROM boards WHERE event_id = ?)';
+    const restore = () => run(`UPDATE tiles SET title_override = 'Tile 6', type = 'NORMAL', target_position = NULL WHERE ${where}`, [eventId(LADDER)]);
+
+    test.beforeEach(restore);
+    test.afterEach(restore);
+
+    test('changes a tile after the warning, from the menu and from its details', async ({ as }) => {
+        const page = await visit(as, LADDER);
+
+        await tile(page, 5).getByRole('button').first().click({ button: 'right' });
+        await page.getByRole('menuitem', { name: 'Edit this tile' }).click();
+        await editAnyway(page);
+        await page.getByRole('dialog', { name: 'Tile 6' }).getByLabel('Title').fill('Kill two cows');
+        await save(page);
+        await expect(tile(page, 5)).toContainText('Kill two cows');
+        await expect.poll(() => query(`SELECT title_override FROM tiles WHERE ${where}`, [eventId(LADDER)])[0].title_override).toBe('Kill two cows');
+
+        await open(page, 5);
+        await page.getByRole('button', { name: 'Edit', exact: true }).click();
+        await expect(page.getByRole('dialog', { name: 'Tile 6' }).getByLabel('Title')).toHaveValue('Kill two cows');
+    });
+
+    test('a player gets neither the menu row nor Edit', async ({ as }) => {
+        const page = await visit(as, LADDER, 'member');
+
+        await open(page, 5);
+        await expect(page.getByText('Selected tile')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+        await tile(page, 6).getByRole('button').first().click({ button: 'right' });
+        await expect(page.getByRole('menuitem', { name: 'Show tile details' })).toBeVisible();
+        await expect(page.getByRole('menuitem', { name: 'Edit this tile' })).toHaveCount(0);
+    });
+});
+
+test.describe('an event that has ended', () => {
+    const ENDED = ['E2E Ladder', 'E2E Bingo'];
+    const close = (at) => ENDED.forEach((title) => run(`UPDATE events SET closed_at = ${at} WHERE id = ?`, [eventId(title)]));
+
+    test.beforeEach(() => close("datetime('now')"));
+    test.afterEach(() => close('NULL'));
+
+    test('can be read but not changed, by its host and by an admin', async ({ as }) => {
+        for (const title of ENDED) {
+            for (const seat of ['owner', 'admin']) {
+                const page = await visit(as, title, seat);
+
+                await tile(page, 5).getByRole('button').first().click({ button: 'right' });
+                await expect(page.getByRole('menuitem', { name: 'Edit this tile' })).toHaveCount(0);
+                await expect(page.getByRole('dialog')).toHaveCount(0);
+                await page.keyboard.press('Escape');
+                await expect(page.getByRole('button', { name: /^Edit/ })).toHaveCount(0);
+
+                if (seat === 'admin') continue;
+
+                await page.getByRole('button', { name: 'Manage' }).click();
+                await page.getByRole('menuitem', { name: 'Tile list' }).click();
+                const list = page.getByRole('dialog', { name: 'Tile list' });
+                await expect(list).toContainText('This event has ended, so its tasks can\'t be changed.');
+                await expect(list.getByRole('button', { name: /6/ }).first()).toBeDisabled();
+                await expect(list.getByRole('button', { name: /Roll|Fill/ })).toHaveCount(0);
+            }
+        }
+    });
 });

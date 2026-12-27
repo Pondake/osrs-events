@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 abstract class Controller
 {
@@ -20,6 +23,18 @@ abstract class Controller
     {
         abort_if($user === null, 403);
         abort_unless($asAdmin || $user->canEditEvent($event), 403);
+    }
+
+    /** The board of an event that is over stays as it was played, for its hosts and for admins alike. */
+    protected function endedRefusal(Request $request, Event $event): RedirectResponse|JsonResponse|null
+    {
+        if (! $event->isEnded()) {
+            return null;
+        }
+
+        return $request->expectsJson()
+            ? response()->json(['message' => trans('events.tiles_locked')], 409)
+            : back()->with('board-save-error', trans('events.tiles_locked'));
     }
 
     /** The same split, for the actions reserved to the event's owner. */

@@ -327,6 +327,10 @@ class BingoController extends Controller
         $this->assertCanEditEvent($request->user(), $event, $asAdmin);
         abort_unless($square->bingo_card_id === $event->bingoCard?->id, 404);
 
+        if ($refusal = $this->endedRefusal($request, $event)) {
+            return $refusal;
+        }
+
         $data = $request->validate([
             'task_id' => ['nullable', 'uuid', 'exists:tasks,id'],
             'title_override' => ['nullable', 'string', 'max:255'],
@@ -374,6 +378,10 @@ class BingoController extends Controller
 
         $card = $event->bingoCard;
         abort_unless($card !== null, 404);
+
+        if ($refusal = $this->endedRefusal($request, $event)) {
+            return $refusal;
+        }
 
         $data = $request->validate([
             'positions' => ['sometimes', 'array', 'min:1'],

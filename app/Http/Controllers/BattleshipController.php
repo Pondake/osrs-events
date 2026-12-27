@@ -156,10 +156,14 @@ class BattleshipController extends Controller
     }
 
     /** What a square asks for. Both teams play it, so it is fixed once either has fired at it. */
-    public function updateSquare(Request $request, Event $event, BattleSquare $square): RedirectResponse|JsonResponse
+    public function updateSquare(Request $request, Event $event, BattleSquare $square, bool $asAdmin = false): RedirectResponse|JsonResponse
     {
         $this->sea($event, $square);
-        $this->assertCanEditEvent($request->user(), $event);
+        $this->assertCanEditEvent($request->user(), $event, $asAdmin);
+
+        if ($refusal = $this->endedRefusal($request, $event)) {
+            return $refusal;
+        }
 
         $data = $request->validate([
             'task_id' => ['nullable', 'uuid', 'exists:tasks,id'],
@@ -190,6 +194,10 @@ class BattleshipController extends Controller
     {
         $sea = $this->sea($event);
         $this->assertCanEditEvent($request->user(), $event);
+
+        if ($refusal = $this->endedRefusal($request, $event)) {
+            return $refusal;
+        }
 
         $data = $request->validate([
             'positions' => ['sometimes', 'array', 'min:1'],

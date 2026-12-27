@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Events\Channels\BattleshipChannel;
+use App\Models\AuditLog;
 use App\Models\BattleSea;
 use App\Models\BattleShot;
 use App\Models\BattleSquare;
@@ -10,6 +11,7 @@ use App\Models\BoardAuthor;
 use App\Models\Event;
 use App\Models\EventBlueprint;
 use App\Models\EventFinish;
+use App\Models\Permission;
 use App\Models\PluginToken;
 use App\Models\Role;
 use App\Models\Setting;
@@ -170,7 +172,7 @@ class BattleshipTest extends TestCase
     public function only_the_accounts_in_the_beta_can_create_one(): void
     {
         $user = User::factory()->create();
-        $user->givePermissionTo(\App\Models\Permission::findOrCreate('canCreateBoards', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('canCreateBoards', 'web'));
 
         Setting::set('battleship_mode', 'admins');
         $this->actingAs($user)->post('/events', $this->draft())->assertSessionHasErrors('type');
@@ -419,6 +421,44 @@ class BattleshipTest extends TestCase
             ->patchJson("/events/{$this->event->id}/battleship/squares/{$square->id}", ['title_override' => 'Own words'])
             ->assertOk()->assertJson(['id' => $square->id]);
         $this->assertSame('Own words', $square->fresh()->title_override);
+    }
+
+    #[Test]
+    public function an_admin_who_is_not_a_host_changes_a_task_nobody_has_fired_at(): void
+    {
+        $this->start();
+        $admin = $this->admin();
+        [$free, $taken] = [$this->sea->squares()->firstWhere('position', 40), $this->sea->squares()->firstWhere('position', 41)];
+        $free->update(['title_override' => 'Old']);
+        $this->fireAll($this->reds, [41], 'PENDING');
+        $path = fn (BattleSquare $square, string $prefix = '/admin') => "{$prefix}/events/{$this->event->id}/battleship/squares/{$square->id}";
+
+        $this->actingAs($admin)->get("/events/{$this->event->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('canEdit', false)->where('adminQuickFill', true));
+        $this->patchJson($path($free, ''), ['title_override' => 'New'])->assertForbidden();
+        $this->patchJson($path($free), ['title_override' => 'New'])->assertOk();
+        $this->patchJson($path($taken), ['title_override' => 'New'])->assertConflict();
+        $this->actingAs($this->host)->patchJson($path($free), ['title_override' => 'Mine'])->assertForbidden();
+
+        $this->assertSame('New', $free->fresh()->title_override);
+        $this->assertEquals(
+            ['square' => 41, 'task' => ['from' => 'Old', 'to' => 'New']],
+            AuditLog::where('action', 'battleship.square_edited')->sole()->metadata,
+        );
+    }
+
+    #[Test]
+    public function nobody_changes_a_task_once_the_battle_is_over(): void
+    {
+        $square = $this->sea->squares()->first();
+        $before = $square->title_override;
+        $this->event->forceFill(['closed_at' => now()])->save();
+        $path = "/events/{$this->event->id}/battleship/squares/{$square->id}";
+
+        $this->actingAs($this->host)->patchJson($path, ['title_override' => 'New'])->assertConflict();
+        $this->post("/events/{$this->event->id}/battleship/fill")->assertSessionHas('board-save-error', trans('events.tiles_locked'));
+        $this->actingAs($this->admin())->patchJson("/admin{$path}", ['title_override' => 'New'])->assertConflict();
+        $this->assertSame($before, $square->fresh()->title_override);
     }
 
     // --------------------------------------------------------------- firing

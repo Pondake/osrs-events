@@ -587,6 +587,7 @@ class BoardController extends Controller
             'joined' => $user !== null && ! $event->trashed() && app(EventParticipationService::class)->has($user, $event),
             'canEdit' => $canEdit,
             'quickFill' => $canEdit && $user->hasQuickFill(),
+            'adminQuickFill' => $this->adminQuickFill($user, $event),
             'shareVisits' => $canEdit ? $event->share_visits : null,
             // Only to somebody who may edit the event. A webhook URL is a
             // capability, not a setting: anyone holding it can post into that
@@ -847,7 +848,7 @@ class BoardController extends Controller
             'pending' => $canEdit ? $bingo->pendingQueue($card) : [],
             'canEdit' => $canEdit,
             'quickFill' => $canEdit && $user->hasQuickFill(),
-            'adminQuickFill' => $user !== null && $user->hasQuickFill() && $this->adminEditUrl($user, $event) !== null,
+            'adminQuickFill' => $this->adminQuickFill($user, $event),
             'shareVisits' => $canEdit ? $event->share_visits : null,
             'webhookUrl' => $canEdit ? $event->discord_webhook_url : null,
             // Withheld the same way, for a plainer reason than the URL: this
@@ -925,11 +926,13 @@ class BoardController extends Controller
         $canEdit = $user?->canEditEvent($event) ?? false;
         $namesArePublic = $access->canSeeParticipants($user, $event);
         $team = $user !== null && $access->hasAccess($user, $event) ? $battleship->teamFor($event, $user) : null;
+        $adminQuickFill = $this->adminQuickFill($user, $event);
 
         return Inertia::render('Events/Battleship', [
             'event' => EventCard::for($event),
             'battle' => $battleship->state($event, $sea, $namesArePublic),
-            'squares' => $battleship->squares($sea, $canEdit),
+            'squares' => $battleship->squares($sea, $canEdit || $adminQuickFill),
+            'adminQuickFill' => $adminQuickFill,
             'myTeamId' => $team?->id,
             'isCaptain' => $team !== null && $battleship->isCaptain($team, $user),
             'fleet' => $team === null ? null : $battleship->fleetFor($sea, $team),
@@ -1679,6 +1682,12 @@ class BoardController extends Controller
         }
 
         return route('admin.events').'?event='.$event->id;
+    }
+
+    /** Whether this admin may change what a tile asks for on somebody else's event, from the page itself. */
+    private function adminQuickFill(?User $user, Event $event): bool
+    {
+        return $this->adminEditUrl($user, $event) !== null && $user->hasQuickFill();
     }
 
     /**

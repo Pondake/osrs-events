@@ -689,6 +689,7 @@
                     type="BINGO"
                     :items="squares"
                     :total="liveCard.size * liveCard.size"
+                    :locked="status === 'ended'"
                     :reviewing="reviewingRoll"
                 />
                 <bingo-review-modal v-model:open="showReviewModal" :event-id="liveEvent.id" :claims="pending" />
@@ -698,7 +699,10 @@
                      hunting for it in a list of nothing-else-pending. -->
                 <bingo-review-modal v-model:open="squareReviewModalOpen" :event-id="liveEvent.id" :claims="squareReviewClaims" :can-edit="offersEditing" @edit="(position) => editFromDetail(squares[position])" />
             </template>
-            <quick-fill-panel v-if="adminQuickFill" :quick="quick" />
+            <template v-if="adminQuickFill">
+                <quick-fill-panel :quick="quick" />
+                <admin-edit-warning :warning="adminWarning" />
+            </template>
         </client-only>
     </u-main>
 
@@ -721,6 +725,7 @@ import EventMoreMenu from '@/Components/EventMoreMenu.vue';
 import TileSurface from '@/Components/TileSurface.vue';
 import { openLinesThrough, strokesFor } from '@/Support/bingoLines';
 import { celebrate } from '@/Support/celebrate';
+import { useAdminWarning } from '@/Composables/useAdminWarning';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { DETAIL_CLOSES_IN } from '@/Support/quickFill';
 import { useEventStream } from '@/Composables/useEventStream';
@@ -744,6 +749,7 @@ import { useBingoTimeline } from '@/Composables/useBingoTimeline';
 
 const EventSummaryModal = defineAsyncComponent(() => import('@/Components/EventSummaryModal.vue'));
 const QuickFillPanel = defineAsyncComponent(() => import('@/Components/QuickFillPanel.vue'));
+const AdminEditWarning = defineAsyncComponent(() => import('@/Components/AdminEditWarning.vue'));
 const BingoSquareModal = defineAsyncComponent(() => import('@/Components/BingoSquareModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const BingoClaimModal = defineAsyncComponent(() => import('@/Components/BingoClaimModal.vue'));
@@ -1442,6 +1448,8 @@ const quick = useQuickFill({
     locked: (square) => isOutOfReach(square),
 });
 
+const adminWarning = useAdminWarning({ applies: () => props.adminQuickFill, eventId: () => liveEvent.value.id });
+
 const mayEdit = computed(() => props.canEdit || props.adminQuickFill);
 const offersEditing = computed(() => mayEdit.value && !replay.active.value && status.value !== 'ended');
 
@@ -1550,7 +1558,7 @@ function reviewPosition(position) {
 
 function openSquareEditor(square) {
     if (props.quickFill || props.adminQuickFill) {
-        quick.open(square.position);
+        adminWarning.guard(() => quick.open(square.position));
 
         return;
     }
