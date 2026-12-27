@@ -12,7 +12,6 @@ use App\Services\RandomTaskPicker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,9 +24,9 @@ use Illuminate\Validation\ValidationException;
  */
 class TileController extends Controller
 {
-    public function upsert(Request $request, Event $event): RedirectResponse|JsonResponse
+    public function upsert(Request $request, Event $event, bool $asAdmin = false): RedirectResponse|JsonResponse
     {
-        $this->assertCanEditEvent($request->user(), $event);
+        $this->assertCanEditEvent($request->user(), $event, $asAdmin);
 
         // A bingo card and a race have no board, so there is no tile here to
         // upsert. Without this the identifying pair below is (null,
@@ -36,6 +35,10 @@ class TileController extends Controller
         // rather than a 404.
         $board = $event->board;
         abort_unless($board !== null, 404);
+
+        if ($refusal = $this->endedRefusal($request, $event)) {
+            return $refusal;
+        }
 
         $lastPosition = $board->tileCount() - 1;
 
@@ -108,6 +111,10 @@ class TileController extends Controller
         $board = $event->board;
         abort_unless($board !== null, 404);
 
+        if ($refusal = $this->endedRefusal($request, $event)) {
+            return $refusal;
+        }
+
         if (! Task::query()->exists()) {
             return back()->with('board-save-error', trans('tile_list.fill_random_no_tasks'));
         }
@@ -123,9 +130,9 @@ class TileController extends Controller
         return back()->with('board-save', trans('tile_list.fill_done', $result));
     }
 
-    public function destroy(Event $event, Tile $tile): RedirectResponse
+    public function destroy(Request $request, Event $event, Tile $tile): RedirectResponse
     {
-        $this->assertCanEditEvent(Auth::user(), $event);
+        $this->assertCanEditEvent($request->user(), $event);
 
         // Against the BOARD's id, not the event's. Those coincide for rows
         // the split migration created, which is exactly why this needed
@@ -135,6 +142,10 @@ class TileController extends Controller
         // comparing straight against `$event->board?->id` would have let a
         // board-less event delete any tile that somehow had no board either.
         abort_unless($event->board !== null && $tile->board_id === $event->board->id, 404);
+
+        if ($refusal = $this->endedRefusal($request, $event)) {
+            return $refusal;
+        }
 
         $tile->delete();
 

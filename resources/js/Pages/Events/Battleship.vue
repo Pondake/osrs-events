@@ -132,6 +132,8 @@
                             :squares="squares"
                             :quick="quick"
                             :filling="filling"
+                            :hosting="canEdit"
+                            @edit="editTask"
                             @fill="fillTasks"
                             @list="showTasks = true"
                         />
@@ -174,10 +176,11 @@
                                     :shots="seas[0].shots"
                                     :flag="seas[0].flag"
                                     :squares="squares"
-                                    :selected="picked?.position ?? null"
+                                    :selected="quick.position ?? picked?.position ?? null"
                                     :hovered="hoveredTask"
                                     :near="near"
                                     @select="select"
+                                    @menu="onSquareMenu"
                                     @hover="hoveredSquare = $event"
                                 />
                             </div>
@@ -198,10 +201,12 @@
                                     :my-claim="claims[picked.position] ?? null"
                                     :progress="progress[picked.position] ?? 0"
                                     :can-fire="canFire"
+                                    :can-edit="offersEdit(picked.position)"
                                     :is-captain="isCaptain"
                                     :allow-alts="liveEvent.allow_alts ?? true"
                                     :reviewable="judged.filter((claim) => claim.position === picked.position)"
                                     @close="selected = null"
+                                    @edit="editTask(picked.position)"
                                     @review="reviewOne"
                                 />
                                 <task-list
@@ -260,9 +265,12 @@
                     :items="squares"
                     :total="size * size"
                     :reviewing="reviewingFill"
+                    :locked="status === 'ended'"
                 />
                 <bingo-review-modal v-model:open="showReview" :event-id="liveEvent.id" path="battleship/shots" :claims="reviewing ? [reviewing] : pending" />
             </template>
+            <quick-fill-panel v-if="mayEdit" :quick="quick" />
+            <admin-edit-warning v-if="adminQuickFill" :warning="adminWarning" />
         </client-only>
     </u-main>
 
@@ -281,6 +289,7 @@ import { celebrate } from '@/Support/celebrate';
 import { cellsOf, coordinate, squaresNearHits } from '@/Support/battleship';
 import { useAuth } from '@/Composables/useAuth';
 import { shipNames } from '@/Composables/useFleet';
+import { useAdminWarning } from '@/Composables/useAdminWarning';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { useEventSummary } from '@/Composables/useEventSummary';
 import { useEventStream } from '@/Composables/useEventStream';
@@ -313,6 +322,8 @@ const EventSummaryModal = defineAsyncComponent(() => import('@/Components/EventS
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
 const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/BoardSettingsModal.vue'));
 const BingoReviewModal = defineAsyncComponent(() => import('@/Components/BingoReviewModal.vue'));
+const QuickFillPanel = defineAsyncComponent(() => import('@/Components/QuickFillPanel.vue'));
+const AdminEditWarning = defineAsyncComponent(() => import('@/Components/AdminEditWarning.vue'));
 const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
 
 const props = defineProps({
@@ -340,6 +351,8 @@ const props = defineProps({
     teamEntry: { type: Object, default: () => NO_TEAM_ENTRY },
     joined: { type: Boolean, default: false },
     canEdit: { type: Boolean, default: false },
+    // An admin who does not host this: edits a task in place, through the admin routes.
+    adminQuickFill: { type: Boolean, default: false },
     shareVisits: { type: Number, default: null },
     webhookUrl: { type: String, default: null },
     webhookFailedAt: { type: String, default: null },
@@ -561,8 +574,9 @@ watch(() => liveFinishes.value[0], (now, before) => {
 // ------------------------------------------------------------- host side
 
 const emptySquares = computed(() => squares.value.filter((square) => !square.label).length);
-const setsUp = computed(() => props.canEdit && !battle.value.dealtAt && status.value !== 'ended');
-const setupTab = ref(emptySquares.value ? 'tasks' : 'fleet');
+const mayEdit = computed(() => props.canEdit || props.adminQuickFill);
+const setsUp = computed(() => mayEdit.value && !battle.value.dealtAt && status.value !== 'ended');
+const setupTab = ref(props.canEdit && emptySquares.value ? 'tasks' : 'fleet');
 
 const quick = useQuickFill({
     kind: 'battleship',
@@ -570,7 +584,27 @@ const quick = useQuickFill({
     records: squares,
     total: () => squares.value.length,
     reload: ['battle', 'squares', 'taskIcons', 'launchpad'],
+    base: () => `${props.adminQuickFill ? '/admin' : ''}/events/${liveEvent.value.id}`,
+    // Before the start a task has no square of its own yet, only a number.
+    name: (at) => (battle.value.dealtAt ? coordinate(at, size.value) : trans('battleship.task_n', { n: at + 1 })),
+    locked: (square) => isFiredAt(square.position),
 });
+
+const adminWarning = useAdminWarning({ applies: () => props.adminQuickFill, eventId: () => liveEvent.value.id });
+
+const isFiredAt = (position) => battle.value.shots.some((shot) => shot.position === position);
+const offersEdit = (position) => mayEdit.value && status.value !== 'ended' && !isFiredAt(position);
+
+function editTask(position) {
+    adminWarning.guard(() => quick.open(position));
+}
+
+function onSquareMenu(event, position) {
+    if (!offersEdit(position)) return;
+
+    event.preventDefault();
+    editTask(position);
+}
 
 const filling = ref(false);
 const reviewingFill = ref(false);

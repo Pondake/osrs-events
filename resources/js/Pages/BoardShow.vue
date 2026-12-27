@@ -1025,6 +1025,7 @@
                     type="SNAKES_LADDERS"
                     :items="tiles"
                     :total="tileCount"
+                    :locked="isEnded"
                 />
                 <!-- The single-claim path onViewClaim() takes for a claim
                      that has already been approved — see BingoReviewModal's
@@ -1048,6 +1049,10 @@
                     :tile="editingTile?.id ? editingTile : null"
                 />
                 <quick-fill-panel v-if="quickFill" :quick="quick" :jumps="jumps" />
+            </template>
+            <template v-if="adminQuickFill">
+                <quick-fill-panel :quick="quick" :jumps="jumps" />
+                <admin-edit-warning :warning="adminWarning" />
             </template>
             <team-entry-modal v-model:open="showTeamEntry" :event-id="liveBoard.id" :teams="teamOptions" :entry="teamEntry" />
             <!-- The tapped tile, on a width where the sidebar card that
@@ -1132,6 +1137,7 @@ import { useEventStream } from '@/Composables/useEventStream';
 import { versionWatch } from '@/Support/versionWatch';
 import { useJumpPlacement } from '@/Composables/useJumpPlacement';
 import { usePhone } from '@/Composables/usePhone';
+import { useAdminWarning } from '@/Composables/useAdminWarning';
 import { useQuickFill } from '@/Composables/useQuickFill';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import { trailColor } from '@/Support/trailColors';
@@ -1144,6 +1150,7 @@ const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaun
 const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
 const TileEditModal = defineAsyncComponent(() => import('@/Components/TileEditModal.vue'));
 const QuickFillPanel = defineAsyncComponent(() => import('@/Components/QuickFillPanel.vue'));
+const AdminEditWarning = defineAsyncComponent(() => import('@/Components/AdminEditWarning.vue'));
 const TileClaimModal = defineAsyncComponent(() => import('@/Components/TileClaimModal.vue'));
 const TileReviewModal = defineAsyncComponent(() => import('@/Components/TileReviewModal.vue'));
 
@@ -1181,6 +1188,8 @@ const props = defineProps({
     canEdit: { type: Boolean, default: false },
     // The beta way of filling tiles, on the board itself.
     quickFill: { type: Boolean, default: false },
+    // An admin who does not host this: edits a tile in place, through the admin routes.
+    adminQuickFill: { type: Boolean, default: false },
     shareVisits: { type: Number, default: null },
     // True only when a site admin is reading a private event they were never
     // invited to — the heading says so rather than letting it be silent.
@@ -1460,9 +1469,9 @@ const tileMenuItems = computed(() => {
 
     const groups = [];
 
-    if (props.canEdit) {
+    if (offersEditing.value) {
         groups.push([
-            { label: trans('board.menu_host'), type: 'label' },
+            { label: trans(props.canEdit ? 'board.menu_host' : 'board.menu_admin'), type: 'label' },
             {
                 label: trans('board.menu_edit_tile'),
                 icon: 'i-lucide-pencil',
@@ -1768,7 +1777,10 @@ const quick = useQuickFill({
     records: liveTiles,
     total: () => tileCount.value,
     reload: ['tiles', 'launchpad'],
+    base: () => `${props.adminQuickFill ? '/admin' : ''}/events/${liveBoard.value.id}`,
 });
+
+const adminWarning = useAdminWarning({ applies: () => props.adminQuickFill, eventId: () => liveBoard.value.id });
 
 const boardBox = ref(null);
 
@@ -2774,7 +2786,7 @@ function tileClasses(tile) {
     return classes;
 }
 
-const offersEditing = computed(() => props.canEdit && !replay.active.value && !isEnded.value);
+const offersEditing = computed(() => (props.canEdit || props.adminQuickFill) && !replay.active.value && !isEnded.value);
 
 const openConnector = computed(() => {
     const position = quick.position ?? (showDetailModal.value ? detailTile.value?.position : justPlaced.value);
@@ -2782,7 +2794,7 @@ const openConnector = computed(() => {
     return snakeLadderConnections.value.find((connector) => connector.from === position) ?? null;
 });
 
-const offersQuickFill = computed(() => props.quickFill && !replay.active.value && !isEnded.value);
+const offersQuickFill = computed(() => offersEditing.value && (props.quickFill || props.adminQuickFill));
 
 /** An empty tile has nothing to show a host, so a click on one fills it. */
 function opensQuickFill(tile) {
@@ -2798,13 +2810,13 @@ function onTileContextMenu(event, tile) {
 
     event.preventDefault();
     event.stopPropagation();
-    quick.open(tile.position);
+    openTileEditor(tile);
 }
 
 /** The one way into the tile editor: the board, and the tile's own menu. */
 function openTileEditor(tile) {
-    if (props.quickFill) {
-        quick.open(tile.position);
+    if (props.quickFill || props.adminQuickFill) {
+        adminWarning.guard(() => quick.open(tile.position));
 
         return;
     }
@@ -2829,7 +2841,7 @@ function handleTileClick(tile) {
     }
 
     if (opensQuickFill(tile)) {
-        quick.open(tile.position);
+        openTileEditor(tile);
 
         return;
     }

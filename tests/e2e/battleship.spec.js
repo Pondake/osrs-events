@@ -1,5 +1,6 @@
 import { test, expect, hydrated } from './fixtures.js';
 import { artisan } from './support/artisan.js';
+import { editAnyway } from './support/quickFill.js';
 import { measure } from './support/pages.js';
 import { clearThrottles, eventId, query, resetBattle, resetEvent, resetSettings, run } from './support/db.js';
 
@@ -291,6 +292,55 @@ test('a host starts the battle early, and is told whose fleet is not ready', asy
     await red.reload();
     await hydrated(red);
     await expect(late).toHaveCount(0);
+});
+
+test('a task is changed on the sea itself, by the host and by a warned admin, until a team fires at it', async ({ as }) => {
+    const restore = () => run(
+        `UPDATE battle_squares SET title_override = 'Task ' || (position + 1), task_id = NULL
+         WHERE battle_sea_id IN (SELECT id FROM battle_seas WHERE event_id = ?)`,
+        [eventId(BATTLE)],
+    );
+
+    land('H8', 'E2E Red Tide');
+    try {
+        for (const seat of ['owner', 'admin']) {
+            const page = await as(seat);
+            await page.route('**/wiki/search*', (route) => route.fulfill({ json: { results: [] } }));
+            await open(page, BATTLE);
+            await enemySquare(page, 'F6').click();
+            await panel(page).getByRole('button', { name: 'Edit' }).click();
+            if (seat === 'admin') await editAnyway(page);
+            const editor = page.getByRole('dialog', { name: 'F6' });
+            await editor.getByLabel('Title').fill(`Changed by ${seat}`);
+            await editor.getByRole('button', { name: 'Save', exact: true }).click();
+            await expect(panel(page)).toContainText(`Changed by ${seat}`);
+
+            await enemySquare(page, 'G6').click({ button: 'right' });
+            await expect(page.getByRole('dialog', { name: 'G6' })).toBeVisible();
+            await page.keyboard.press('Escape');
+
+            await enemySquare(page, 'H8').click();
+            await expect(panel(page)).toContainText('Task 64');
+            await expect(panel(page).getByRole('button', { name: 'Edit' })).toHaveCount(0);
+        }
+
+        const red = await as('red');
+        await open(red, BATTLE);
+        await enemySquare(red, 'F6').click();
+        await expect(panel(red)).toContainText('Changed by admin');
+        await expect(panel(red).getByRole('button', { name: 'Edit' })).toHaveCount(0);
+    } finally {
+        restore();
+    }
+});
+
+test('an admin changes a task before the start, without the buttons of the host', async ({ as }) => {
+    const admin = await as('admin');
+    await open(admin, SETUP);
+    await expect(admin.getByRole('button', { name: 'Edit tasks' })).toHaveCount(0);
+    await admin.locator('[data-task-board] [data-square="A1"]').click();
+    await editAnyway(admin);
+    await expect(admin.getByRole('dialog', { name: 'Task 1', exact: true }).getByLabel('Title')).toHaveValue(/^Task \d+$/);
 });
 
 test('an admin sees both fleets only after the spoiler warning', async ({ as }) => {

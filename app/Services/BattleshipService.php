@@ -512,7 +512,7 @@ class BattleshipService
         ];
     }
 
-    /** The tasks on the sea. Empty until the battle starts, except for a host. */
+    /** The tasks on the sea. Empty until the battle starts, except for whoever may edit them. */
     public function squares(BattleSea $sea, bool $canEdit = false): array
     {
         if (! $sea->isDealt() && ! $canEdit) {

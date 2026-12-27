@@ -6,7 +6,7 @@
             :squares="squares"
             :selected="quick.position"
             editing
-            @select="quick.open($event)"
+            @select="emit('edit', $event)"
         />
 
         <div class="flex flex-col gap-4 max-lg:order-first">
@@ -18,7 +18,7 @@
                 <p class="mb-1.5 text-sm font-medium tabular-nums">{{ $t('battleship.setup_progress', { filled: squares.length - empty, total: squares.length }) }}</p>
                 <u-progress :model-value="squares.length - empty" :max="squares.length" :color="empty ? 'primary' : 'success'" />
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div v-if="hosting" class="flex flex-wrap gap-2">
                 <u-button
                     v-if="empty"
                     icon="i-lucide-dices"
@@ -30,15 +30,12 @@
             </div>
             <p class="text-sm text-muted">{{ $t('battleship.setup_click') }}</p>
         </div>
-
-        <quick-fill-panel :quick="quick" />
     </section>
 </template>
 
 <script setup>
 import { computed } from 'vue';
 import BattleSea from '@/Components/Battleship/BattleSea.vue';
-import QuickFillPanel from '@/Components/QuickFillPanel.vue';
 
 /** The host's side of a battle that has not started: which tasks are in play. */
 const props = defineProps({
@@ -47,9 +44,11 @@ const props = defineProps({
     // What useQuickFill() returned.
     quick: { type: Object, required: true },
     filling: { type: Boolean, default: false },
+    // Off for an admin on somebody else's event, who only changes single tasks.
+    hosting: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(['fill', 'list']);
+const emit = defineEmits(['edit', 'fill', 'list']);
 
 const empty = computed(() => props.squares.filter((square) => !square.label).length);
 </script>

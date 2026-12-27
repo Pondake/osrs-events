@@ -19,10 +19,11 @@
                 :class="cell.classes"
                 :data-square="cell.coordinate"
                 :data-result="cell.result"
-                :data-tile-position="editing ? cell.position : undefined"
+                :data-tile-position="squares.length ? cell.position : undefined"
                 :aria-label="squares.length ? cell.title : undefined"
                 :aria-pressed="squares.length ? cell.position === selected : undefined"
                 @click="squares.length && emit('select', cell.position)"
+                @contextmenu="squares.length && emit('menu', $event, cell.position)"
                 @pointerenter="squares.length && $event.pointerType === 'mouse' && emit('hover', cell.position)"
                 @pointerleave="squares.length && emit('hover', null)"
             >
@@ -66,7 +67,7 @@ const props = defineProps({
     flag: { type: String, default: '#c0392b' },
 });
 
-const emit = defineEmits(['select', 'hover']);
+const emit = defineEmits(['select', 'hover', 'menu']);
 
 const frame = ref(null);
 // Shots on their way: they count as open water until they come down.

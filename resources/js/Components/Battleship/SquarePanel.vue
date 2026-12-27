@@ -2,7 +2,10 @@
     <div class="flex min-h-0 flex-col rounded-lg bg-default ring ring-default" data-square-panel>
         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-default py-1.5 pl-2 pr-4">
             <u-button icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" :label="$t('battleship.all_tasks')" @click="emit('close')" />
-            <b class="text-sm tabular-nums text-muted">{{ name }}</b>
+            <div class="flex items-center gap-3">
+                <u-button v-if="canEdit" icon="i-lucide-pencil" color="neutral" variant="outline" size="sm" :label="$t('common.edit')" @click="emit('edit')" />
+                <b class="text-sm tabular-nums text-muted">{{ name }}</b>
+            </div>
         </div>
 
         <div class="min-h-0 flex-1 p-4 lg:overflow-y-auto">
@@ -110,13 +113,15 @@ const props = defineProps({
     myClaim: { type: Object, default: null },
     progress: { type: Number, default: 0 },
     canFire: { type: Boolean, default: false },
+    // Whoever may change what this square asks for, while no team has fired at it.
+    canEdit: { type: Boolean, default: false },
     isCaptain: { type: Boolean, default: false },
     allowAlts: { type: Boolean, default: true },
     // A host's rows for this square: waiting and already judged.
     reviewable: { type: Array, default: () => [] },
 });
 
-const emit = defineEmits(['close', 'review']);
+const emit = defineEmits(['close', 'edit', 'review']);
 
 const name = computed(() => coordinate(props.square.position, props.battle.size));
 const needsProof = computed(() => props.battle.requiresApproval);

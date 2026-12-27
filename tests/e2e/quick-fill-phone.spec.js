@@ -1,6 +1,6 @@
 import { test, expect, hydrated } from './fixtures.js';
 import { eventId, query, run } from './support/db.js';
-import { BOARD, CARD, reset, savedTile, searchFor, tile, visit } from './support/quickFill.js';
+import { BOARD, CARD, editAnyway, reset, savedTile, searchFor, tile, visit } from './support/quickFill.js';
 
 /**
  * Filling tiles with a finger. Real touches rather than clicks: a finger
@@ -353,11 +353,33 @@ test.describe('an admin on somebody else\'s bingo card', () => {
 
         await tap(page, 4);
         await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).tap();
+        await editAnyway(page);
         await page.getByLabel('Title').fill('Kill two cows');
         await button(page, 'Save').tap();
 
         await expect(tile(page, 4)).toContainText('Kill two cows');
         await expect.poll(savedTitle).toBe('Kill two cows');
+    });
+
+    test('is not asked again for the next square, and Cancel changes nothing', async ({ as }) => {
+        const page = await visit(as, OTHERS);
+        const edit = async (position) => {
+            await tap(page, position);
+            await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).tap();
+        };
+
+        await edit(4);
+        await page.getByRole('dialog', { name: "This isn't your event" }).getByRole('button', { name: 'Cancel' }).tap();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await edit(4);
+        await editAnyway(page);
+        await expect(sheet(page, 'Square 5')).toBeVisible();
+        await page.getByRole('button', { name: 'Close', exact: true }).first().tap();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await edit(5);
+        await expect(sheet(page, 'Square 6')).toBeVisible();
     });
 
     test('a player gets no Edit, and a right click leaves the square alone', async ({ as }) => {

@@ -20,9 +20,10 @@ const NAMES = { board: 'board.tile', bingo: 'bingo.square_number', battleship: '
  * @param total    getter: how many positions the grid has
  * @param reload   the props that depend on the tiles, refetched on close
  * @param base     getter: the address saves go to, for an admin who is not a host
+ * @param name     names a position, where its number says too little
  * @param locked   records this account cannot see, so "next empty" passes them by
  */
-export function useQuickFill({ kind, eventId, records, total, reload, base = () => `/events/${eventId()}`, locked = () => false }) {
+export function useQuickFill({ kind, eventId, records, total, reload, base = () => `/events/${eventId()}`, locked = () => false, name = (at) => trans(NAMES[kind], { n: at + 1 }) }) {
     const shape = shapes[kind];
     const position = ref(null);
     const revision = ref(0);
@@ -40,8 +41,6 @@ export function useQuickFill({ kind, eventId, records, total, reload, base = () 
     const draftAt = (at) => shape.read(recordAt(at));
     const endAt = (at) => (kind === 'board' ? openEnd(recordAt(at), total()) : null);
     const isEmptyAt = (at) => isEmptyDraft(draftAt(at)) && !endAt(at) && !locked(recordAt(at));
-
-    const nameOf = (at) => trans(NAMES[kind], { n: at + 1 });
 
     function put(record) {
         const known = records.value.some((existing) => existing.position === record.position);
@@ -90,7 +89,7 @@ export function useQuickFill({ kind, eventId, records, total, reload, base = () 
                 console.error(error);
                 put(shape.write(recordAt(at), before));
                 revision.value++;
-                toast({ id: 'quick-fill-error', color: 'error', title: trans('tile_editor.quick_save_failed', { name: nameOf(at) }) });
+                toast({ id: 'quick-fill-error', color: 'error', title: trans('tile_editor.quick_save_failed', { name: name(at) }) });
             }
         });
 
@@ -98,7 +97,7 @@ export function useQuickFill({ kind, eventId, records, total, reload, base = () 
             toast({
                 id: 'quick-fill-undo',
                 color: 'neutral',
-                title: trans(isEmptyDraft(draft) ? 'tile_editor.quick_cleared' : 'tile_editor.quick_replaced', { name: nameOf(at) }),
+                title: trans(isEmptyDraft(draft) ? 'tile_editor.quick_cleared' : 'tile_editor.quick_replaced', { name: name(at) }),
                 actions: [{
                     label: trans('common.undo'),
                     color: 'neutral',
@@ -134,5 +133,5 @@ export function useQuickFill({ kind, eventId, records, total, reload, base = () 
 
     const nextEmpty = () => nextEmptyPosition(position.value, total(), isEmptyAt);
 
-    return reactive({ kind, position, revision, unsaved, leaving, open, close, save, draftAt, endAt, nameOf, nextEmpty, base, total });
+    return reactive({ kind, position, revision, unsaved, leaving, open, close, save, draftAt, endAt, nameOf: name, nextEmpty, base, total });
 }

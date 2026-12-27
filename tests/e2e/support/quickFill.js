@@ -40,3 +40,11 @@ export async function visit(as, title, seat = 'admin') {
 
     return page;
 }
+
+/** Through the warning an admin gets, once per event, on one they do not host. */
+export async function editAnyway(page) {
+    const warning = page.getByRole('dialog', { name: "This isn't your event" });
+
+    await warning.getByRole('button', { name: 'Edit anyway' }).click();
+    await expect(warning).toHaveCount(0);
+}
