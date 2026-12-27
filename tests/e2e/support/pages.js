@@ -38,7 +38,6 @@ export const PAGES = {
     ],
     member: () => [
         '/my-events',
-        '/community',
         '/teams',
         '/settings/profile',
         '/settings/account',

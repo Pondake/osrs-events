@@ -32,9 +32,9 @@ dus al aan wie hem leest.
 
 ## Community
 
-Allebei staan ze als "Soon"-placeholder op `/community`, met uitleg in plaats
-van lege ruimte. Wat die twee placeholders beschrijven is echt scopewerk, geen
-vulcopy.
+Sinds december 2026 gaat het menu direct naar Teams en stuurt `/community` daar
+ook heen. Komt een van deze twee live, dan kan de Community-groep in het menu
+terug.
 
 - **Globale leaderboards.** Site-brede ranglijsten over elk event waar een
   speler aan meedeed, in plaats van per event zoals `LeaderboardController` en
