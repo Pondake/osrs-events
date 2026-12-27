@@ -38,8 +38,6 @@ describe('event art', () => {
         ['Tilerace 4', 'tiles'],
         ['Spin the wheel', 'wheel'],
         ['Clan Raffle', 'ticket'],
-        ['Fashionscape Contest', 'cape'],
-        ['Spooned bingo', 'spoon'],
         ['Hide & Seek', 'magnifier'],
         ['Chrismas event', 'tree'],
         ['Hallowen bingo', 'pumpkin'],
@@ -67,6 +65,15 @@ describe('event art', () => {
 
     it.each(['contact', 'strong', 'compact', 'collective', 'internal', 'colleagues', 'crash'])('leaves the word %s alone', (word) => {
         expect(readTitle(word)).toBe(word);
+    });
+
+    it.each([
+        ['Fashionscape Contest', ['cape', 'rack', 'mirror', 'boots', 'tophat', 'mannequin']],
+        ['Spooned bingo', ['spoon', 'spoons', 'spoonheap', 'spoonbowl', 'spoontrophy']],
+    ])('has several pictures for %s', (title, items) => {
+        const seen = new Set(Array.from({ length: 100 }, (_, id) => eventArt({ id: `${id}`, title }).item));
+
+        expect([...seen].sort()).toEqual([...items].sort());
     });
 
     it('only matches whole words', () => {
