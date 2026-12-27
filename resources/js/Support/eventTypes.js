@@ -1,4 +1,6 @@
 import { trans } from 'laravel-vue-i18n';
+import { formatBoardSize } from '@/Support/board';
+import { metricKindFor, metricLabel } from '@/Support/metrics';
 
 /**
  * Icon and label for each event type.
@@ -37,4 +39,17 @@ export const EVENT_TYPES = Object.keys(EVENT_TYPE_META);
 /** The events page, filtered on one type; BoardController::index() reads the parameter. */
 export function eventsHref(type = null) {
     return type ? `/events?type=${type.toLowerCase().replaceAll('_', '-')}` : '/events';
+}
+
+/** What an event is, on one line: its type, its size or metric, and whether teams play it. */
+export function eventKindLine(event) {
+    const detail = event.size ? formatBoardSize(event.size)
+        : event.bingo_size ? `${event.bingo_size}×${event.bingo_size}`
+            : event.metric ? metricLabel(event.metric, metricKindFor(event.type)) : null;
+
+    return [
+        eventTypeMeta(event.type)?.label,
+        detail,
+        event.mode === 'TEAM' && event.type !== 'BATTLESHIP' ? trans('boards.team_mode') : null,
+    ].filter(Boolean).join(' · ');
 }
