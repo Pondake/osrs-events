@@ -179,7 +179,7 @@
 
         <div v-for="group in grouped" :key="group.audience" class="mb-6 last:mb-0">
             <p class="text-xs font-semibold uppercase tracking-wide text-muted mb-2">
-                {{ group.audience === 'host' ? $t('notifications.audience_host') : $t('notifications.audience_player') }}
+                {{ $t(`notifications.audience_${group.audience}`) }}
             </p>
 
             <div class="divide-y divide-default border-y border-default">
@@ -266,7 +266,7 @@ const dirty = computed(
 );
 
 const grouped = computed(() => {
-    const order = ['player', 'host'];
+    const order = ['player', 'host', 'admin'];
 
     return order
         .map((audience) => ({

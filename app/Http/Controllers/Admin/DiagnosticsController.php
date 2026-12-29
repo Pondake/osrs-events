@@ -76,7 +76,7 @@ class DiagnosticsController extends Controller implements HasMiddleware
         return Inertia::render('Admin/Diagnostics', [
             'section' => $section,
             'groups' => $diagnostics->all(),
-            'categories' => NotificationCategory::forDisplay(),
+            'categories' => NotificationCategory::forDisplay($request->user()),
             'exampleMails' => ExampleMails::keys(),
 
             // This admin's own devices, so "send a test" can say where it

@@ -141,6 +141,7 @@ class AuditLog extends Model
         'supporter.created',
         'supporter.updated',
         'supporter.deleted',
+        'feedback.deleted',
         // Not a setting anyone changed: these two are an admin acting on
         // somebody else's account from the diagnostics page, which is the
         // one place there that reaches another person.

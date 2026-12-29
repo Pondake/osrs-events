@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Notifications\EventStatusChanged;
+use App\Notifications\FeedbackReceived;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Notification;
 
@@ -10,6 +11,8 @@ use Illuminate\Notifications\Notification;
 class ExampleMails
 {
     public const PASSWORD_RESET = 'password_reset';
+
+    public const FEEDBACK = 'feedback';
 
     /** @return array<int, string> */
     public static function keys(): array
@@ -22,6 +25,7 @@ class ExampleMails
             EventStatusChanged::CANCELLED,
             EventStatusChanged::RESTORED,
             self::PASSWORD_RESET,
+            self::FEEDBACK,
         ];
     }
 
@@ -29,6 +33,10 @@ class ExampleMails
     {
         if ($key === self::PASSWORD_RESET) {
             return new ResetPassword('example');
+        }
+
+        if ($key === self::FEEDBACK) {
+            return new FeedbackReceived('idea', trans('diagnostics.example_mail_feedback_text'), 'Zezima');
         }
 
         return new EventStatusChanged(

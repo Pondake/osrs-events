@@ -112,6 +112,9 @@ class EnsureSiteUnlocked
         // `pages.show` and needs naming here in its own right.
         'about',
         'supporters',
+        // Linked from the footer of every page above.
+        'feedback',
+        'feedback.store',
         // The Discord short link: the server is where somebody without the password goes to ask for it.
         // A door that redirects that link back to itself is a closed loop.
         'discord',

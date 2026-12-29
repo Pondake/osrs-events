@@ -148,7 +148,8 @@ Do not extract prematurely. Inline logic is fine for small-to-medium components.
 - Never hardcode English strings in templates or script.
 - Key namespaces: `common.*`, `nav.*`, `auth.*`, `home.*`, `boards.*`, `board.*`,
   `tile_editor.*`, `admin.*`, `profile.*`, `dice.*`, `validation.*`, `leaderboard.*`,
-  `teams.*`, `errors.*`, `about.*`, `privacy.*`, `terms.*`, `donate.*`, `seo.*`, `landing.*`.
+  `teams.*`, `errors.*`, `about.*`, `privacy.*`, `terms.*`, `donate.*`, `seo.*`, `landing.*`,
+  `feedback.*`.
 - Add the key **at the same time** as writing the component — never leave translation as a follow-up task.
 - **One exception to "flat JSON only": `lang/en/validation.php`.** Laravel resolves
   the `:attribute` placeholder in validation messages through the PHP loader as

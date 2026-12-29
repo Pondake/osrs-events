@@ -31,7 +31,7 @@ class NotificationController extends Controller
         $user = $request->user();
 
         return Inertia::render('Settings/Notifications', [
-            'categories' => NotificationCategory::forDisplay(),
+            'categories' => NotificationCategory::forDisplay($user),
             'preferences' => $user->notificationPreferences(),
             'optedOut' => $user->push_opted_out_at !== null,
             'eventEmails' => $user->wantsEventEmails(),

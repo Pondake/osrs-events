@@ -205,6 +205,7 @@ const navItems = computed(() => {
             { label: trans('settings.nav_admin_boss_icons'), icon: 'i-lucide-image', to: '/admin/boss-icons', active: props.current === 'boss-icons', show: isAdmin.value },
             // Admin-only: it publishes people's names.
             { label: trans('settings.nav_admin_supporters'), icon: 'i-lucide-heart-handshake', to: '/admin/supporters', active: props.current === 'supporters', show: isAdmin.value },
+            { label: trans('settings.nav_admin_feedback'), icon: 'i-lucide-message-square', to: '/admin/feedback', active: props.current === 'feedback', show: isAdmin.value },
         ],
         [
             { label: trans('settings.nav_admin_content'), icon: 'i-lucide-layout-template', to: '/admin/content', active: props.current === 'content', show: isAdmin.value },

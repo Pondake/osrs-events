@@ -35,7 +35,7 @@ class NotificationInboxController extends Controller
                 'category' => $filters['category'] ?? null,
                 'perPage' => (int) ($filters['per_page'] ?? UserNotification::PAGE_SIZES[0]),
             ],
-            'categories' => collect(NotificationCategory::forDisplay())->map(fn ($c) => ['value' => $c['key'], 'label' => $c['label']])->all(),
+            'categories' => collect(NotificationCategory::forDisplay($request->user()))->map(fn ($c) => ['value' => $c['key'], 'label' => $c['label']])->all(),
             'pageSizes' => UserNotification::PAGE_SIZES,
             'retentionDays' => UserNotification::RETENTION_DAYS,
         ]);

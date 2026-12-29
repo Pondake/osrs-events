@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiagnosticsController;
 use App\Http\Controllers\Admin\EventBlueprintController as AdminEventBlueprintController;
+use App\Http\Controllers\Admin\FeedbackController as AdminFeedbackController;
 use App\Http\Controllers\Admin\InviteController;
 use App\Http\Controllers\Admin\LiveStreamController;
 use App\Http\Controllers\Admin\PluginActivityController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\EventParticipationController;
 use App\Http\Controllers\EventShareVisitController;
 use App\Http\Controllers\EventStreamController;
 use App\Http\Controllers\EventWebhookTestController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\IndexNowKeyController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
@@ -157,6 +159,8 @@ Route::get('/osrs-battleship', [LandingController::class, 'battleship'])->name('
 // served at all.
 Route::get('/about', [LandingController::class, 'about'])->name('about');
 Route::get('/supporters', [LandingController::class, 'supporters'])->name('supporters');
+Route::get('/feedback', [FeedbackController::class, 'create'])->name('feedback');
+Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:feedback')->name('feedback.store');
 
 Route::middleware(['signed:relative', 'throttle:20,1'])->group(function () {
     Route::get('/event-emails/{user}', [EventEmailsController::class, 'show'])->name('event-emails.show');
@@ -569,6 +573,10 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         Route::delete('/supporters/demo', [AdminSupporterController::class, 'clearDemo'])->name('supporters.demo.clear');
         Route::patch('/supporters/{supporter}', [AdminSupporterController::class, 'update'])->name('supporters.update');
         Route::delete('/supporters/{supporter}', [AdminSupporterController::class, 'destroy'])->name('supporters.destroy');
+
+        Route::get('/feedback', [AdminFeedbackController::class, 'index'])->name('feedback');
+        Route::patch('/feedback/{feedback}', [AdminFeedbackController::class, 'update'])->name('feedback.update');
+        Route::delete('/feedback/{feedback}', [AdminFeedbackController::class, 'destroy'])->name('feedback.destroy');
 
         Route::get('/site', [SiteSettingsController::class, 'show'])->name('site');
         Route::put('/site', [SiteSettingsController::class, 'update'])->name('site.update');

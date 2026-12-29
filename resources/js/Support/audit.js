@@ -51,6 +51,7 @@ export const AUDIT_STYLES = {
     'supporter.created': { color: 'success', icon: 'i-lucide-heart-handshake' },
     'supporter.updated': { color: 'neutral', icon: 'i-lucide-pencil' },
     'supporter.deleted': { color: 'error', icon: 'i-lucide-trash-2' },
+    'feedback.deleted': { color: 'error', icon: 'i-lucide-trash-2' },
     'diagnostics.osrs_nudge_sent': { color: 'neutral', icon: 'i-lucide-bell' },
     'diagnostics.osrs_username_reset': { color: 'warning', icon: 'i-lucide-user-x' },
     'settings.updated': { color: 'neutral', icon: 'i-lucide-sliders-horizontal' },

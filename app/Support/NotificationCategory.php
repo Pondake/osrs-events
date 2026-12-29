@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\User;
+
 /**
  * Every kind of push this app sends, in one table.
  *
@@ -67,6 +69,9 @@ final class NotificationCategory
     /** Mail to your address keeps coming back, so it is switched off. */
     public const EMAIL_BOUNCED = 'email_bounced';
 
+    /** Somebody sent an idea or feedback. Admins only. */
+    public const FEEDBACK_RECEIVED = 'feedback_received';
+
     /**
      * key => [audience, default, throttle seconds, icon]
      *
@@ -95,6 +100,7 @@ final class NotificationCategory
         // categories, rather than off the way an automated, frequent one would.
         self::OSRS_USERNAME_REMINDER => ['audience' => 'player', 'default' => true, 'throttle' => 86400, 'icon' => 'i-lucide-user-round-x'],
         self::EMAIL_BOUNCED => ['audience' => 'player', 'default' => true, 'throttle' => 0, 'icon' => 'i-lucide-mail-warning'],
+        self::FEEDBACK_RECEIVED => ['audience' => 'admin', 'default' => true, 'throttle' => 0, 'icon' => 'i-lucide-message-square'],
     ];
 
     /** @return array<int, string> */
@@ -130,10 +136,12 @@ final class NotificationCategory
     /**
      * The catalogue as the settings page needs it — label and description
      * resolved, so the Vue side renders a list instead of knowing nine keys.
+     * Without the admin ones for anybody who could never get them.
      */
-    public static function forDisplay(): array
+    public static function forDisplay(User $user): array
     {
         return collect(self::ALL)
+            ->reject(fn (array $meta) => $meta['audience'] === 'admin' && ! $user->isAdmin())
             ->map(fn (array $meta, string $key) => [
                 'key' => $key,
                 'audience' => $meta['audience'],

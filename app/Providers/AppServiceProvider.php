@@ -60,5 +60,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('runelite-plugin', fn (Request $request) => Limit::perMinute(60)
             ->by($request->attributes->get('plugin_token_id') ?? $request->ip()));
+
+        // Answers with a form error instead of the 429 page, which would throw away what somebody typed.
+        RateLimiter::for('feedback', fn (Request $request) => Limit::perMinutes(10, 5)
+            ->by($request->user()?->id ?? $request->ip())
+            ->response(fn () => back()->withErrors(['message' => trans('feedback.too_many')])));
     }
 }

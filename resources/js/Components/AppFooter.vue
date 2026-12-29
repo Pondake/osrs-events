@@ -44,6 +44,7 @@ const footerLinks = computed(() => [
     ...guideLinks.value.map((link) => ({ to: link.to, label: trans(link.labelKey) })),
     { to: '/about', label: trans('nav.about') },
     { to: '/supporters', label: trans('nav.supporters') },
+    { to: '/feedback', label: trans('nav.feedback') },
     { to: '/privacy', label: trans('nav.privacy') },
     { to: '/terms', label: trans('nav.terms') },
 ]);
