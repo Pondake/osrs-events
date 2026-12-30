@@ -106,10 +106,10 @@ class SupportersTest extends TestCase
     #[Test]
     public function everybody_is_listed_once_with_all_their_roles(): void
     {
-        $this->supporter(['name' => 'Second', 'roles' => ['donor', 'tester'], 'sort_order' => 2]);
+        $this->supporter(['name' => 'Second', 'roles' => ['donor', 'code', 'tester'], 'sort_order' => 2]);
         $this->supporter(['name' => 'First', 'roles' => ['tester'], 'sort_order' => 1]);
 
-        $this->assertSame(['First' => ['tester'], 'Second' => ['tester', 'donor']], array_column($this->published(), 'roles', 'name'));
+        $this->assertSame(['First' => ['tester'], 'Second' => ['tester', 'code', 'donor']], array_column($this->published(), 'roles', 'name'));
     }
 
     #[Test]

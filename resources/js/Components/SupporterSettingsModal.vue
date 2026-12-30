@@ -16,16 +16,11 @@
                 </u-form-field>
 
                 <u-form-field :label="$t('admin.supporter_roles_label')" :error="form.errors.roles" required>
-                    <div class="flex flex-col gap-1">
-                        <u-checkbox
-                            v-for="role in roles"
-                            :key="role"
-                            :model-value="form.roles.includes(role)"
-                            :label="$t(`supporters.role_${role}`)"
-                            class="max-sm:min-h-11 items-center"
-                            @update:model-value="(checked) => toggleRole(role, checked)"
-                        />
-                    </div>
+                    <u-checkbox-group
+                        v-model="form.roles"
+                        :items="roles.map((role) => ({ value: role, label: $t(`supporters.role_${role}`) }))"
+                        :ui="{ item: 'max-sm:min-h-11 items-center' }"
+                    />
                 </u-form-field>
 
                 <u-form-field :label="$t('admin.supporter_link_label')" :help="$t('admin.supporter_link_help')" :error="form.errors.link">
@@ -98,10 +93,6 @@ watch(
     },
     { immediate: true },
 );
-
-function toggleRole(role, checked) {
-    form.roles = checked ? [...form.roles, role] : form.roles.filter((r) => r !== role);
-}
 
 function submit() {
     const options = { preserveScroll: true, onSuccess: () => (isOpen.value = false) };

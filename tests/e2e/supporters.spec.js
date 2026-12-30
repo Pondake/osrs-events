@@ -54,11 +54,14 @@ test('an admin adds a real supporter from the page itself', async ({ as }) => {
 
     const dialog = admin.getByRole('dialog');
     await dialog.getByRole('textbox').first().fill('E2E Camper');
-    await dialog.getByText('Beta testers', { exact: true }).click();
+    // By its label, and it has to be that one that gets ticked.
+    await dialog.getByText('Code contributors', { exact: true }).click();
+    await expect(dialog.getByRole('checkbox', { name: 'Code contributors' })).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: 'Beta testers' })).not.toBeChecked();
     await dialog.getByRole('switch', { name: 'They agreed to be listed' }).click();
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
-    await expect(admin.getByRole('listitem').filter({ hasText: 'E2E Camper', visible: true })).toBeVisible();
+    await expect(admin.getByRole('listitem').filter({ hasText: 'E2E Camper', visible: true })).toContainText('Code');
 
     await admin.goto('/admin/supporters');
     await hydrated(admin);
