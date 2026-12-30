@@ -102,7 +102,7 @@
 
         <u-container v-if="pluginAvailable"><section-divider /></u-container>
 
-        <section v-if="pluginAvailable" class="overflow-x-clip">
+        <section v-if="pluginAvailable" id="runelite-plugin" class="scroll-mt-16 overflow-x-clip">
             <u-container class="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div class="lg:order-last lg:col-span-5">
                     <h2 class="text-3xl text-highlighted sm:text-4xl text-balance">{{ $t('home.plugin_demo_title') }}</h2>

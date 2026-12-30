@@ -22,7 +22,7 @@ export function settingsItems() {
     ];
 }
 
-function pluginAvailable() {
+export function pluginAvailable() {
     const mode = usePage().props?.site?.runelitePluginMode;
 
     return Boolean(mode) && mode !== 'off';
