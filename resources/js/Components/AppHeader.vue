@@ -32,7 +32,7 @@
          aria-label here, and the note about osrs-game-font — which pins its
          own 24px size in app.css, so a Tailwind text-* class on the wordmark
          would fight it and land the pixel face on a fractional size. -->
-    <u-header to="">
+    <u-header v-model:open="menuOpen" to="">
         <template #left>
             <a href="/" class="flex min-h-11 items-center gap-2 text-highlighted" :aria-label="$t('common.app_name')">
                 <app-logo />
@@ -121,29 +121,21 @@
                         <template #content>
                             <ul class="flex flex-col">
                                 <li v-for="child in item.children" :key="child.label">
-                                    <!-- A planned entry has no destination,
-                                         so it is a <span>, not a dead <a>.
-                                         `disabled` alone only dims a row,
-                                         which reads as broken rather than
-                                         as not-built-yet — hence the badge
-                                         saying which it is. -->
-                                    <component
-                                        :is="child.to ? 'a' : 'span'"
+                                    <a
                                         :href="child.to"
-                                        class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm"
-                                        :class="child.to ? 'text-default hover:bg-elevated transition-colors' : 'text-dimmed cursor-default'"
+                                        class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-default hover:bg-elevated transition-colors"
                                     >
                                         <u-icon v-if="child.icon" :name="child.icon" class="size-4 shrink-0" />
                                         <span class="truncate">{{ child.label }}</span>
                                         <u-badge
-                                            v-if="child.soon || child.beta"
-                                            :label="$t(child.beta ? 'common.beta' : 'nav.badge_soon')"
-                                            :color="child.beta ? 'primary' : 'neutral'"
+                                            v-if="child.beta"
+                                            :label="$t('common.beta')"
+                                            color="primary"
                                             variant="subtle"
                                             size="sm"
                                             class="ml-auto shrink-0"
                                         />
-                                    </component>
+                                    </a>
                                 </li>
                             </ul>
                         </template>
@@ -198,9 +190,7 @@
         <!-- The mobile drawer. Same `navigation` array as the desktop bar, so
              the two can't drift — but it needs its own trailing slot: the
              desktop bar renders through u-dropdown-menu and this through
-             u-navigation-menu, and neither passes the other's slots. Without
-             this, planned entries showed up dimmed on mobile with nothing
-             saying why. -->
+             u-navigation-menu, and neither passes the other's slots. -->
         <template v-if="navigation.length" #body>
             <!-- Hand-rolled rather than u-navigation-menu, for the same
                  reason the desktop bar dropped u-dropdown-menu: a group with
@@ -241,23 +231,22 @@
 
                     <ul v-if="item.children && openGroups.has(item.label)" class="flex flex-col gap-0.5 pl-5 mb-1">
                         <li v-for="child in item.children" :key="child.label">
-                            <component
-                                :is="child.to ? 'a' : 'span'"
+                            <a
                                 :href="child.to"
-                                class="flex items-center gap-2 px-3 py-2 rounded-md text-sm"
-                                :class="child.to ? 'text-muted hover:bg-elevated hover:text-default transition-colors' : 'text-dimmed cursor-default'"
+                                class="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted hover:bg-elevated hover:text-default transition-colors"
+                                @click="menuOpen = false"
                             >
                                 <u-icon v-if="child.icon" :name="child.icon" class="size-4 shrink-0" />
                                 <span class="truncate">{{ child.label }}</span>
                                 <u-badge
-                                    v-if="child.soon || child.beta"
-                                    :label="$t(child.beta ? 'common.beta' : 'nav.badge_soon')"
-                                    :color="child.beta ? 'primary' : 'neutral'"
+                                    v-if="child.beta"
+                                    :label="$t('common.beta')"
+                                    color="primary"
                                     variant="subtle"
                                     size="sm"
                                     class="ml-auto shrink-0"
                                 />
-                            </component>
+                            </a>
                         </li>
                     </ul>
                 </template>
@@ -323,6 +312,7 @@ import { useUserMenu } from '@/Composables/useUserMenu';
 import AppLogo from '@/Components/AppLogo.vue';
 import { isPublicPath } from '@/Support/landing';
 import { useGuides } from '@/Composables/useGuides';
+import { pluginAvailable } from '@/Support/settingsNav';
 import { loginHref } from '@/Support/login';
 import { useCurrentPage } from '@/Support/pageState';
 import UserMenu from '@/Components/UserMenu.vue';
@@ -376,6 +366,9 @@ function isCurrent(to) {
 // scan, not a wizard.
 const openGroups = ref(new Set());
 
+// A link to a spot on the page you are on does not load a page, so close the menu by hand.
+const menuOpen = ref(false);
+
 function toggleGroup(label) {
     // Reassigned, not mutated: Vue's reactivity tracks Set methods on a
     // `reactive` Set, but this is a `ref` holding a plain one, and mutating
@@ -395,22 +388,14 @@ function toggleGroup(label) {
 // dropdown's children out side by side and sizes the panel to its trigger,
 // so descriptions turn every label into a one-word-per-line column. These
 // labels say enough on their own.
-/**
- * Marks a planned destination: shown so the menu reads as a finished
- * product, but visibly not-yet and deliberately not a link.
- *
- * `disabled` keeps it out of the tab order and unclickable, so nothing here
- * can 404 — these pages genuinely don't exist yet. Revisit each one when the
- * feature lands rather than leaving them to rot: a "soon" that never arrives
- * is worse than not listing it at all. Tracked in docs/backlog.md.
- */
-const soon = (item) => ({ ...item, disabled: true, soon: true });
 
 const { guideLinks } = useGuides();
 
 const guideChildren = () => [
     ...guideLinks.value.map((link) => ({ label: trans(link.labelKey), to: link.to, icon: link.icon, beta: link.beta })),
-    soon({ label: trans('nav.runelite'), icon: 'i-lucide-puzzle' }),
+    ...(pluginAvailable()
+        ? [{ label: trans('nav.runelite'), to: isAuthenticated.value ? '/settings/runelite' : '/#runelite-plugin', icon: 'i-lucide-puzzle' }]
+        : []),
 ];
 
 /**
