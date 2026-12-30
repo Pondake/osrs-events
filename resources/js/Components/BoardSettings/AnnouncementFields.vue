@@ -35,24 +35,14 @@
                  will. An unticked box for something that cannot happen
                  teaches a host that the whole list is decorative. -->
             <u-form-field :label="$t('announcements.triggers_label')" :description="triggersDescription">
-                <div class="flex flex-col gap-3 mt-1">
-                    <label
-                        v-for="trigger in available"
-                        :key="trigger.key"
-                        class="flex items-start gap-3 cursor-pointer"
-                    >
-                        <u-checkbox
-                            :model-value="chosen.includes(trigger.key)"
-                            class="mt-0.5 shrink-0"
-                            @update:model-value="toggle(trigger.key, $event)"
-                        />
-                        <u-icon :name="trigger.icon" class="size-4 text-muted shrink-0 mt-1" />
-                        <span class="min-w-0">
-                            <span class="block text-sm font-medium">{{ $t(`announcements.trigger_${trigger.key}`) }}</span>
-                            <span class="block text-xs text-muted">{{ $t(`announcements.trigger_${trigger.key}_desc`) }}</span>
+                <u-checkbox-group :model-value="chosen" :items="triggerItems" :ui="{ root: 'mt-1', fieldset: 'gap-y-3' }" @update:model-value="setChosen">
+                    <template #label="{ item }">
+                        <span class="flex items-center gap-2">
+                            <u-icon :name="item.triggerIcon" class="size-4 text-muted shrink-0" />
+                            {{ item.label }}
                         </span>
-                    </label>
-                </div>
+                    </template>
+                </u-checkbox-group>
             </u-form-field>
 
             <!-- Nothing ticked is a valid answer and a strange one, so it
@@ -94,17 +84,15 @@ const chosen = computed(() => props.form.discord_announcements ?? props.settings
 
 const triggersDescription = computed(() => trans('announcements.triggers_desc', { count: available.value.length }));
 
-function toggle(key, on) {
-    const next = new Set(chosen.value);
+const triggerItems = computed(() => available.value.map(({ key, icon }) => ({
+    value: key,
+    label: trans(`announcements.trigger_${key}`),
+    description: trans(`announcements.trigger_${key}_desc`),
+    triggerIcon: icon,
+})));
 
-    if (on) next.add(key);
-    else next.delete(key);
-
-    // Written back as an array in the catalogue's own order, so two hosts who
-    // tick the same boxes store the same value and the diff of an event stays
-    // readable.
-    props.form.discord_announcements = available.value
-        .map((trigger) => trigger.key)
-        .filter((key_) => next.has(key_));
+// In the catalogue's order, so ticking the same boxes always stores the same value.
+function setChosen(keys) {
+    props.form.discord_announcements = available.value.map((trigger) => trigger.key).filter((key) => keys.includes(key));
 }
 </script>

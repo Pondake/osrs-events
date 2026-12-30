@@ -103,16 +103,12 @@
                 :description="$t('bingo.win_lines_desc')"
                 :error="form.errors.win_lines"
             >
-                <div class="flex flex-col gap-2">
-                    <u-checkbox
-                        v-for="kind in lineKindOptions"
-                        :key="kind.value"
-                        :model-value="(form.win_lines ?? []).includes(kind.value)"
-                        :label="kind.label"
-                        :description="kind.description"
-                        @update:model-value="(on) => toggleLineKind(kind.value, on)"
-                    />
-                </div>
+                <u-checkbox-group
+                    :model-value="form.win_lines ?? []"
+                    :items="lineKindOptions"
+                    :ui="{ fieldset: 'gap-y-2' }"
+                    @update:model-value="setLineKinds"
+                />
             </u-form-field>
 
             <u-form-field :label="$t('bingo.line_bonus')" :description="$t('bingo.line_bonus_desc')">
@@ -266,26 +262,11 @@ const lineKindOptions = [
     { value: 'DIAGONAL', label: trans('bingo.line_diagonals'), description: trans('bingo.line_diagonals_desc') },
 ];
 
-/**
- * Toggling the last one back on rather than off.
- *
- * A card with no line kinds at all makes "first line wins" a condition
- * nothing can meet, so the server refuses it — and refusing a click after
- * the fact is worse than not letting it land. Unticking the last remaining
- * kind is ignored.
- */
-function toggleLineKind(kind, on) {
-    const current = props.form.win_lines ?? [];
+// The last one stays ticked: a card without lines cannot be won, and the server refuses it.
+function setLineKinds(kinds) {
+    if (kinds.length === 0) return;
 
-    if (on) {
-        props.form.win_lines = [...new Set([...current, kind])];
-
-        return;
-    }
-
-    if (current.length <= 1) return;
-
-    props.form.win_lines = current.filter((k) => k !== kind);
+    props.form.win_lines = lineKindOptions.map((kind) => kind.value).filter((kind) => kinds.includes(kind));
 }
 
 const winConditionOptions = [
