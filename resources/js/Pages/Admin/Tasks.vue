@@ -37,6 +37,27 @@
                     <div class="min-w-0">
                         <div class="font-medium truncate">{{ task.title }}</div>
                         <div v-if="task.description" class="text-xs text-muted truncate">{{ task.description }}</div>
+                        <div v-if="task.duplicates" class="mt-1 flex flex-wrap gap-2">
+                            <confirm-popover
+                                v-for="other in task.duplicates"
+                                :key="other.id"
+                                :message="$t('admin.task_merge_confirm', { from: task.title, into: other.title })"
+                                :confirm-label="$t('admin.task_merge_button')"
+                                color="primary"
+                                :loading="mergingTaskId === task.id"
+                                @confirm="(note, done) => mergeTask(task, other, done)"
+                            >
+                                <u-button
+                                    icon="i-lucide-merge"
+                                    size="xs"
+                                    color="neutral"
+                                    variant="outline"
+                                    class="max-sm:min-h-11"
+                                    :ui="{ label: 'whitespace-normal text-left' }"
+                                    :label="$t('admin.task_merge', { title: other.title })"
+                                />
+                            </confirm-popover>
+                        </div>
                     </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
@@ -105,6 +126,7 @@ const filterOptions = computed(() => [
     { value: 'with_wiki', label: trans('admin.task_filter_with_wiki'), icon: 'i-lucide-book-open' },
     { value: 'without_wiki', label: trans('admin.task_filter_without_wiki'), icon: 'i-lucide-book-dashed' },
     { value: 'without_icon', label: trans('admin.task_filter_without_icon'), icon: 'i-lucide-image-off' },
+    { value: 'duplicates', label: trans('admin.task_filter_duplicates'), icon: 'i-lucide-copy' },
 ]);
 
 // "Nothing matched" and "nothing is missing" are opposite news. A search
@@ -119,6 +141,7 @@ const emptyMessage = computed(() => {
         with_wiki: trans('admin.tasks_empty_with_wiki'),
         without_wiki: trans('admin.tasks_empty_without_wiki'),
         without_icon: trans('admin.tasks_empty_without_icon'),
+        duplicates: trans('admin.tasks_empty_duplicates'),
     }[filter.value] ?? trans('admin.no_tasks');
 });
 
@@ -175,6 +198,20 @@ function destroyTask(task, note, done) {
         },
         onFinish: () => {
             deletingTaskId.value = null;
+            done?.();
+        },
+    });
+}
+
+const mergingTaskId = ref(null);
+
+function mergeTask(task, into, done) {
+    mergingTaskId.value = task.id;
+
+    router.post(`/admin/tasks/${task.id}/merge`, { into: into.id }, {
+        preserveScroll: true,
+        onFinish: () => {
+            mergingTaskId.value = null;
             done?.();
         },
     });

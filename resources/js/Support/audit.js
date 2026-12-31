@@ -45,6 +45,7 @@ export const AUDIT_STYLES = {
     'invite.revoked': { color: 'error', icon: 'i-lucide-ticket-x' },
     'task.deleted': { color: 'error', icon: 'i-lucide-trash-2' },
     'task.restored': { color: 'success', icon: 'i-lucide-undo-2' },
+    'task.merged': { color: 'info', icon: 'i-lucide-merge' },
     'blueprint.created': { color: 'success', icon: 'i-lucide-shapes' },
     'blueprint.updated': { color: 'neutral', icon: 'i-lucide-pencil' },
     'blueprint.deleted': { color: 'error', icon: 'i-lucide-trash-2' },

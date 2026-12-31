@@ -133,3 +133,20 @@ test('the search and the wiki filter narrow the list, and say so when nothing is
     await expect(row(admin, 'E2E Alpha task')).toHaveCount(0);
     await expect(admin.getByText(/no task|every task/i).first()).toBeVisible();
 });
+
+test('duplicates are listed together and one merges into the other', async ({ as }) => {
+    const admin = await as('admin');
+
+    await openTasks(admin);
+    await createTask(admin, 'E2E Callisto');
+    await createTask(admin, 'E2E Callistos');
+
+    await admin.getByRole('combobox').click();
+    await admin.getByRole('option', { name: 'Duplicates' }).click();
+    await admin.getByRole('button', { name: 'Merge into E2E Callistos' }).click();
+    await admin.getByRole('button', { name: 'Merge', exact: true }).click();
+
+    await expect(admin.getByText('Merged into E2E Callistos.').first()).toBeVisible();
+    await expect(row(admin, 'E2E Callisto')).toHaveCount(0);
+    expect(query("SELECT deleted_at FROM tasks WHERE title = 'E2E Callisto'")[0].deleted_at).not.toBeNull();
+});

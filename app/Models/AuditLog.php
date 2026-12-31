@@ -135,6 +135,7 @@ class AuditLog extends Model
         'invite.revoked',
         'task.deleted',
         'task.restored',
+        'task.merged',
         'blueprint.created',
         'blueprint.updated',
         'blueprint.deleted',

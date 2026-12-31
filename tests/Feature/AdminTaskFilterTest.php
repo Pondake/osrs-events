@@ -95,4 +95,34 @@ class AdminTaskFilterTest extends TestCase
 
         $this->assertCount(3, $this->titles('?filter=nonsense'));
     }
+
+    #[Test]
+    public function duplicates_shows_tasks_for_the_same_kill_together(): void
+    {
+        $this->seedTasks();
+        Task::create(['title' => 'Kill the cows']);
+        Task::create(['title' => 'Slay the lizard', 'wiki_page_id' => 5, 'wiki_url' => 'https://oldschool.runescape.wiki/w/Kree%27arra']);
+        Task::create(['title' => "Kill Kree'arra"]);
+        Task::create(['title' => 'Catch lobsters', 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lobster']);
+        Task::create(['title' => 'Lobster', 'wiki_page_id' => 6, 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lobster']);
+
+        $this->assertEqualsCanonicalizing(['Cow', 'Kill the cows', "Kill Kree'arra", 'Slay the lizard'], $this->titles('?filter=duplicates')->all());
+        $this->assertEqualsCanonicalizing(['Cow', 'Kill the cows'], $this->titles('?filter=duplicates&search=the+cows')->all());
+    }
+
+    #[Test]
+    public function merging_moves_the_wiki_page_along_and_removes_the_other(): void
+    {
+        $from = Task::create(['title' => 'Cow', 'wiki_page_id' => 12398, 'wiki_url' => 'https://oldschool.runescape.wiki/w/Cow']);
+        $into = Task::create(['title' => 'Kill cows']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post("/admin/tasks/{$from->id}/merge", ['into' => $from->id])->assertSessionHasErrors('into');
+        $this->actingAs(User::factory()->create())->post("/admin/tasks/{$from->id}/merge", ['into' => $into->id])->assertForbidden();
+        $this->actingAs($admin)->post("/admin/tasks/{$from->id}/merge", ['into' => $into->id])->assertRedirect();
+
+        $this->assertSoftDeleted($from);
+        $this->assertSame(12398, $into->refresh()->wiki_page_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'task.merged']);
+    }
 }

@@ -544,6 +544,7 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         // {task} is not route-model-bound here on purpose — implicit binding
         // 404s on a soft-deleted id, which is exactly the row this route
         // needs to reach.
+        Route::post('/tasks/{task}/merge', [AdminTaskController::class, 'merge'])->name('tasks.merge');
         Route::post('/tasks/{task}/restore', [AdminTaskController::class, 'restore'])->name('tasks.restore');
 
         // Admin-only, unlike Tasks above: a boss icon is site-wide

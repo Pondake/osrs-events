@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Task;
+use App\Services\TaskMerger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,9 +23,9 @@ class TaskController extends Controller
      * the list runs into the hundreds — so the filter exists to find the
      * rows still needing a hand, not to browse.
      */
-    public const FILTERS = ['with_wiki', 'without_wiki', 'without_icon'];
+    public const FILTERS = ['with_wiki', 'without_wiki', 'without_icon', 'duplicates'];
 
-    public function index(Request $request): Response
+    public function index(Request $request, TaskMerger $merger): Response
     {
         abort_unless(Auth::user()->hasPermission('canCreateTiles'), 403);
 
@@ -50,6 +53,18 @@ class TaskController extends Controller
             ))
             ->orderBy('title')
             ->get();
+
+        if ($filter === 'duplicates') {
+            $shown = $tasks->pluck('id')->flip();
+            $tasks = $merger->duplicates()
+                ->filter(fn (Collection $group) => $group->contains(fn (Task $task) => $shown->has($task->id)))
+                ->flatMap(fn (Collection $group) => $group->map(fn (Task $task) => [
+                    ...$task->toArray(),
+                    'duplicates' => $group->reject(fn (Task $other) => $other->is($task))
+                        ->map(fn (Task $other) => $other->only(['id', 'title']))->values(),
+                ]))
+                ->values();
+        }
 
         return Inertia::render('Admin/Tasks', [
             'tasks' => $tasks,
@@ -115,6 +130,20 @@ class TaskController extends Controller
         // second toast saying the same thing plainer would just be noise
         // stacked on top of it.
         return back();
+    }
+
+    public function merge(Request $request, Task $task, TaskMerger $merger): RedirectResponse
+    {
+        abort_unless(Auth::user()->hasPermission('canCreateTiles'), 403);
+
+        $data = $request->validate(['into' => ['required', 'uuid', Rule::exists('tasks', 'id')->withoutTrashed(), Rule::notIn([$task->id])]]);
+        $into = Task::findOrFail($data['into']);
+
+        $merger->merge($task, $into);
+
+        AuditLog::record('task.merged', $task, ['into' => $into->title]);
+
+        return back()->with('board-save', trans('admin.task_merged', ['title' => $into->title]));
     }
 
     /** Undo for the delete above — see TaskController::destroy(). */

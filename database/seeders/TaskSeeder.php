@@ -2,15 +2,11 @@
 
 namespace Database\Seeders;
 
-use App\Models\BattleSquare;
-use App\Models\BingoSquare;
-use App\Models\EventBlueprint;
 use App\Models\Task;
-use App\Models\Tile;
+use App\Services\TaskMerger;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The task catalogue hosts pick from — reference data, not demo data.
@@ -91,38 +87,17 @@ class TaskSeeder extends Seeder
             ->filter(fn (Task $task) => $pages->has($task->title));
 
         foreach ($tasks as $task) {
-            DB::transaction(function () use ($task, $pages) {
-                $picked = Task::withTrashed()->firstWhere('wiki_page_id', $pages[$task->title]);
+            $page = $pages[$task->title];
+            $picked = Task::withTrashed()->firstWhere('wiki_page_id', $page);
 
-                if ($picked !== null) {
-                    $this->merge($picked, $task);
-                }
+            if ($picked !== null) {
+                app(TaskMerger::class)->merge($picked, $task);
+            }
 
-                $task->update(['wiki_page_id' => $pages[$task->title], 'wiki_kind' => $picked?->wiki_kind]);
-            });
+            $task->update(['wiki_page_id' => $page]);
         }
 
         return $tasks->count();
-    }
-
-    private function merge(Task $from, Task $into): void
-    {
-        foreach ([Tile::class, BingoSquare::class, BattleSquare::class] as $model) {
-            $model::where('task_id', $from->id)
-                ->where(fn ($q) => $q->whereNull('title_override')->orWhere('title_override', ''))
-                ->update(['title_override' => $from->title]);
-            $model::where('task_id', $from->id)->update(['task_id' => $into->id]);
-        }
-
-        foreach (EventBlueprint::where('layout', 'like', "%{$from->id}%")->get() as $blueprint) {
-            $blueprint->update(['layout' => array_map(
-                fn (array $entry) => ($entry['task_id'] ?? null) === $from->id ? [...$entry, 'task_id' => $into->id] : $entry,
-                $blueprint->layout,
-            )]);
-        }
-
-        $from->update(['wiki_page_id' => null]);
-        $from->delete();
     }
 
     /** @return array<string, array{description: string, wiki_url: string, icon_url?: string, default_count?: int, wiki_page_id?: int}> */
