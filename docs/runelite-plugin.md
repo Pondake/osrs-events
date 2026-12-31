@@ -554,6 +554,12 @@ at least twenty each"* is `required_count` 3 and `min_quantity` 20.
 | `min_quantity` | 1 (any amount) | how big a single report has to be |
 | `required_count` | 1 (the first one claims it) | how many qualifying reports it takes |
 
+#### Gathered items are not targets
+
+For a wiki item the host picks "As a drop" or "Gather it yourself" (`gathered`).
+The plugin sees kills and drops, never what a player catches, mines or makes, so
+a gathered tile is left out of the targets and its `automatic` is false.
+
 #### Stack size — `min_quantity`
 
 A square or tile can say **"this only counts from N"** (`min_quantity`, 1 by

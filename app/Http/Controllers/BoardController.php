@@ -772,6 +772,7 @@ class BoardController extends Controller
                     // plugin is held to rather than to a rule in a Discord
                     // message somewhere.
                     'minQuantity' => $square->min_quantity,
+                    'gathered' => $square->gathered,
                     // "Do this N times." The count is here and the running
                     // total is in `progress` below — the requirement is the
                     // same for everybody, how far along you are is not.

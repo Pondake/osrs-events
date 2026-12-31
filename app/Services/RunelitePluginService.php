@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * What the RuneLite plugin can complete, and completing it.
  *
- * Only a square or tile whose task links a wiki page is a target. Everything
- * else stays manual-only, and the manual routes keep working for targets too:
+ * Only a square or tile whose task links a wiki page is a target, unless the
+ * host asked for an item to be gathered. Everything else stays manual-only, and the manual routes keep working for targets too:
  * the plugin is never the only way to a tile.
  */
 class RunelitePluginService
@@ -216,7 +216,7 @@ class RunelitePluginService
             },
             'progress' => $playerBoard === null ? 0 : $this->progress->count('tile', $tile->id, TargetProgressService::boardKey($playerBoard)),
             'required' => $tile->required_count,
-            'automatic' => $tile->task?->wiki_page_id !== null,
+            'automatic' => $tile->isFollowedByPlugin(),
         ];
     }
 
@@ -647,7 +647,7 @@ class RunelitePluginService
             ->whereNotIn('id', $claimed)
             ->orderBy('position')
             ->get()
-            ->filter(fn (BingoSquare $square) => $square->task?->wiki_page_id !== null)
+            ->filter(fn (BingoSquare $square) => $square->isFollowedByPlugin())
             ->map(fn (BingoSquare $square) => $this->target('bingo_square', $square, $square->label()))
             ->values();
     }
@@ -668,7 +668,7 @@ class RunelitePluginService
             ->orderBy('required_count')
             ->orderBy('position')
             ->get()
-            ->filter(fn (BattleSquare $square) => $square->task?->wiki_page_id !== null)
+            ->filter(fn (BattleSquare $square) => $square->isFollowedByPlugin())
             ->map(fn (BattleSquare $square) => $this->target('battle_square', $square, $square->label()))
             ->values();
     }
@@ -690,7 +690,7 @@ class RunelitePluginService
             ->where('type', 'NORMAL')
             ->first();
 
-        if ($tile?->task?->wiki_page_id === null) {
+        if (! $tile?->isFollowedByPlugin()) {
             return collect();
         }
 

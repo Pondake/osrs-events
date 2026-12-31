@@ -98,6 +98,8 @@
                             </div>
                         </u-form-field>
 
+                        <gather-choice v-if="named && !draft.free && counting.asksGathered" v-model="draft.gathered" />
+
                         <u-form-field v-if="named && !draft.free" :label="$t(counting.countKey)" :ui="INLINE">
                             <u-input-number
                                 ref="countField"
@@ -313,6 +315,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { trans } from 'laravel-vue-i18n';
+import GatherChoice from '@/Components/GatherChoice.vue';
 import JumpPiece from '@/Components/JumpPiece.vue';
 import { usePhone } from '@/Composables/usePhone';
 import { useWikiTasks } from '@/Composables/useWikiTasks';
@@ -352,7 +355,7 @@ const kind = computed(() => (jumping.value && lookingAtTasks.value ? 'NORMAL' : 
 const kindClass = (type) => (kind.value === type
     ? 'bg-primary/10 ring-2 ring-primary text-highlighted'
     : 'bg-elevated/60 hover:bg-elevated');
-const counting = computed(() => countingFor(draft.value.task));
+const counting = computed(() => countingFor(draft.value.task, draft.value.gathered));
 const next = computed(() => (isOpen.value ? props.quick.nextEmpty() : null));
 
 const end = computed(() => (isOpen.value && empty.value ? props.quick.endAt(props.quick.position) : null));
@@ -505,7 +508,7 @@ function change(changes) {
 }
 
 function fill(what) {
-    change({ ...what, count: what.task?.default_count ?? 1, min: 1, type: 'NORMAL', target: null, free: false });
+    change({ ...what, count: what.task?.default_count ?? 1, min: 1, gathered: false, type: 'NORMAL', target: null, free: false });
     lookingAtTasks.value = false;
     reset();
     nextTick(() => focusOn(countField));
@@ -547,7 +550,7 @@ function clear() {
 }
 
 function onFree(free) {
-    change({ free, ...(free ? { task: null, count: 1, min: 1 } : {}) });
+    change({ free, ...(free ? { task: null, count: 1, min: 1, gathered: false } : {}) });
     if (!free) findTask();
 }
 

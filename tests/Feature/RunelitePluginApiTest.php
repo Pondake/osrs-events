@@ -7,11 +7,13 @@ use App\Models\BingoCompletion;
 use App\Models\BoardTeam;
 use App\Models\CompletedTile;
 use App\Models\Event;
+use App\Models\EventBlueprint;
 use App\Models\EventParticipant;
 use App\Models\OsrsAccount;
 use App\Models\PlayerBoard;
 use App\Models\PluginCompletion;
 use App\Models\PluginToken;
+use App\Models\Role;
 use App\Models\Setting;
 use App\Models\TargetProgress;
 use App\Models\Task;
@@ -390,6 +392,27 @@ class RunelitePluginApiTest extends TestCase
     }
 
     // ------------------------------------------------------ min_quantity
+
+    #[Test]
+    public function an_item_to_gather_yourself_is_not_a_target(): void
+    {
+        $card = $this->card([0 => $this->task('Raw lobster', 15868), 1 => $this->task('Coal', 9930)]);
+        $square = $card->squares()->where('position', 0)->sole();
+
+        $host = User::factory()->create(['osrs_username' => 'Host']);
+        $host->assignRole(Role::findOrCreate('ADMIN', 'web'));
+        $this->actingAs($host)
+            ->patchJson("/admin/events/{$card->event_id}/bingo/squares/{$square->id}", ['task_id' => $square->task_id, 'gathered' => true])
+            ->assertOk();
+
+        $this->assertTrue($square->refresh()->gathered);
+        $this->assertTrue(EventBlueprint::layoutFrom($card->event)[0]['gathered']);
+
+        $this->api()->getJson('/api/plugin/v1/events')
+            ->assertJsonCount(1, 'events.0.targets')
+            ->assertJsonPath('events.0.targets.0.name', 'Coal');
+        $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Raw lobster'))->assertJsonCount(0, 'claims');
+    }
 
     #[Test]
     public function the_threshold_is_sent_with_every_target(): void

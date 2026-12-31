@@ -169,6 +169,7 @@ class BattleshipController extends Controller
             'task_id' => ['nullable', 'uuid', 'exists:tasks,id'],
             'title_override' => ['nullable', 'string', 'max:255'],
             'min_quantity' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
+            'gathered' => ['nullable', 'boolean'],
             'required_count' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
 
@@ -182,6 +183,7 @@ class BattleshipController extends Controller
             'task_id' => $data['task_id'] ?? null,
             'title_override' => ($data['title_override'] ?? null) ?: null,
             'min_quantity' => $data['min_quantity'] ?? 1,
+            'gathered' => $data['gathered'] ?? false,
             'required_count' => $data['required_count'] ?? 1,
         ]);
 

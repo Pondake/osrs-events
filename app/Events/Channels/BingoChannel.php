@@ -57,7 +57,7 @@ class BingoChannel implements EventChannel
         // mid-event reaches everyone looking at the card.
         $squares = $card->squares()
             ->orderBy('position')
-            ->get(['id', 'position', 'task_id', 'title_override', 'points', 'min_quantity', 'required_count', 'is_wildcard', 'revealed_at']);
+            ->get(['id', 'position', 'task_id', 'title_override', 'points', 'min_quantity', 'gathered', 'required_count', 'is_wildcard', 'revealed_at']);
 
         // The card's own rules are part of what everybody is looking at, and
         // they were missing. The payload carries winLines so that "a host
@@ -99,7 +99,7 @@ class BingoChannel implements EventChannel
         return md5(
             $this->claimsVersion($card)
             .'#'
-            .$squares->map(fn ($s) => "{$s->position}:{$s->task_id}:{$s->title_override}:{$s->points}:{$s->min_quantity}:{$s->required_count}:{$s->is_wildcard}:{$s->revealed_at?->timestamp}")->implode('|')
+            .$squares->map(fn ($s) => "{$s->position}:{$s->task_id}:{$s->title_override}:{$s->points}:{$s->min_quantity}:{$s->gathered}:{$s->required_count}:{$s->is_wildcard}:{$s->revealed_at?->timestamp}")->implode('|')
             .'#'
             .$rules
             .'#'
@@ -217,6 +217,7 @@ class BingoChannel implements EventChannel
                 'iconUrl' => $square->task?->icon_url,
                 'points' => $square->points,
                 'minQuantity' => $square->min_quantity,
+                'gathered' => $square->gathered,
                 'requiredCount' => $square->required_count,
                 'titleOverride' => $square->title_override,
                 'isWildcard' => $square->is_wildcard,

@@ -43,6 +43,8 @@
                         {{ $t('tile_editor.section_counting') }}
                     </p>
 
+                    <gather-choice v-if="counting.asksGathered" v-model="form.gathered" />
+
                     <!-- "Do this N times." Same pair the square editor
                          carries, in the same order. -->
                     <u-form-field
@@ -109,6 +111,7 @@
 import { computed, ref, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import GatherChoice from '@/Components/GatherChoice.vue';
 import TaskPicker from '@/Components/TaskPicker.vue';
 import { canHoldJump, isJumpType, openEnd } from '@/Support/board';
 import { countingFor } from '@/Support/taskKind';
@@ -152,7 +155,7 @@ const selectedTask = ref(null);
 
 const end = computed(() => openEnd({ position: props.position, task: selectedTask.value, title_override: form.title_override }, props.tileCount));
 
-const counting = computed(() => countingFor(selectedTask.value));
+const counting = computed(() => countingFor(selectedTask.value, form.gathered));
 
 /** Snake and ladder are the same case everywhere below: a move, not a task. */
 const isJump = computed(() => isJumpType(form.type));
@@ -175,7 +178,7 @@ const targetTileNumber = computed({
 });
 
 function blankForm() {
-    return { title_override: '', min_quantity: 1, required_count: 1, type: 'NORMAL', target_position: null, task_id: null };
+    return { title_override: '', min_quantity: 1, gathered: false, required_count: 1, type: 'NORMAL', target_position: null, task_id: null };
 }
 
 const form = useForm(blankForm());
@@ -190,6 +193,7 @@ watch(
         form.defaults(t ? {
             title_override: t.title_override ?? '',
             min_quantity: t.min_quantity ?? 1,
+            gathered: t.gathered ?? false,
             required_count: t.required_count ?? 1,
             type: t.type,
             target_position: t.target_position,
@@ -214,6 +218,7 @@ function submit() {
         // A cleared number field is '' rather than 1, and a jump asks for
         // nothing at all — same reason its task and title go above.
         min_quantity: !hasTask.value || !counting.value.asksMinimum ? 1 : (Number(data.min_quantity) || 1),
+        gathered: hasTask.value && counting.value.gathered,
         required_count: hasTask.value ? (Number(data.required_count) || 1) : 1,
         target_position: isJump.value ? data.target_position : null,
     })).post(`/events/${props.eventId}/tiles`, { onSuccess: () => (isOpen.value = false) });

@@ -4,7 +4,10 @@ import { BOARD, CARD, editAnyway, open, reset, save, savedTile, searchFor, tile,
 
 /** Filling tiles from the board itself. */
 test.beforeEach(reset);
-test.afterEach(reset);
+test.afterEach(() => {
+    reset();
+    removeE2eTasks();
+});
 
 test('types through empty tiles without touching the mouse', async ({ as }) => {
     const page = await visit(as, BOARD);
@@ -173,6 +176,33 @@ test('fills a bingo square, with every field in sight', async ({ as }) => {
         'SELECT title_override, required_count, min_quantity, points FROM bingo_squares WHERE position = 4 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
         [eventId(CARD)],
     )[0]).toMatchObject({ title_override: 'Kill two cows', required_count: 2, min_quantity: 3, points: 5 });
+});
+
+test('an item is a drop, or something to gather yourself', async ({ as }) => {
+    const card = eventId(CARD);
+    run(`INSERT INTO tasks (id, title, wiki_page_id, wiki_kind, created_at, updated_at)
+         VALUES ('00000000-0000-4000-8000-00000000f15b', 'E2E Raw lobster', 987654, 'item', datetime(), datetime()) ON CONFLICT DO NOTHING`, []);
+    run(`UPDATE bingo_squares SET task_id = '00000000-0000-4000-8000-00000000f15b'
+         WHERE position = 5 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)`, [card]);
+
+    const page = await visit(as, CARD);
+    const panel = page.getByRole('dialog');
+
+    await open(page, 5);
+    await panel.getByRole('button', { name: 'Edit' }).click();
+    await expect(panel.getByRole('button', { name: 'As a drop' })).toHaveAttribute('aria-pressed', 'true');
+    await panel.getByRole('button', { name: 'Gather it yourself' }).click();
+    await expect(panel.getByLabel('Minimum per drop')).toHaveCount(0);
+    await panel.getByLabel('How many', { exact: true }).fill('50');
+    await save(page);
+
+    await expect.poll(() => query(
+        'SELECT gathered, required_count FROM bingo_squares WHERE position = 5 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
+        [card],
+    )[0]).toMatchObject({ gathered: 1, required_count: 50 });
+
+    await open(page, 5);
+    await expect(panel.getByText('Gather or make 50 of these yourself.')).toBeVisible();
 });
 
 test('every host has it, unless the site turned it off', async ({ as }) => {

@@ -341,6 +341,7 @@ class BingoController extends Controller
             // "This square only counts from N." Bounded by what a stack can
             // hold, so the bar cannot be set where no drop could clear it.
             'min_quantity' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
+            'gathered' => ['nullable', 'boolean'],
             // "Do this N times." Separate qualifying reports, not one big
             // one — the other half of how a square is counted. Bounded low
             // enough that a card cannot be made unfinishable by a typo.
@@ -359,6 +360,7 @@ class BingoController extends Controller
             'title_override' => ($data['title_override'] ?? null) ?: null,
             'points' => $data['points'] ?? 1,
             'min_quantity' => $data['min_quantity'] ?? 1,
+            'gathered' => $data['gathered'] ?? false,
             'required_count' => $data['required_count'] ?? 1,
             'is_wildcard' => $data['is_wildcard'] ?? false,
         ]);

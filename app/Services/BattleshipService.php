@@ -58,7 +58,7 @@ class BattleshipService
             $counts = $this->picker->counts($taskIds);
 
             foreach ($taskIds as $i => $taskId) {
-                $targets[$i]->update(['task_id' => $taskId, 'title_override' => null, 'min_quantity' => 1, 'required_count' => $counts[$taskId]]);
+                $targets[$i]->update(['task_id' => $taskId, 'title_override' => null, 'min_quantity' => 1, 'gathered' => false, 'required_count' => $counts[$taskId]]);
             }
 
             return ['filled' => count($taskIds), 'left' => $targets->count() - count($taskIds)];
@@ -529,6 +529,7 @@ class BattleshipService
                 'label' => $square->label(),
                 'iconUrl' => $square->task?->icon_url,
                 'minQuantity' => $square->min_quantity,
+                'gathered' => $square->gathered,
                 'requiredCount' => $square->required_count,
                 'titleOverride' => $square->title_override,
                 'task' => $square->task,
@@ -621,6 +622,7 @@ class BattleshipService
             'coordinate' => self::coordinate($shot->square->sea->size, $shot->square->position),
             'label' => $shot->square->label(),
             'minQuantity' => $shot->square->min_quantity,
+            'gathered' => $shot->square->gathered,
             'requiredCount' => $shot->square->required_count,
             'iconUrl' => $shot->square->task?->icon_url,
             'competitor' => $shot->team->name,

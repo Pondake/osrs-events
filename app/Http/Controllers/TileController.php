@@ -52,6 +52,7 @@ class TileController extends Controller
             // "This tile only counts from N." Bounded by what a stack can
             // hold, so the bar cannot be set where no drop could clear it.
             'min_quantity' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
+            'gathered' => ['nullable', 'boolean'],
             // "Do this N times." See BingoController::updateSquare for the
             // same bound and the same reason.
             'required_count' => ['nullable', 'integer', 'min:1', 'max:1000'],
@@ -89,6 +90,7 @@ class TileController extends Controller
                 // A jump asks for nothing, so it can hold no threshold either
                 // — same reason its task and title are dropped above.
                 'min_quantity' => $hasTask ? ($data['min_quantity'] ?? 1) : 1,
+                'gathered' => $hasTask && ($data['gathered'] ?? false),
                 'required_count' => $hasTask ? ($data['required_count'] ?? 1) : 1,
                 'type' => $data['type'],
                 'target_position' => $isJump ? $data['target_position'] : null,
