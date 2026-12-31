@@ -7,6 +7,7 @@ use App\Models\BingoSquare;
 use App\Models\EventBlueprint;
 use App\Models\Task;
 use App\Models\Tile;
+use Database\Seeders\TaskSeeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -46,6 +47,68 @@ class TaskMerger
         }
 
         return collect($groups)->pluck('tasks')->filter(fn (Collection $tasks) => $tasks->count() > 1)->values();
+    }
+
+    /**
+     * Every group of lookalikes, divided into suggestions (tasks that can
+     * become one, the task to keep first) and the ones that stay separate.
+     *
+     * @return Collection<int, array{suggestions: list<Collection<int, Task>>, separate: Collection<int, Task>}>
+     */
+    public function suggestions(): Collection
+    {
+        $standard = array_flip((new TaskSeeder)->titles());
+        $uses = $this->uses();
+        $excluded = $this->exclusions();
+
+        return $this->lookalikes()->map(function (Collection $group) use ($standard, $uses, $excluded) {
+            $left = $group->each(function (Task $task) use ($uses, $excluded, $group) {
+                $task->setAttribute('uses', $uses[$task->id] ?? 0);
+                $task->setAttribute('goal', $this->goal($task));
+                $task->setAttribute('excluded', $group->contains(fn (Task $other) => isset($excluded[$task->id][$other->id])));
+            })->sortBy([
+                fn (Task $a, Task $b) => isset($standard[$b->title]) <=> isset($standard[$a->title]),
+                fn (Task $a, Task $b) => ($b->goal !== null) <=> ($a->goal !== null),
+                fn (Task $a, Task $b) => $b->uses <=> $a->uses,
+                fn (Task $a, Task $b) => $a->created_at <=> $b->created_at,
+            ])->values();
+
+            $suggestions = [];
+            $separate = collect();
+
+            while ($left->isNotEmpty()) {
+                $same = collect();
+
+                foreach ($left as $task) {
+                    if ($same->every(fn (Task $other) => $this->sameGoal($task, $other) && ! isset($excluded[$task->id][$other->id]))) {
+                        $same->push($task);
+                    }
+                }
+
+                $same->count() > 1 ? $suggestions[] = $same : $separate->push(...$same);
+                $left = $left->diff($same)->values();
+            }
+
+            return ['suggestions' => $suggestions, 'separate' => $separate];
+        });
+    }
+
+    /**
+     * An admin says this task is not the same as the others.
+     *
+     * @param  list<string>  $others
+     */
+    public function exclude(Task $task, array $others): void
+    {
+        DB::table('task_exclusions')->insertOrIgnore(array_map(
+            fn (string $other) => ['task_id' => min($task->id, $other), 'other_id' => max($task->id, $other)],
+            $others,
+        ));
+    }
+
+    public function forgetExclusions(Task $task): void
+    {
+        DB::table('task_exclusions')->where('task_id', $task->id)->orWhere('other_id', $task->id)->delete();
     }
 
     /** "Mine iron ore" and the item "Iron ore" share a page, but the plugin counts the second as a drop. */
@@ -90,6 +153,9 @@ class TaskMerger
                 )]);
             }
 
+            $this->exclude($into, array_values(array_diff(array_keys($this->exclusions()[$from->id] ?? []), [$into->id])));
+            $this->forgetExclusions($from);
+
             $wiki = $from->only(['wiki_page_id', 'wiki_url', 'wiki_kind', 'wiki_synced_at']);
             $from->update(['wiki_page_id' => null]);
             $from->delete();
@@ -98,6 +164,33 @@ class TaskMerger
                 $into->update($wiki);
             }
         });
+    }
+
+    /** @return array<string, int> how many tiles and squares use each task */
+    private function uses(): array
+    {
+        $uses = [];
+
+        foreach ([Tile::class, BingoSquare::class, BattleSquare::class] as $model) {
+            foreach ($model::whereNotNull('task_id')->groupBy('task_id')->selectRaw('task_id, count(*) as uses')->pluck('uses', 'task_id') as $id => $count) {
+                $uses[$id] = ($uses[$id] ?? 0) + $count;
+            }
+        }
+
+        return $uses;
+    }
+
+    /** @return array<string, array<string, true>> both ways round */
+    private function exclusions(): array
+    {
+        $excluded = [];
+
+        foreach (DB::table('task_exclusions')->get() as $pair) {
+            $excluded[$pair->task_id][$pair->other_id] = true;
+            $excluded[$pair->other_id][$pair->task_id] = true;
+        }
+
+        return $excluded;
     }
 
     /** @return list<string> */

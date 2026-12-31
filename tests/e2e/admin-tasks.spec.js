@@ -143,10 +143,22 @@ test('duplicates are listed together and one merges into the other', async ({ as
 
     await admin.getByRole('combobox').click();
     await admin.getByRole('option', { name: 'Possible duplicates' }).click();
-    await admin.getByRole('button', { name: 'Merge into E2E Callistos' }).click();
+
+    const group = admin.getByTestId('duplicate-group').filter({ hasText: 'E2E Callistos' });
+
+    await group.getByRole('button', { name: 'Not the same' }).click();
+    await expect(group.getByRole('button', { name: 'Merge into one' })).toHaveCount(0);
+    await group.getByRole('button', { name: 'Compare again' }).first().click();
+
+    const result = group.getByText('Result').locator('..');
+    const before = await result.innerText();
+    await group.getByRole('button', { name: 'Keep this name' }).click();
+    await expect(result).not.toHaveText(before);
+    if (!(await result.innerText()).endsWith('Callistos')) await group.getByRole('button', { name: 'Keep this name' }).click();
+
+    await group.getByRole('button', { name: 'Merge into one' }).click();
     await admin.getByRole('button', { name: 'Merge', exact: true }).click();
 
     await expect(admin.getByText('Merged into E2E Callistos.').first()).toBeVisible();
-    await expect(row(admin, 'E2E Callisto')).toHaveCount(0);
     expect(query("SELECT deleted_at FROM tasks WHERE title = 'E2E Callisto'")[0].deleted_at).not.toBeNull();
 });

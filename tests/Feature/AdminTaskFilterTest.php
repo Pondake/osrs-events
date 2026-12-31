@@ -107,8 +107,46 @@ class AdminTaskFilterTest extends TestCase
         Task::create(['title' => 'Hallowed Sepulchre Floor 1']);
         Task::create(['title' => 'Hallowed Sepulchre Floor 2']);
 
-        $this->assertEqualsCanonicalizing(['Cow', 'Kill the cows', "Kill Kree'ara", 'Slay the lizard'], $this->titles('?filter=duplicates')->all());
-        $this->assertEqualsCanonicalizing(['Cow', 'Kill the cows'], $this->titles('?filter=duplicates&search=the+cows')->all());
+        $this->assertEqualsCanonicalizing([['Cow', 'Kill the cows'], ["Kill Kree'ara", 'Slay the lizard']], $this->suggested(''));
+        $this->assertEqualsCanonicalizing([['Cow', 'Kill the cows']], $this->suggested('&search=the+cows'));
+    }
+
+    /** @return list<list<string>> the titles in each suggestion */
+    private function suggested(string $query): array
+    {
+        $groups = $this->actingAs($this->admin())->get('/admin/tasks?filter=duplicates'.$query)->viewData('page')['props']['duplicates'];
+
+        return collect($groups)->flatMap(fn ($group) => $group['suggestions'])
+            ->map(fn ($tasks) => collect($tasks)->pluck('title')->sort()->values()->all())->all();
+    }
+
+    #[Test]
+    public function the_standard_task_is_the_one_to_keep(): void
+    {
+        Task::create(['title' => 'Cow', 'wiki_page_id' => 12398]);
+        Task::create(['title' => 'Kill cows']);
+
+        $this->actingAs($this->admin())->get('/admin/tasks?filter=duplicates')
+            ->assertInertia(fn ($inertia) => $inertia->where('duplicates.0.suggestions.0.0.title', 'Kill cows'));
+    }
+
+    #[Test]
+    public function a_task_marked_as_not_the_same_stays_out_until_it_is_put_back(): void
+    {
+        [$cow, $cows, $kill] = array_map(fn (string $title) => Task::create(['title' => $title]), ['Kill cow', 'Kill cows', 'Slay cows']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post("/admin/tasks/{$kill->id}/exclusions", ['others' => [$cow->id, $cows->id]])->assertRedirect();
+        $this->assertSame([['Kill cow', 'Kill cows']], $this->suggested(''));
+
+        $this->actingAs($admin)->post("/admin/tasks/{$cows->id}/merge", ['from' => [$cow->id]])->assertRedirect();
+        $this->assertSame([], $this->suggested(''));
+
+        $this->actingAs($admin)->delete("/admin/tasks/{$kill->id}/exclusions")->assertRedirect();
+        $this->assertSame([['Kill cows', 'Slay cows']], $this->suggested(''));
+
+        $this->actingAs(User::factory()->create())->post("/admin/tasks/{$kill->id}/exclusions", ['others' => [$cows->id]])->assertForbidden();
+        $this->actingAs(User::factory()->create())->delete("/admin/tasks/{$kill->id}/exclusions")->assertForbidden();
     }
 
     #[Test]
@@ -120,10 +158,9 @@ class AdminTaskFilterTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->get('/admin/tasks?filter=duplicates')->assertInertia(fn ($inertia) => $inertia
-            ->where('tasks.0.goal', 'gather')
-            ->where('tasks.0.duplicates.0.goal', 'drop')
-            ->where('tasks.0.duplicates.0.same', false));
-        $this->actingAs($admin)->post("/admin/tasks/{$caught->id}/merge", ['into' => $drop->id])->assertStatus(422);
+            ->where('duplicates.0.suggestions', [])
+            ->has('duplicates.0.separate', 2));
+        $this->actingAs($admin)->post("/admin/tasks/{$drop->id}/merge", ['from' => [$caught->id]])->assertStatus(422);
         $this->assertNotSoftDeleted($caught);
     }
 
@@ -134,9 +171,9 @@ class AdminTaskFilterTest extends TestCase
         $into = Task::create(['title' => 'Kill cows']);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->post("/admin/tasks/{$from->id}/merge", ['into' => $from->id])->assertSessionHasErrors('into');
-        $this->actingAs(User::factory()->create())->post("/admin/tasks/{$from->id}/merge", ['into' => $into->id])->assertForbidden();
-        $this->actingAs($admin)->post("/admin/tasks/{$from->id}/merge", ['into' => $into->id])->assertRedirect();
+        $this->actingAs($admin)->post("/admin/tasks/{$into->id}/merge", ['from' => [$into->id]])->assertSessionHasErrors('from.0');
+        $this->actingAs(User::factory()->create())->post("/admin/tasks/{$into->id}/merge", ['from' => [$from->id]])->assertForbidden();
+        $this->actingAs($admin)->post("/admin/tasks/{$into->id}/merge", ['from' => [$from->id]])->assertRedirect();
 
         $this->assertSoftDeleted($from);
         $this->assertSame(12398, $into->refresh()->wiki_page_id);

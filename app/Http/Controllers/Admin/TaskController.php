@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -54,25 +55,21 @@ class TaskController extends Controller
             ->orderBy('title')
             ->get();
 
+        $duplicates = [];
+
         if ($filter === 'duplicates') {
             $shown = $tasks->pluck('id')->flip();
-            $tasks = $merger->lookalikes()
-                ->filter(fn (Collection $group) => $group->contains(fn (Task $task) => $shown->has($task->id)))
-                ->flatMap(fn (Collection $group) => $group->map(fn (Task $task) => [
-                    ...$task->toArray(),
-                    'goal' => $merger->goal($task),
-                    'duplicates' => $group->reject(fn (Task $other) => $other->is($task))
-                        ->map(fn (Task $other) => [
-                            ...$other->only(['id', 'title']),
-                            'goal' => $merger->goal($other),
-                            'same' => $merger->sameGoal($task, $other),
-                        ])->values(),
-                ]))
+            $tasks = collect();
+            $duplicates = $merger->suggestions()
+                ->filter(fn (array $group) => collect([...$group['suggestions'], $group['separate']])
+                    ->flatten(1)
+                    ->contains(fn (Task $task) => $shown->has($task->id)))
                 ->values();
         }
 
         return Inertia::render('Admin/Tasks', [
             'tasks' => $tasks,
+            'duplicates' => $duplicates,
             'search' => $search,
             'filter' => $filter,
         ]);
@@ -137,20 +134,52 @@ class TaskController extends Controller
         return back();
     }
 
+    /** The task in the address stays, the ones in `from` go up in it. */
     public function merge(Request $request, Task $task, TaskMerger $merger): RedirectResponse
+    {
+        $from = $this->otherTasks($request, $task, 'from');
+
+        $all = $from->concat([$task]);
+        abort_unless($all->every(fn (Task $a) => $all->every(fn (Task $b) => $merger->sameGoal($a, $b))), 422);
+
+        DB::transaction(function () use ($from, $task, $merger) {
+            foreach ($from as $other) {
+                $merger->merge($other, $task);
+
+                AuditLog::record('task.merged', $other, ['into' => $task->title]);
+            }
+        });
+
+        return back()->with('board-save', trans('admin.task_merged', ['title' => $task->title]));
+    }
+
+    public function exclude(Request $request, Task $task, TaskMerger $merger): RedirectResponse
+    {
+        $merger->exclude($task, $this->otherTasks($request, $task, 'others')->pluck('id')->all());
+
+        return back();
+    }
+
+    public function forgetExclusions(Task $task, TaskMerger $merger): RedirectResponse
     {
         abort_unless(Auth::user()->hasPermission('canCreateTiles'), 403);
 
-        $data = $request->validate(['into' => ['required', 'uuid', Rule::exists('tasks', 'id')->withoutTrashed(), Rule::notIn([$task->id])]]);
-        $into = Task::findOrFail($data['into']);
+        $merger->forgetExclusions($task);
 
-        abort_unless($merger->sameGoal($task, $into), 422);
+        return back();
+    }
 
-        $merger->merge($task, $into);
+    /** @return Collection<int, Task> */
+    private function otherTasks(Request $request, Task $task, string $field): Collection
+    {
+        abort_unless(Auth::user()->hasPermission('canCreateTiles'), 403);
 
-        AuditLog::record('task.merged', $task, ['into' => $into->title]);
+        $data = $request->validate([
+            $field => ['required', 'array', 'max:100'],
+            "$field.*" => ['uuid', 'distinct', Rule::exists('tasks', 'id')->withoutTrashed(), Rule::notIn([$task->id])],
+        ]);
 
-        return back()->with('board-save', trans('admin.task_merged', ['title' => $into->title]));
+        return Task::findMany($data[$field]);
     }
 
     /** Undo for the delete above — see TaskController::destroy(). */

@@ -545,6 +545,8 @@ Route::middleware(['auth', 'require-osrs-username'])->group(function () {
         // 404s on a soft-deleted id, which is exactly the row this route
         // needs to reach.
         Route::post('/tasks/{task}/merge', [AdminTaskController::class, 'merge'])->name('tasks.merge');
+        Route::post('/tasks/{task}/exclusions', [AdminTaskController::class, 'exclude'])->name('tasks.exclude');
+        Route::delete('/tasks/{task}/exclusions', [AdminTaskController::class, 'forgetExclusions'])->name('tasks.exclude.forget');
         Route::post('/tasks/{task}/restore', [AdminTaskController::class, 'restore'])->name('tasks.restore');
 
         // Admin-only, unlike Tasks above: a boss icon is site-wide

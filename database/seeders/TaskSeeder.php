@@ -100,6 +100,12 @@ class TaskSeeder extends Seeder
         return $tasks->count();
     }
 
+    /** @return list<string> */
+    public function titles(): array
+    {
+        return array_keys($this->catalogue());
+    }
+
     /** @return array<string, array{description: string, wiki_url: string, icon_url?: string, default_count?: int, wiki_page_id?: int}> */
     private function catalogue(): array
     {

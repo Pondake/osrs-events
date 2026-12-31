@@ -30,45 +30,15 @@
             </u-select>
         </div>
 
-        <div class="divide-y divide-default rounded-lg ring ring-default bg-default">
+        <task-duplicates v-if="duplicates.length" :groups="duplicates" @edit="openEdit" />
+
+        <div v-else class="divide-y divide-default rounded-lg ring ring-default bg-default">
             <div v-for="task in tasks" :key="task.id" class="flex items-center justify-between gap-4 px-4 py-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <u-avatar :src="task.icon_url ?? undefined" size="xs" />
+                    <task-icon :src="task.icon_url" />
                     <div class="min-w-0">
                         <div class="font-medium truncate">{{ task.title }}</div>
                         <div v-if="task.description" class="text-xs text-muted truncate">{{ task.description }}</div>
-                        <div v-if="task.duplicates" class="mt-1 flex flex-wrap gap-2">
-                            <confirm-popover
-                                v-for="other in task.duplicates.filter((other) => other.same)"
-                                :key="other.id"
-                                :message="$t('admin.task_merge_confirm', { from: task.title, into: other.title })"
-                                :confirm-label="$t('admin.task_merge_button')"
-                                color="primary"
-                                :loading="mergingTaskId === task.id"
-                                @confirm="(note, done) => mergeTask(task, other, done)"
-                            >
-                                <u-button
-                                    icon="i-lucide-merge"
-                                    size="xs"
-                                    color="neutral"
-                                    variant="outline"
-                                    class="max-sm:min-h-11"
-                                    :ui="{ label: 'whitespace-normal text-left' }"
-                                    :label="$t('admin.task_merge', { title: other.title })"
-                                />
-                            </confirm-popover>
-                            <p
-                                v-for="other in task.duplicates.filter((other) => !other.same)"
-                                :key="other.id"
-                                class="w-full text-xs text-muted"
-                            >
-                                {{ $t('admin.task_not_the_same', {
-                                    title: other.title,
-                                    goal: $t(`admin.task_goal_${task.goal}`),
-                                    other: $t(`admin.task_goal_${other.goal}`),
-                                }) }}
-                            </p>
-                        </div>
                     </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
@@ -113,11 +83,14 @@ import { trans } from 'laravel-vue-i18n';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import AdminLayout from '@/Components/AdminLayout.vue';
 import ConfirmPopover from '@/Components/ConfirmPopover.vue';
+import TaskDuplicates from '@/Components/TaskDuplicates.vue';
+import TaskIcon from '@/Components/TaskIcon.vue';
 
 const TaskSettingsModal = defineAsyncComponent(() => import('@/Components/TaskSettingsModal.vue'));
 
 const props = defineProps({
     tasks: { type: Array, required: true },
+    duplicates: { type: Array, default: () => [] },
     search: { type: String, default: '' },
     filter: { type: String, default: '' },
 });
@@ -209,20 +182,6 @@ function destroyTask(task, note, done) {
         },
         onFinish: () => {
             deletingTaskId.value = null;
-            done?.();
-        },
-    });
-}
-
-const mergingTaskId = ref(null);
-
-function mergeTask(task, into, done) {
-    mergingTaskId.value = task.id;
-
-    router.post(`/admin/tasks/${task.id}/merge`, { into: into.id }, {
-        preserveScroll: true,
-        onFinish: () => {
-            mergingTaskId.value = null;
             done?.();
         },
     });
