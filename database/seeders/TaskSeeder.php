@@ -2,9 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Models\BattleSquare;
+use App\Models\BingoSquare;
+use App\Models\EventBlueprint;
 use App\Models\Task;
+use App\Models\Tile;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The task catalogue hosts pick from — reference data, not demo data.
@@ -47,28 +53,79 @@ class TaskSeeder extends Seeder
             if (! $task->exists) {
                 $task->id = (string) str()->uuid();
             }
-            $task->fill($data);
+            $task->fill(Arr::except($data, 'wiki_page_id'));
             $task->save();
 
             return $task;
-        })->values();
+        })->values()->tap(fn () => $this->linkToWiki());
     }
 
     /**
      * Only the titles this site has never had, for a deploy: an edited task
-     * keeps its text, and one an admin deleted stays deleted.
+     * keeps its text, a renamed one is known by its wiki page, and one an
+     * admin deleted stays deleted.
      */
     public function addMissing(): int
     {
-        $known = Task::withTrashed()->pluck('title')->flip();
-        $missing = collect($this->catalogue())->reject(fn (array $data, string $title) => $known->has($title));
+        $known = Task::withTrashed()->get(['title', 'wiki_page_id']);
+        $titles = $known->pluck('title')->flip();
+        $pages = $known->pluck('wiki_page_id')->filter()->flip();
+        $missing = collect($this->catalogue())->reject(fn (array $data, string $title) => $titles->has($title)
+            || $pages->has($data['wiki_page_id'] ?? 0));
 
         $missing->each(fn (array $data, string $title) => Task::create(['title' => $title, ...$data]));
 
         return $missing->count();
     }
 
-    /** @return array<string, array{description: string, wiki_url: string, icon_url?: string, default_count?: int}> */
+    /**
+     * Give the standard tasks the plugin can see their wiki page, which is
+     * what makes the plugin follow them. A page belongs to one task, so a
+     * task a host picked from the wiki for the same page is merged into the
+     * standard one; its tiles keep the text they had.
+     */
+    public function linkToWiki(): int
+    {
+        $pages = collect($this->catalogue())->map(fn (array $data) => $data['wiki_page_id'] ?? null)->filter();
+        $tasks = Task::whereIn('title', $pages->keys())->whereNull('wiki_page_id')->get()
+            ->filter(fn (Task $task) => $pages->has($task->title));
+
+        foreach ($tasks as $task) {
+            DB::transaction(function () use ($task, $pages) {
+                $picked = Task::withTrashed()->firstWhere('wiki_page_id', $pages[$task->title]);
+
+                if ($picked !== null) {
+                    $this->merge($picked, $task);
+                }
+
+                $task->update(['wiki_page_id' => $pages[$task->title], 'wiki_kind' => $picked?->wiki_kind]);
+            });
+        }
+
+        return $tasks->count();
+    }
+
+    private function merge(Task $from, Task $into): void
+    {
+        foreach ([Tile::class, BingoSquare::class, BattleSquare::class] as $model) {
+            $model::where('task_id', $from->id)
+                ->where(fn ($q) => $q->whereNull('title_override')->orWhere('title_override', ''))
+                ->update(['title_override' => $from->title]);
+            $model::where('task_id', $from->id)->update(['task_id' => $into->id]);
+        }
+
+        foreach (EventBlueprint::where('layout', 'like', "%{$from->id}%")->get() as $blueprint) {
+            $blueprint->update(['layout' => array_map(
+                fn (array $entry) => ($entry['task_id'] ?? null) === $from->id ? [...$entry, 'task_id' => $into->id] : $entry,
+                $blueprint->layout,
+            )]);
+        }
+
+        $from->update(['wiki_page_id' => null]);
+        $from->delete();
+    }
+
+    /** @return array<string, array{description: string, wiki_url: string, icon_url?: string, default_count?: int, wiki_page_id?: int}> */
     private function catalogue(): array
     {
         // icon_url points at real OSRS Wiki item/NPC thumbnails, looked up
@@ -92,6 +149,7 @@ class TaskSeeder extends Seeder
                 'description' => 'Head to Lumbridge or Falador and work through the cow fields.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Cow_%281%29.png/100px-Cow_%281%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Cow',
+                'wiki_page_id' => 12398,
             ],
             'Fish shrimp' => [
                 'default_count' => 100,
@@ -149,6 +207,7 @@ class TaskSeeder extends Seeder
                 'description' => "Falador Park's secret entrance. Bring a spade to find it.",
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Giant_Mole.png/100px-Giant_Mole.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Giant_Mole',
+                'wiki_page_id' => 12426,
             ],
             'Complete a Barbarian Assault wave' => [
                 'description' => 'A team of five, any role. Any completed wave counts.',
@@ -173,51 +232,61 @@ class TaskSeeder extends Seeder
                 'description' => 'Dragon Slayer II required. Anti-fire and ranged gear recommended.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Vorkath.png/100px-Vorkath.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Vorkath',
+                'wiki_page_id' => 108371,
             ],
             'Kill Zulrah' => [
                 'default_count' => 5,
                 'description' => 'Learn the rotation or bring a guide, because it changes phase on you.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Zulrah_%28serpentine%29.png/100px-Zulrah_%28serpentine%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Zulrah',
+                'wiki_page_id' => 44127,
             ],
             'Kill the Kraken' => [
                 'description' => 'Kraken Cove, on a Kraken or cave kraken task. Needs 87 Slayer and 50 Magic.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Kraken.png/100px-Kraken.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Kraken',
+                'wiki_page_id' => 29357,
             ],
             'Kill General Graardor' => [
                 'description' => 'Bandos, God Wars Dungeon. Bring a team or a lot of food.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/General_Graardor.png/100px-General_Graardor.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/General_Graardor',
+                'wiki_page_id' => 23913,
             ],
             'Kill Cerberus' => [
                 'description' => 'Taverley Dungeon. Watch the lava pools and the ghost phases.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Cerberus.png/100px-Cerberus.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Cerberus',
+                'wiki_page_id' => 55174,
             ],
             'Defeat the Corporeal Beast' => [
                 'description' => 'A team boss. Solo is possible but slow. Spectral spirit shield helps.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Corporeal_Beast.png/100px-Corporeal_Beast.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Corporeal_Beast',
+                'wiki_page_id' => 41957,
             ],
             'Kill King Black Dragon' => [
                 'description' => 'His lair is reached through the deep Wilderness. Bring anti-fire.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/King_Black_Dragon.png/100px-King_Black_Dragon.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/King_Black_Dragon',
+                'wiki_page_id' => 11870,
             ],
             'Complete a Chambers of Xeric raid' => [
                 'description' => 'Solo or with a team. Any completed raid counts, points aside.',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Chambers_of_Xeric',
+                'wiki_page_id' => 82089,
             ],
             'Kill TzTok-Jad' => [
                 'description' => 'The Fight Cave. Fire cape is the proof.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/TzTok-Jad.png/100px-TzTok-Jad.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/TzTok-Jad',
+                'wiki_page_id' => 12788,
             ],
             'Kill the Alchemical Hydra' => [
                 'description' => 'Karuulm Slayer Dungeon, level 95 Slayer. Four phases, watch the attack switches.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Alchemical_Hydra_%28serpentine%29.png/100px-Alchemical_Hydra_%28serpentine%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Alchemical_Hydra',
+                'wiki_page_id' => 199891,
             ],
 
             // Slayer.
@@ -261,16 +330,19 @@ class TaskSeeder extends Seeder
                 'description' => 'Take the Spirit Anglers\' boat from the Ruins of Unkah. A subdued Tempoross counts.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Tempoross.png/100px-Tempoross.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Tempoross',
+                'wiki_page_id' => 291284,
             ],
             'Complete a Wintertodt kill' => [
                 'description' => 'Behind the Doors of Dinh in the Northern Tundras of Great Kourend. Any subdued Wintertodt counts.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Phoenix_%28follower%29.png/100px-Phoenix_%28follower%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Wintertodt',
+                'wiki_page_id' => 69573,
             ],
             'Catch a Guardian at Zalcano' => [
                 'description' => 'Song of the Elves required. A fight that ends in a kill counts.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Zalcano.png/100px-Zalcano.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Zalcano',
+                'wiki_page_id' => 221996,
             ],
             'Complete a Nightmare Zone session' => [
                 'description' => 'Any length session, any bosses picked, points spent or not.',
@@ -287,6 +359,7 @@ class TaskSeeder extends Seeder
             'Complete a Barrows run' => [
                 'description' => "All six brothers, chest opened. The reward roll doesn't matter.",
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Barrows',
+                'wiki_page_id' => 10064,
             ],
             'Complete a game of Trouble Brewing' => [
                 'description' => 'Mos Le\'Harmless, after Cabin Fever. Either crew, any finished round.',
@@ -351,6 +424,7 @@ class TaskSeeder extends Seeder
                 'description' => 'Edgeville Dungeon is the usual spot. Big bones are the tell.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Big_bones_detail.png/100px-Big_bones_detail.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Hill_Giant',
+                'wiki_page_id' => 20667,
             ],
 
             // Quests & diaries.
@@ -376,61 +450,73 @@ class TaskSeeder extends Seeder
                 'description' => 'The hill giant boss in Edgeville Dungeon. The first visit takes a giant key from Hill Giants.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Obor.png/100px-Obor.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Obor',
+                'wiki_page_id' => 80432,
             ],
             'Kill Bryophyta' => [
                 'description' => 'The moss giant boss in the Varrock Sewers. The first visit takes a mossy key from moss giants.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Bryophyta.png/100px-Bryophyta.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Bryophyta',
+                'wiki_page_id' => 115742,
             ],
             'Kill Scurrius' => [
                 'description' => 'The rat king in the Varrock Sewers, made for combat levels 60 to 90.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Scurrius.png/100px-Scurrius.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Scurrius',
+                'wiki_page_id' => 404457,
             ],
             'Kill Sarachnis' => [
                 'description' => 'Forthos Dungeon, south of the Spider Den. A good mid-level boss.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Sarachnis.png/100px-Sarachnis.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Sarachnis',
+                'wiki_page_id' => 222974,
             ],
             'Kill Dagannoth Rex' => [
                 'description' => 'The melee king in the depths of the Waterbirth Island Dungeon.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Dagannoth_Rex.png/100px-Dagannoth_Rex.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Dagannoth_Rex',
+                'wiki_page_id' => 15743,
             ],
             'Kill the Kalphite Queen' => [
                 'description' => 'She has two forms, and both have to go down.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Kalphite_Queen.png/100px-Kalphite_Queen.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Kalphite_Queen',
+                'wiki_page_id' => 12838,
             ],
             'Kill Kree\'arra' => [
                 'description' => 'Armadyl, God Wars Dungeon. Needs 70 Ranged, a crossbow and a mithril grapple.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Kree%27arra.png/100px-Kree%27arra.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Kree%27arra',
+                'wiki_page_id' => 23911,
             ],
             'Kill Commander Zilyana' => [
                 'description' => 'Saradomin, God Wars Dungeon. 40 kills or an ecumenical key opens her door.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Commander_Zilyana.png/100px-Commander_Zilyana.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Commander_Zilyana',
+                'wiki_page_id' => 23823,
             ],
             'Kill K\'ril Tsutsaroth' => [
                 'description' => 'Zamorak, God Wars Dungeon. Needs 70 Hitpoints to cross the river.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/K%27ril_Tsutsaroth.png/100px-K%27ril_Tsutsaroth.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/K%27ril_Tsutsaroth',
+                'wiki_page_id' => 22758,
             ],
             'Kill the Grotesque Guardians' => [
                 'description' => 'The Slayer Tower roof, on a gargoyle task. Needs 75 Slayer and a brittle key.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Fighting_Grotesque_Guardians.png/100px-Fighting_Grotesque_Guardians.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Grotesque_Guardians',
+                'wiki_page_id' => 105430,
             ],
             'Kill the Chaos Elemental' => [
                 'description' => 'West of the Rogues\' Castle, deep in the Wilderness. Only bring what you can lose.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Chaos_Elemental.png/100px-Chaos_Elemental.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Chaos_Elemental',
+                'wiki_page_id' => 13099,
             ],
             'Kill the Phantom Muspah' => [
                 'description' => 'Ghorrock Dungeon, after Secrets of the North.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Phantom_Muspah_%28ranged%29.png/100px-Phantom_Muspah_%28ranged%29.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Phantom_Muspah',
+                'wiki_page_id' => 373603,
             ],
             'Defeat the Royal Titans' => [
                 'description' => 'Eldric the Ice King and Branda the Fire Queen, in one fight.',
@@ -441,21 +527,25 @@ class TaskSeeder extends Seeder
                 'description' => 'On the Darkfrost in Varlamore, in a group of up to 20.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/The_Hueycoatl.png/100px-The_Hueycoatl.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/The_Hueycoatl',
+                'wiki_page_id' => 490704,
             ],
             'Kill Amoxliatl' => [
                 'description' => 'An entry-level boss in the Ruins of Tapoyauik, after The Heart of Darkness.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Amoxliatl.png/100px-Amoxliatl.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Amoxliatl',
+                'wiki_page_id' => 537911,
             ],
             'Kill the Deranged archaeologist' => [
                 'description' => 'The southern end of the Tar Swamp on Fossil Island.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Deranged_archaeologist.png/100px-Deranged_archaeologist.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Deranged_archaeologist',
+                'wiki_page_id' => 103094,
             ],
             'Harvest a Hespori' => [
                 'description' => 'The Farming Guild, 65 Farming. The seed takes 22 to 32 hours to grow, so plant it early.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Hespori.png/100px-Hespori.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Hespori',
+                'wiki_page_id' => 199867,
             ],
             'Complete the Gauntlet' => [
                 'description' => 'Prifddinas. Gather, gear up and beat the Crystalline Hunllef. Normal or Corrupted.',
@@ -471,11 +561,13 @@ class TaskSeeder extends Seeder
                 'description' => 'Solo or with a team, any raid level. Needs Beneath Cursed Sands.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Tombs_of_Amascut.png/100px-Tombs_of_Amascut.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Tombs_of_Amascut',
+                'wiki_page_id' => 326230,
             ],
             'Complete a Theatre of Blood raid' => [
                 'description' => 'Ver Sinhaza. Any mode, any team size.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Theatre_of_Blood_logo.png/100px-Theatre_of_Blood_logo.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Theatre_of_Blood',
+                'wiki_page_id' => 112226,
             ],
 
             // Monsters anybody can find.
@@ -484,36 +576,42 @@ class TaskSeeder extends Seeder
                 'description' => 'Lumbridge has more of them than anybody needs.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Goblin.png/100px-Goblin.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Goblin',
+                'wiki_page_id' => 11672,
             ],
             'Kill moss giants' => [
                 'default_count' => 25,
                 'description' => 'The Varrock Sewers have them. Fire spells hit them hardest.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Moss_giant.png/100px-Moss_giant.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Moss_giant',
+                'wiki_page_id' => 12212,
             ],
             'Kill green dragons' => [
                 'default_count' => 20,
                 'description' => 'The Wilderness or the Corsair Cove Dungeon. Bring an anti-dragon shield.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Green_dragon.png/100px-Green_dragon.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Green_dragon',
+                'wiki_page_id' => 11971,
             ],
             'Kill fire giants' => [
                 'default_count' => 25,
                 'description' => 'Popular for training, and they drop the rune scimitar.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Fire_giant.png/100px-Fire_giant.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Fire_giant',
+                'wiki_page_id' => 12114,
             ],
             'Kill lesser demons' => [
                 'default_count' => 25,
                 'description' => 'The Chasm of Fire is one of the best spots.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Lesser_demon.png/100px-Lesser_demon.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lesser_demon',
+                'wiki_page_id' => 12372,
             ],
             'Kill ankou' => [
                 'default_count' => 25,
                 'description' => 'The fourth level of the Stronghold of Security has them.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Ankou.png/100px-Ankou.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Ankou',
+                'wiki_page_id' => 13108,
             ],
 
             // Gathering and making things.
@@ -606,6 +704,7 @@ class TaskSeeder extends Seeder
                 'description' => 'Track them on Fossil Island. Needs 80 Hunter and 31 Herblore.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Herbiboar.png/100px-Herbiboar.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Herbiboar',
+                'wiki_page_id' => 103100,
             ],
             'Empty bird houses' => [
                 'default_count' => 4,
@@ -618,6 +717,7 @@ class TaskSeeder extends Seeder
                 'description' => 'Needs 38 Thieving. Keep a free slot for the seeds.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Master_Farmer.png/100px-Master_Farmer.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Master_Farmer',
+                'wiki_page_id' => 17438,
             ],
             'Complete a farming contract' => [
                 'description' => 'From Guildmaster Jane in the Farming Guild. Easy to hard all count.',
@@ -635,6 +735,7 @@ class TaskSeeder extends Seeder
                 'description' => 'Temple of the Eye. The rift has to close.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Guardians_of_the_Rift.png/100px-Guardians_of_the_Rift.png',
                 'wiki_url' => 'https://oldschool.runescape.wiki/w/Guardians_of_the_Rift',
+                'wiki_page_id' => 347215,
             ],
             'Forge a sword at Giants\' Foundry' => [
                 'description' => 'Needs the Sleeping Giants quest. Hand it in to Kovac.',

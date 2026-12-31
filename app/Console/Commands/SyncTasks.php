@@ -15,6 +15,7 @@ class SyncTasks extends Command
     public function handle(TaskSeeder $catalogue): int
     {
         $this->info("Added {$catalogue->addMissing()} tasks.");
+        $this->info("Linked {$catalogue->linkToWiki()} tasks to their wiki page.");
 
         return self::SUCCESS;
     }

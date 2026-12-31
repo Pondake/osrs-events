@@ -144,4 +144,18 @@ class WikiCacheTest extends TestCase
         $this->assertStringContainsString('new.png', $task->icon_url);
         $this->assertSame(1, Task::where('wiki_page_id', 44127)->count());
     }
+
+    #[Test]
+    public function picking_the_page_of_a_standard_task_keeps_its_wording(): void
+    {
+        $this->fakeWiki('Zulrah', 'https://oldschool.runescape.wiki/images/zulrah.png');
+        [$user, $event] = $this->host();
+        $task = Task::create(['title' => 'Kill Zulrah', 'wiki_page_id' => 44127, 'wiki_url' => 'https://oldschool.runescape.wiki/w/Zulrah']);
+
+        $this->actingAs($user)
+            ->postJson("/events/{$event->id}/wiki/tasks", ['page_id' => 44127, 'title' => 'Zulrah'])
+            ->assertOk()
+            ->assertJsonPath('task.id', $task->id)
+            ->assertJsonPath('task.title', 'Kill Zulrah');
+    }
 }

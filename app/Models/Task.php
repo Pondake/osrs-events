@@ -52,6 +52,14 @@ class Task extends Model
             || $this->wiki_synced_at->addDays(self::WIKI_TTL_DAYS)->isPast();
     }
 
+    /** The name of the linked wiki page: "Vorkath" for "Kill Vorkath". Null without a link. */
+    public function wikiPageName(): ?string
+    {
+        $path = explode('/w/', (string) $this->wiki_url, 2)[1] ?? '';
+
+        return $path === '' ? null : str_replace('_', ' ', rawurldecode($path));
+    }
+
     public function tiles(): HasMany
     {
         return $this->hasMany(Tile::class);

@@ -703,13 +703,19 @@ class RunelitePluginService
 
     private function target(string $kind, BingoSquare|BattleSquare|Tile $model, ?string $label): array
     {
+        $title = $model->task->title;
+        $page = $model->task->wikiPageName() ?? $title;
+
         return [
             'kind' => $kind,
             'model' => $model,
             'label' => $label,
-            'name' => $model->task->title,
-            'match' => RuneliteName::normalize($model->task->title),
-            'matches' => RuneliteName::dropNames($model->task->title),
+            'name' => $title,
+            'match' => RuneliteName::normalize($page),
+            // The page as well as the title: a task may be worded as an
+            // instruction, or carry the exact name of a counter that has no
+            // page of its own ("Hallowed Sepulchre Floor 1").
+            'matches' => array_values(array_unique([...RuneliteName::dropNames($page), ...RuneliteName::dropNames($title)])),
             // The bar this target sets. 1 means any amount counts, which is
             // every target configured before the column existed.
             'min_quantity' => $model->min_quantity,

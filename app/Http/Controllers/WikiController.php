@@ -85,11 +85,14 @@ class WikiController extends Controller
         // correct itself the next time somebody picks it — see
         // Task::wikiCacheIsStale() for the other half, which is what makes
         // an existing row worth re-reading at all.
+        $known = Task::firstWhere('wiki_page_id', $page['page_id']);
+        $worded = $known !== null && $known->title !== $known->wikiPageName() && $known->wiki_url !== null;
+
         $task = Task::updateOrCreate(
             ['wiki_page_id' => $page['page_id']],
             [
-                'title' => $page['title'],
-                'icon_url' => $page['icon_url'],
+                // "Kill Vorkath" stays "Kill Vorkath" when a host picks Vorkath.
+                ...($worded ? [] : ['title' => $page['title'], 'icon_url' => $page['icon_url']]),
                 'wiki_url' => $page['url'],
                 'wiki_kind' => $page['kind'],
                 'wiki_synced_at' => now(),

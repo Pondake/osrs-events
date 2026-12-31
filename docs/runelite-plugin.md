@@ -263,7 +263,8 @@ The player's running events (not paused, closed, ended or upcoming), joined or
 played by a team they are on, and what each can complete right now:
 
 - **Bingo:** every square with no claim yet from this competitor, not a
-  wildcard, whose task links a wiki page.
+  wildcard, whose task links a wiki page. A report matches the name of that
+  page or the title of the task.
 - **Snakes & Ladders:** only the tile the player (or their team) stands on,
   if its task links a wiki page and it is not already claimed.
 
