@@ -130,7 +130,7 @@ class TaskSeeder extends Seeder
                 'default_count' => 100,
                 'description' => 'Small net fishing at any beginner spot. Lumbridge Swamp works.',
                 'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_shrimps_detail.png/100px-Raw_shrimps_detail.png',
-                'wiki_url' => 'https://oldschool.runescape.wiki/w/Shrimps',
+                'wiki_url' => 'https://oldschool.runescape.wiki/w/Raw_shrimps',
             ],
             'Chop logs' => [
                 'default_count' => 300,
@@ -192,8 +192,8 @@ class TaskSeeder extends Seeder
             'Catch lobsters' => [
                 'default_count' => 50,
                 'description' => 'Lobster pot fishing, Fishing level 40 required.',
-                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Lobster_detail.png/100px-Lobster_detail.png',
-                'wiki_url' => 'https://oldschool.runescape.wiki/w/Lobster',
+                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_lobster_detail.png/100px-Raw_lobster_detail.png',
+                'wiki_url' => 'https://oldschool.runescape.wiki/w/Raw_lobster',
             ],
             'Enchant sapphire rings' => [
                 'default_count' => 20,
@@ -599,8 +599,8 @@ class TaskSeeder extends Seeder
             'Catch swordfish' => [
                 'default_count' => 50,
                 'description' => 'Harpoon fishing, level 50 Fishing.',
-                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Swordfish_detail.png/100px-Swordfish_detail.png',
-                'wiki_url' => 'https://oldschool.runescape.wiki/w/Swordfish',
+                'icon_url' => 'https://oldschool.runescape.wiki/images/thumb/Raw_swordfish_detail.png/100px-Raw_swordfish_detail.png',
+                'wiki_url' => 'https://oldschool.runescape.wiki/w/Raw_swordfish',
             ],
             'Catch karambwan' => [
                 'default_count' => 50,

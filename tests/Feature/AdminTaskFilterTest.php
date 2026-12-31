@@ -97,17 +97,34 @@ class AdminTaskFilterTest extends TestCase
     }
 
     #[Test]
-    public function duplicates_shows_tasks_for_the_same_kill_together(): void
+    public function duplicates_shows_tasks_that_look_alike_together(): void
     {
         $this->seedTasks();
+        $page = 'https://oldschool.runescape.wiki/w/';
         Task::create(['title' => 'Kill the cows']);
-        Task::create(['title' => 'Slay the lizard', 'wiki_page_id' => 5, 'wiki_url' => 'https://oldschool.runescape.wiki/w/Kree%27arra']);
-        Task::create(['title' => "Kill Kree'arra"]);
-        Task::create(['title' => 'Catch lobsters', 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lobster']);
-        Task::create(['title' => 'Lobster', 'wiki_page_id' => 6, 'wiki_url' => 'https://oldschool.runescape.wiki/w/Lobster']);
+        Task::create(['title' => 'Slay the lizard', 'wiki_page_id' => 5, 'wiki_url' => $page.'Kree%27arra']);
+        Task::create(['title' => "Kill Kree'ara"]);
+        Task::create(['title' => 'Hallowed Sepulchre Floor 1']);
+        Task::create(['title' => 'Hallowed Sepulchre Floor 2']);
 
-        $this->assertEqualsCanonicalizing(['Cow', 'Kill the cows', "Kill Kree'arra", 'Slay the lizard'], $this->titles('?filter=duplicates')->all());
+        $this->assertEqualsCanonicalizing(['Cow', 'Kill the cows', "Kill Kree'ara", 'Slay the lizard'], $this->titles('?filter=duplicates')->all());
         $this->assertEqualsCanonicalizing(['Cow', 'Kill the cows'], $this->titles('?filter=duplicates&search=the+cows')->all());
+    }
+
+    #[Test]
+    public function a_fish_caught_and_the_same_fish_as_a_drop_cannot_be_merged(): void
+    {
+        $page = 'https://oldschool.runescape.wiki/w/Raw_lobster';
+        $caught = Task::create(['title' => 'Catch lobsters', 'wiki_url' => $page]);
+        $drop = Task::create(['title' => 'Raw lobster', 'wiki_page_id' => 15868, 'wiki_url' => $page, 'wiki_kind' => 'item']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/tasks?filter=duplicates')->assertInertia(fn ($inertia) => $inertia
+            ->where('tasks.0.goal', 'gather')
+            ->where('tasks.0.duplicates.0.goal', 'drop')
+            ->where('tasks.0.duplicates.0.same', false));
+        $this->actingAs($admin)->post("/admin/tasks/{$caught->id}/merge", ['into' => $drop->id])->assertStatus(422);
+        $this->assertNotSoftDeleted($caught);
     }
 
     #[Test]

@@ -56,12 +56,17 @@ class TaskController extends Controller
 
         if ($filter === 'duplicates') {
             $shown = $tasks->pluck('id')->flip();
-            $tasks = $merger->duplicates()
+            $tasks = $merger->lookalikes()
                 ->filter(fn (Collection $group) => $group->contains(fn (Task $task) => $shown->has($task->id)))
                 ->flatMap(fn (Collection $group) => $group->map(fn (Task $task) => [
                     ...$task->toArray(),
+                    'goal' => $merger->goal($task),
                     'duplicates' => $group->reject(fn (Task $other) => $other->is($task))
-                        ->map(fn (Task $other) => $other->only(['id', 'title']))->values(),
+                        ->map(fn (Task $other) => [
+                            ...$other->only(['id', 'title']),
+                            'goal' => $merger->goal($other),
+                            'same' => $merger->sameGoal($task, $other),
+                        ])->values(),
                 ]))
                 ->values();
         }
@@ -138,6 +143,8 @@ class TaskController extends Controller
 
         $data = $request->validate(['into' => ['required', 'uuid', Rule::exists('tasks', 'id')->withoutTrashed(), Rule::notIn([$task->id])]]);
         $into = Task::findOrFail($data['into']);
+
+        abort_unless($merger->sameGoal($task, $into), 422);
 
         $merger->merge($task, $into);
 

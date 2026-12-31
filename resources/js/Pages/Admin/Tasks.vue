@@ -39,7 +39,7 @@
                         <div v-if="task.description" class="text-xs text-muted truncate">{{ task.description }}</div>
                         <div v-if="task.duplicates" class="mt-1 flex flex-wrap gap-2">
                             <confirm-popover
-                                v-for="other in task.duplicates"
+                                v-for="other in task.duplicates.filter((other) => other.same)"
                                 :key="other.id"
                                 :message="$t('admin.task_merge_confirm', { from: task.title, into: other.title })"
                                 :confirm-label="$t('admin.task_merge_button')"
@@ -57,6 +57,17 @@
                                     :label="$t('admin.task_merge', { title: other.title })"
                                 />
                             </confirm-popover>
+                            <p
+                                v-for="other in task.duplicates.filter((other) => !other.same)"
+                                :key="other.id"
+                                class="w-full text-xs text-muted"
+                            >
+                                {{ $t('admin.task_not_the_same', {
+                                    title: other.title,
+                                    goal: $t(`admin.task_goal_${task.goal}`),
+                                    other: $t(`admin.task_goal_${other.goal}`),
+                                }) }}
+                            </p>
                         </div>
                     </div>
                 </div>

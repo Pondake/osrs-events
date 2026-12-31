@@ -142,7 +142,7 @@ test('duplicates are listed together and one merges into the other', async ({ as
     await createTask(admin, 'E2E Callistos');
 
     await admin.getByRole('combobox').click();
-    await admin.getByRole('option', { name: 'Duplicates' }).click();
+    await admin.getByRole('option', { name: 'Possible duplicates' }).click();
     await admin.getByRole('button', { name: 'Merge into E2E Callistos' }).click();
     await admin.getByRole('button', { name: 'Merge', exact: true }).click();
 
