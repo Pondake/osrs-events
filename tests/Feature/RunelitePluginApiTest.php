@@ -402,16 +402,28 @@ class RunelitePluginApiTest extends TestCase
         $host = User::factory()->create(['osrs_username' => 'Host']);
         $host->assignRole(Role::findOrCreate('ADMIN', 'web'));
         $this->actingAs($host)
-            ->patchJson("/admin/events/{$card->event_id}/bingo/squares/{$square->id}", ['task_id' => $square->task_id, 'gathered' => true])
+            ->patchJson("/admin/events/{$card->event_id}/bingo/squares/{$square->id}", ['task_id' => $square->task_id, 'obtain' => 'gather'])
             ->assertOk();
 
-        $this->assertTrue($square->refresh()->gathered);
-        $this->assertTrue(EventBlueprint::layoutFrom($card->event)[0]['gathered']);
+        $this->assertSame('gather', $square->refresh()->obtain);
+        $this->assertSame('gather', EventBlueprint::layoutFrom($card->event)[0]['obtain']);
 
         $this->api()->getJson('/api/plugin/v1/events')
             ->assertJsonCount(1, 'events.0.targets')
             ->assertJsonPath('events.0.targets.0.name', 'Coal');
         $this->api()->postJson('/api/plugin/v1/completions', $this->completion('Raw lobster'))->assertJsonCount(0, 'claims');
+    }
+
+    #[Test]
+    public function an_item_from_a_reward_counts_any_way_and_as_a_drop(): void
+    {
+        $card = $this->card([0 => $this->task('Raw lobster', 15868), 1 => $this->task('Coal', 9930)]);
+        $card->squares()->where('position', 1)->update(['obtain' => 'drop']);
+
+        foreach (['Raw lobster', 'Coal'] as $item) {
+            $this->api()->postJson('/api/plugin/v1/completions', [...$this->completion($item), 'context' => ['source' => 'loot', 'npc_name' => 'Supply crate']])
+                ->assertJsonCount(1, 'claims');
+        }
     }
 
     #[Test]

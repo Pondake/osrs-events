@@ -25,8 +25,9 @@ use Illuminate\Support\Facades\DB;
  * What the RuneLite plugin can complete, and completing it.
  *
  * Only a square or tile whose task links a wiki page is a target, unless the
- * host asked for an item to be gathered. Everything else stays manual-only, and the manual routes keep working for targets too:
- * the plugin is never the only way to a tile.
+ * host wants an item gathered. Everything else stays manual-only, and the
+ * manual routes keep working for targets too: the plugin is never the only
+ * way to a tile.
  */
 class RunelitePluginService
 {

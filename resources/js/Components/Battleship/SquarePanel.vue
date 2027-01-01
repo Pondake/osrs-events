@@ -19,11 +19,11 @@
                     <p v-if="square.task?.description && !claiming" class="mt-0.5 text-sm text-muted">{{ square.task.description }}</p>
                 </div>
             </div>
-            <p v-if="square.gathered" class="mt-3 text-sm text-muted">
-                {{ $t(square.requiredCount > 1 ? 'common.gathered_count_notice' : 'common.gathered_notice', { n: square.requiredCount }) }}
+            <p v-if="obtainNotice(square.obtain)" class="mt-3 text-sm text-muted">
+                {{ $t(obtainNotice(square.obtain, square.requiredCount), { n: square.requiredCount }) }}
             </p>
             <p v-if="square.minQuantity > 1" class="mt-3 text-sm text-muted">{{ $t('common.min_quantity_notice', { n: square.minQuantity }) }}</p>
-            <p v-if="square.requiredCount > 1 && !square.gathered" class="mt-3 text-sm text-muted">
+            <p v-if="square.requiredCount > 1 && square.obtain !== 'gather'" class="mt-3 text-sm text-muted">
                 {{ canFire ? $t('common.progress_notice', { done: progress, total: square.requiredCount }) : $t('common.required_count_notice', { n: square.requiredCount }) }}
             </p>
 
@@ -64,7 +64,7 @@
 
                 <form v-else-if="claiming" class="mt-3 space-y-3" novalidate @submit.prevent="submit">
                     <osrs-proof-notice />
-                    <p class="text-sm text-muted">{{ $t(needsProof ? (square.gathered ? 'bingo.claim_intro_gathered' : 'bingo.claim_intro') : 'bingo.claim_instant_intro') }}</p>
+                    <p class="text-sm text-muted">{{ $t(needsProof ? (square.obtain === 'gather' ? 'bingo.claim_intro_gathered' : 'bingo.claim_intro') : 'bingo.claim_instant_intro') }}</p>
                     <claim-character-field v-model="form.rsn" :allow-alts="allowAlts" :error="form.errors.rsn" />
                     <template v-if="needsProof">
                         <u-form-field :label="$t('bingo.proof_url')" :description="$t('bingo.proof_url_desc')" :error="form.errors.proof_url" required>
@@ -100,6 +100,7 @@
 </template>
 
 <script setup>
+import { obtainNotice } from '@/Support/taskKind';
 import { computed, nextTick, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';

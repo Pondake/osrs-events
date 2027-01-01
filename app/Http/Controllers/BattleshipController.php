@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\EventParticipant;
 use App\Models\Task;
 use App\Models\Team;
+use App\Models\Tile;
 use App\Services\BattleshipNotifier;
 use App\Services\BattleshipService;
 use App\Services\BoardAccessService;
@@ -169,7 +170,7 @@ class BattleshipController extends Controller
             'task_id' => ['nullable', 'uuid', 'exists:tasks,id'],
             'title_override' => ['nullable', 'string', 'max:255'],
             'min_quantity' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
-            'gathered' => ['nullable', 'boolean'],
+            'obtain' => ['nullable', Rule::in(Tile::OBTAIN)],
             'required_count' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
 
@@ -183,7 +184,7 @@ class BattleshipController extends Controller
             'task_id' => $data['task_id'] ?? null,
             'title_override' => ($data['title_override'] ?? null) ?: null,
             'min_quantity' => $data['min_quantity'] ?? 1,
-            'gathered' => $data['gathered'] ?? false,
+            'obtain' => $data['obtain'] ?? 'any',
             'required_count' => $data['required_count'] ?? 1,
         ]);
 

@@ -43,7 +43,7 @@
                         {{ $t('tile_editor.section_counting') }}
                     </p>
 
-                    <gather-choice v-if="counting.asksGathered" v-model="form.gathered" />
+                    <obtain-choice v-if="counting.asksObtain" v-model="form.obtain" />
 
                     <!-- "Do this N times." The other counting mode, and the
                          one a Tempoross square set to 3 actually meant: three
@@ -84,7 +84,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import GatherChoice from '@/Components/GatherChoice.vue';
+import ObtainChoice from '@/Components/ObtainChoice.vue';
 import TaskPicker from '@/Components/TaskPicker.vue';
 import { countingFor } from '@/Support/taskKind';
 
@@ -108,10 +108,10 @@ const emit = defineEmits(['update:open']);
 
 const isOpen = computed({ get: () => props.open, set: (v) => emit('update:open', v) });
 
-const form = useForm({ title_override: '', points: 1, min_quantity: 1, gathered: false, required_count: 1, is_wildcard: false });
+const form = useForm({ title_override: '', points: 1, min_quantity: 1, obtain: 'any', required_count: 1, is_wildcard: false });
 const selectedTask = ref(null);
 
-const counting = computed(() => countingFor(selectedTask.value, form.gathered));
+const counting = computed(() => countingFor(selectedTask.value, form.obtain));
 
 watch(
     () => props.square,
@@ -119,7 +119,7 @@ watch(
         form.title_override = square?.titleOverride ?? '';
         form.points = square?.points ?? 1;
         form.min_quantity = square?.minQuantity ?? 1;
-        form.gathered = square?.gathered ?? false;
+        form.obtain = square?.obtain ?? 'any';
         form.required_count = square?.requiredCount ?? 1;
         form.is_wildcard = square?.isWildcard ?? false;
         selectedTask.value = square?.task ?? null;
@@ -136,7 +136,7 @@ function submit() {
         ...data,
         task_id: data.is_wildcard ? null : (selectedTask.value?.id ?? null),
         min_quantity: data.is_wildcard || !counting.value.asksMinimum ? 1 : (Number(data.min_quantity) || 1),
-        gathered: !data.is_wildcard && counting.value.gathered,
+        obtain: !data.is_wildcard ? counting.value.obtain : 'any',
         required_count: data.is_wildcard ? 1 : (Number(data.required_count) || 1),
     }))
         .patch(`/events/${props.eventId}/bingo/squares/${props.square.id}`, {

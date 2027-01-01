@@ -37,8 +37,8 @@
                             <!-- One line under the square's own name, not an
                                  alert: it is a fact about what is being
                                  judged, not news about this claim. -->
-                            <p v-if="claim.gathered" class="text-xs text-muted">
-                                {{ $t(claim.requiredCount > 1 ? 'common.gathered_count_notice' : 'common.gathered_notice', { n: claim.requiredCount }) }}
+                            <p v-if="obtainNotice(claim.obtain)" class="text-xs text-muted">
+                                {{ $t(obtainNotice(claim.obtain, claim.requiredCount), { n: claim.requiredCount }) }}
                             </p>
                             <p v-if="claim.minQuantity > 1" class="text-xs text-muted truncate">
                                 {{ $t('common.min_quantity_notice', { n: claim.minQuantity }) }}
@@ -47,7 +47,7 @@
                                  claim got: a plugin claim only exists once
                                  the last one landed, and a manual one is the
                                  host's call either way. -->
-                            <p v-if="claim.requiredCount > 1 && !claim.gathered" class="text-xs text-muted truncate">
+                            <p v-if="claim.requiredCount > 1 && claim.obtain !== 'gather'" class="text-xs text-muted truncate">
                                 {{ $t('common.required_count_notice', { n: claim.requiredCount }) }}
                             </p>
                         </div>
@@ -271,6 +271,7 @@
 </template>
 
 <script setup>
+import { obtainNotice } from '@/Support/taskKind';
 import ClaimSourceBadge from '@/Components/ClaimSourceBadge.vue';
 import RuneliteContextCard from '@/Components/RuneliteContextCard.vue';
 import { computed, ref, watch } from 'vue';

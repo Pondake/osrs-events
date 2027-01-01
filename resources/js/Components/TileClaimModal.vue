@@ -62,9 +62,9 @@
 
             <!-- The bar this tile sets, stated where the claim is made — a
                  MANUAL claim is judged by the same one the plugin is. -->
-            <p v-if="tile?.gathered" class="flex items-center gap-1.5 text-xs text-muted mb-3">
+            <p v-if="obtainNotice(tile?.obtain)" class="flex items-center gap-1.5 text-xs text-muted mb-3">
                 <u-icon name="i-lucide-hand" class="size-3.5 shrink-0" />
-                {{ $t(requiredCount > 1 ? 'common.gathered_count_notice' : 'common.gathered_notice', { n: requiredCount }) }}
+                {{ $t(obtainNotice(tile.obtain, requiredCount), { n: requiredCount }) }}
             </p>
             <p v-if="minQuantity > 1" class="flex items-center gap-1.5 text-xs text-muted mb-3">
                 <u-icon name="i-lucide-layers" class="size-3.5 shrink-0" />
@@ -72,7 +72,7 @@
             </p>
 
             <!-- "2 of 5 done" — see BingoClaimModal for why it is here. -->
-            <p v-if="requiredCount > 1 && !tile?.gathered" class="flex items-center gap-1.5 text-xs text-muted mb-3">
+            <p v-if="requiredCount > 1 && tile?.obtain !== 'gather'" class="flex items-center gap-1.5 text-xs text-muted mb-3">
                 <u-icon name="i-lucide-repeat" class="size-3.5 shrink-0" />
                 {{ $t('common.progress_notice', { done: progress, total: requiredCount }) }}
             </p>
@@ -163,7 +163,7 @@
 
             <div v-else class="space-y-4 py-2">
                 <osrs-proof-notice />
-                <p class="text-sm text-muted">{{ $t(tile?.gathered ? 'bingo.claim_intro_gathered' : 'board.claim_intro') }}</p>
+                <p class="text-sm text-muted">{{ $t(tile?.obtain === 'gather' ? 'bingo.claim_intro_gathered' : 'board.claim_intro') }}</p>
 
                 <claim-character-field v-model="form.rsn" :allow-alts="allowAlts" :error="form.errors.rsn" />
 
@@ -226,6 +226,7 @@
 </template>
 
 <script setup>
+import { obtainNotice } from '@/Support/taskKind';
 import ClaimCharacterField from '@/Components/ClaimCharacterField.vue';
 import ClaimSourceBadge from '@/Components/ClaimSourceBadge.vue';
 import DetailDialog from '@/Components/DetailDialog.vue';

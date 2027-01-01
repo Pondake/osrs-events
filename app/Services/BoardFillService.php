@@ -113,7 +113,7 @@ class BoardFillService
 
                 Tile::updateOrCreate(
                     ['board_id' => $board->id, 'position' => $start],
-                    ['type' => $type, 'target_position' => $target, 'task_id' => null, 'title_override' => null, 'min_quantity' => 1, 'gathered' => false, 'required_count' => 1],
+                    ['type' => $type, 'target_position' => $target, 'task_id' => null, 'title_override' => null, 'min_quantity' => 1, 'obtain' => 'any', 'required_count' => 1],
                 );
 
                 $taken[$start] = true;

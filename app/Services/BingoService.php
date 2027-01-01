@@ -318,7 +318,7 @@ class BingoService
                 // account that submitted it. That is the whole check.
                 'user:id,discord_username,nickname,avatar_url,osrs_username',
                 'markedBy:id,discord_username,nickname,avatar_url,osrs_username',
-                'square:id,position,title_override,task_id,min_quantity,gathered,required_count',
+                'square:id,position,title_override,task_id,min_quantity,obtain,required_count',
                 'square.task:id,title,icon_url',
                 'pluginCompletion',
             ])
@@ -333,7 +333,7 @@ class BingoService
                 // The bar the square sets, so a manual claim is judged by
                 // the same one the plugin is held to.
                 'minQuantity' => $c->square?->min_quantity ?? 1,
-                'gathered' => $c->square?->gathered ?? false,
+                'obtain' => $c->square?->obtain ?? 'any',
                 // And how many times it asked for, so a host judging a
                 // manual claim knows what the square actually demands.
                 'requiredCount' => $c->square?->required_count ?? 1,
@@ -745,7 +745,7 @@ class BingoService
             'iconUrl' => null,
             'points' => null,
             'minQuantity' => 1,
-            'gathered' => false,
+            'obtain' => 'any',
             'requiredCount' => 1,
             'titleOverride' => null,
             'isWildcard' => false,

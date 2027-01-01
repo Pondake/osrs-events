@@ -13,9 +13,9 @@ class BattleSquare extends Model
 {
     use FollowedByPlugin, HasUuids;
 
-    protected $fillable = ['battle_sea_id', 'position', 'task_id', 'title_override', 'min_quantity', 'gathered', 'required_count'];
+    protected $fillable = ['battle_sea_id', 'position', 'task_id', 'title_override', 'min_quantity', 'obtain', 'required_count'];
 
-    protected $casts = ['position' => 'integer', 'min_quantity' => 'integer', 'gathered' => 'boolean', 'required_count' => 'integer'];
+    protected $casts = ['position' => 'integer', 'min_quantity' => 'integer', 'required_count' => 'integer'];
 
     public function sea(): BelongsTo
     {

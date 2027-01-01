@@ -205,7 +205,7 @@
                                     <u-input v-model="draft.titleOverride" class="w-full" :placeholder="draft.task?.title ?? ''" />
                                 </u-form-field>
 
-                                <gather-choice v-if="draftCounting.asksGathered" v-model="draft.gathered" />
+                                <obtain-choice v-if="draftCounting.asksObtain" v-model="draft.obtain" />
 
                                 <!-- "Only counts from N." Carried here as
                                      well as in the two modals: this list is
@@ -302,7 +302,7 @@
 import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import GatherChoice from '@/Components/GatherChoice.vue';
+import ObtainChoice from '@/Components/ObtainChoice.vue';
 import TaskPicker from '@/Components/TaskPicker.vue';
 import { canHoldJump, isJumpType, openEnd, jumpTargetPositions } from '@/Support/board';
 import { countingFor } from '@/Support/taskKind';
@@ -406,7 +406,7 @@ const rows = computed(() => Array.from({ length: props.total }, (_, position) =>
         // camelCase from the bingo payload, snake_case from a raw Tile row —
         // this list is fed by both.
         minQuantity: item?.minQuantity ?? item?.min_quantity ?? 1,
-        gathered: item?.gathered ?? false,
+        obtain: item?.obtain ?? 'any',
         requiredCount: item?.requiredCount ?? item?.required_count ?? 1,
         isWildcard: item?.isWildcard ?? false,
         type: item?.type ?? 'NORMAL',
@@ -464,7 +464,7 @@ const drafts = ref({});
 
 const draft = computed(() => (expanded.value === null ? null : drafts.value[expanded.value] ?? null));
 
-const draftCounting = computed(() => countingFor(draft.value?.task, draft.value?.gathered));
+const draftCounting = computed(() => countingFor(draft.value?.task, draft.value?.obtain));
 
 function draftFrom(row) {
     return {
@@ -472,7 +472,7 @@ function draftFrom(row) {
         titleOverride: row.titleOverride ?? '',
         points: row.points ?? 1,
         minQuantity: row.minQuantity ?? 1,
-        gathered: row.gathered ?? false,
+        obtain: row.obtain ?? 'any',
         requiredCount: row.requiredCount ?? 1,
         isWildcard: row.isWildcard ?? false,
         type: row.type ?? 'NORMAL',
@@ -493,7 +493,7 @@ function isDirty(position) {
         || Number(pending.points) !== Number(saved.points)
         || Number(pending.minQuantity) !== Number(saved.minQuantity)
         || Number(pending.requiredCount) !== Number(saved.requiredCount)
-        || pending.gathered !== saved.gathered
+        || pending.obtain !== saved.obtain
         || pending.isWildcard !== saved.isWildcard
         || pending.type !== saved.type
         || (pending.targetPosition ?? null) !== (saved.targetPosition ?? null);
@@ -565,7 +565,7 @@ watch(expanded, () => (saveErrors.value = {}));
 
 function save(row) {
     const d = draft.value;
-    const counting = countingFor(d.task, d.gathered);
+    const counting = countingFor(d.task, d.obtain);
 
     saving.value = true;
     saveErrors.value = {};
@@ -586,7 +586,7 @@ function save(row) {
             title_override: d.titleOverride || null,
             points: d.points,
             min_quantity: d.isWildcard || !counting.asksMinimum ? 1 : (Number(d.minQuantity) || 1),
-            gathered: !d.isWildcard && counting.gathered,
+            obtain: !d.isWildcard ? counting.obtain : 'any',
             required_count: d.isWildcard ? 1 : (Number(d.requiredCount) || 1),
             is_wildcard: d.isWildcard,
         }, done);
@@ -599,7 +599,7 @@ function save(row) {
         task_id: draftHasTask.value ? (d.task?.id ?? null) : null,
         title_override: draftHasTask.value ? (d.titleOverride || null) : null,
         min_quantity: !draftHasTask.value || !counting.asksMinimum ? 1 : (Number(d.minQuantity) || 1),
-        gathered: draftHasTask.value && counting.gathered,
+        obtain: draftHasTask.value ? counting.obtain : 'any',
         required_count: draftHasTask.value ? (Number(d.requiredCount) || 1) : 1,
         type: d.type,
         target_position: isJumpType(d.type) ? d.targetPosition : null,

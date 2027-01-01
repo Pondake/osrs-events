@@ -75,8 +75,8 @@ class BattleshipChannel implements EventChannel
     {
         return md5(BattleSquare::where('battle_sea_id', $seaId)
             ->orderBy('position')
-            ->get(['task_id', 'title_override', 'min_quantity', 'gathered', 'required_count'])
-            ->map(fn (BattleSquare $s) => "{$s->task_id}:{$s->title_override}:{$s->min_quantity}:{$s->gathered}:{$s->required_count}")
+            ->get(['task_id', 'title_override', 'min_quantity', 'obtain', 'required_count'])
+            ->map(fn (BattleSquare $s) => "{$s->task_id}:{$s->title_override}:{$s->min_quantity}:{$s->obtain}:{$s->required_count}")
             ->implode('|'));
     }
 

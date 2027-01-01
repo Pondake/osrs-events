@@ -50,7 +50,7 @@ class SnakesLaddersChannel implements EventChannel
         // 45 seconds old by the end of a connection.
         $tiles = $event->board()->first()?->tiles()
             ->orderBy('position')
-            ->get(['id', 'position', 'task_id', 'title_override', 'min_quantity', 'gathered', 'required_count', 'type', 'target_position'])
+            ->get(['id', 'position', 'task_id', 'title_override', 'min_quantity', 'obtain', 'required_count', 'type', 'target_position'])
             ?? collect();
 
         // Claim state, same reason bingo's fingerprint carries
@@ -70,7 +70,7 @@ class SnakesLaddersChannel implements EventChannel
         return md5(
             $rows->map(fn ($r) => "{$r->id}:{$r->current_position}:{$r->move_seq}")->implode('|')
             .'#'
-            .$tiles->map(fn ($t) => "{$t->position}:{$t->task_id}:{$t->title_override}:{$t->min_quantity}:{$t->gathered}:{$t->required_count}:{$t->type}:{$t->target_position}")->implode('|')
+            .$tiles->map(fn ($t) => "{$t->position}:{$t->task_id}:{$t->title_override}:{$t->min_quantity}:{$t->obtain}:{$t->required_count}:{$t->type}:{$t->target_position}")->implode('|')
             .'#'
             .$claimsVersion
             .'#'

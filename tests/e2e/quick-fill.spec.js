@@ -178,7 +178,7 @@ test('fills a bingo square, with every field in sight', async ({ as }) => {
     )[0]).toMatchObject({ title_override: 'Kill two cows', required_count: 2, min_quantity: 3, points: 5 });
 });
 
-test('an item is a drop, or something to gather yourself', async ({ as }) => {
+test('an item counts any way, until the host picks one', async ({ as }) => {
     const card = eventId(CARD);
     run(`INSERT INTO tasks (id, title, wiki_page_id, wiki_kind, created_at, updated_at)
          VALUES ('00000000-0000-4000-8000-00000000f15b', 'E2E Raw lobster', 987654, 'item', datetime(), datetime()) ON CONFLICT DO NOTHING`, []);
@@ -190,16 +190,16 @@ test('an item is a drop, or something to gather yourself', async ({ as }) => {
 
     await open(page, 5);
     await panel.getByRole('button', { name: 'Edit' }).click();
-    await expect(panel.getByRole('button', { name: 'As a drop' })).toHaveAttribute('aria-pressed', 'true');
-    await panel.getByRole('button', { name: 'Gather it yourself' }).click();
+    await expect(panel.getByRole('button', { name: 'Any way' })).toHaveAttribute('aria-pressed', 'true');
+    await panel.getByRole('button', { name: 'Gather it' }).click();
     await expect(panel.getByLabel('Minimum per drop')).toHaveCount(0);
     await panel.getByLabel('How many', { exact: true }).fill('50');
     await save(page);
 
     await expect.poll(() => query(
-        'SELECT gathered, required_count FROM bingo_squares WHERE position = 5 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
+        'SELECT obtain, required_count FROM bingo_squares WHERE position = 5 AND bingo_card_id = (SELECT id FROM bingo_cards WHERE event_id = ?)',
         [card],
-    )[0]).toMatchObject({ gathered: 1, required_count: 50 });
+    )[0]).toMatchObject({ obtain: 'gather', required_count: 50 });
 
     await open(page, 5);
     await expect(panel.getByText('Gather or make 50 of these yourself.')).toBeVisible();

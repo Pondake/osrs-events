@@ -626,13 +626,13 @@
                                         </span>
                                     </p>
                                     <p class="text-xs text-muted mt-0.5">{{ $t('board.tile', { n: currentTile.position + 1 }) }}</p>
-                                    <p v-if="currentTile.gathered" class="text-xs text-muted mt-1">
-                                        {{ $t(currentTile.required_count > 1 ? 'common.gathered_count_notice' : 'common.gathered_notice', { n: currentTile.required_count }) }}
+                                    <p v-if="obtainNotice(currentTile.obtain)" class="text-xs text-muted mt-1">
+                                        {{ $t(obtainNotice(currentTile.obtain, currentTile.required_count), { n: currentTile.required_count }) }}
                                     </p>
                                     <p v-if="currentTile.min_quantity > 1" class="text-xs text-muted mt-1">
                                         {{ $t('common.min_quantity_notice', { n: currentTile.min_quantity }) }}
                                     </p>
-                                    <p v-if="currentTile.required_count > 1 && !currentTile.gathered" class="text-xs text-muted mt-1">
+                                    <p v-if="currentTile.required_count > 1 && currentTile.obtain !== 'gather'" class="text-xs text-muted mt-1">
                                         {{ $t('common.progress_notice', { done: progressOn(currentTile), total: currentTile.required_count }) }}
                                     </p>
                                     <p v-if="currentTile.task?.description" class="text-xs text-muted mt-1 leading-relaxed">
@@ -787,13 +787,13 @@
                                     </p>
                                     <p class="text-xs text-muted mt-0.5">{{ $t('board.tile', { n: clickedTile.position + 1 }) }}</p>
                                     <p v-if="endOf(clickedTile)" class="text-xs text-muted mt-1">{{ $t(`board.${endOf(clickedTile)}_desc`) }}</p>
-                                    <p v-if="clickedTile.gathered" class="text-xs text-muted mt-1">
-                                        {{ $t(clickedTile.required_count > 1 ? 'common.gathered_count_notice' : 'common.gathered_notice', { n: clickedTile.required_count }) }}
+                                    <p v-if="obtainNotice(clickedTile.obtain)" class="text-xs text-muted mt-1">
+                                        {{ $t(obtainNotice(clickedTile.obtain, clickedTile.required_count), { n: clickedTile.required_count }) }}
                                     </p>
                                     <p v-if="clickedTile.min_quantity > 1" class="text-xs text-muted mt-1">
                                         {{ $t('common.min_quantity_notice', { n: clickedTile.min_quantity }) }}
                                     </p>
-                                    <p v-if="clickedTile.required_count > 1 && !clickedTile.gathered" class="text-xs text-muted mt-1">
+                                    <p v-if="clickedTile.required_count > 1 && clickedTile.obtain !== 'gather'" class="text-xs text-muted mt-1">
                                         {{ $t('common.progress_notice', { done: progressOn(clickedTile), total: clickedTile.required_count }) }}
                                     </p>
                                     <p v-if="clickedTile.type === 'REROLL'" class="text-xs text-muted mt-1 leading-relaxed">{{ $t('board.detail_reroll') }}</p>
@@ -1104,6 +1104,7 @@
 </template>
 
 <script setup>
+import { obtainNotice } from '@/Support/taskKind';
 import { computed, defineAsyncComponent, defineComponent, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
@@ -2740,10 +2741,10 @@ function tileHint(tile) {
     const name = tileTitle(tile) ?? endName(tile) ?? trans('board.tile', { n: tile.position + 1 });
 
     const notices = [
-        tile.required_count > 1 && !tile.gathered
+        tile.required_count > 1 && tile.obtain !== 'gather'
             ? trans('common.progress_notice', { done: progressOn(tile), total: tile.required_count })
             : null,
-        tile.gathered ? trans(tile.required_count > 1 ? 'common.gathered_count_notice' : 'common.gathered_notice', { n: tile.required_count }) : null,
+        obtainNotice(tile.obtain, tile.required_count) && trans(obtainNotice(tile.obtain, tile.required_count), { n: tile.required_count }),
         tile.min_quantity > 1 ? trans('common.min_quantity_notice', { n: tile.min_quantity }) : null,
     ].filter(Boolean);
 

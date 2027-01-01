@@ -23,12 +23,12 @@ const hasTask = (draft) => draft.type === 'NORMAL' && !draft.free;
 /** What is stored for the counts: a jump, a reroll or a free square asks for nothing. */
 function counts(draft) {
     const asksNothing = !hasTask(draft);
-    const counting = countingFor(draft.task, draft.gathered);
+    const counting = countingFor(draft.task, draft.obtain);
 
     return {
         count: asksNothing ? 1 : Math.min(atLeastOne(draft.count), 1000),
         min: asksNothing || !counting.asksMinimum ? 1 : atLeastOne(draft.min),
-        gathered: !asksNothing && counting.gathered,
+        obtain: !asksNothing ? counting.obtain : 'any',
     };
 }
 
@@ -38,14 +38,14 @@ const board = {
         title: tile?.title_override ?? '',
         count: tile?.required_count ?? 1,
         min: tile?.min_quantity ?? 1,
-        gathered: tile?.gathered ?? false,
+        obtain: tile?.obtain ?? 'any',
         type: tile?.type ?? 'NORMAL',
         target: tile?.target_position ?? null,
         points: 1,
         free: false,
     }),
     write(tile, draft) {
-        const { count, min, gathered } = counts(draft);
+        const { count, min, obtain } = counts(draft);
         const asks = hasTask(draft);
 
         return {
@@ -55,15 +55,15 @@ const board = {
             title_override: asks ? (draft.title || null) : null,
             required_count: count,
             min_quantity: min,
-            gathered,
+            obtain,
             type: draft.type,
             target_position: isJump(draft) ? draft.target : null,
         };
     },
     body(tile, draft) {
-        const { task_id, title_override, required_count, min_quantity, gathered, type, target_position } = board.write(tile, draft);
+        const { task_id, title_override, required_count, min_quantity, obtain, type, target_position } = board.write(tile, draft);
 
-        return { position: tile.position, task_id, title_override, required_count, min_quantity, gathered, type, target_position };
+        return { position: tile.position, task_id, title_override, required_count, min_quantity, obtain, type, target_position };
     },
 };
 
@@ -73,14 +73,14 @@ const bingo = {
         title: square?.titleOverride ?? '',
         count: square?.requiredCount ?? 1,
         min: square?.minQuantity ?? 1,
-        gathered: square?.gathered ?? false,
+        obtain: square?.obtain ?? 'any',
         type: 'NORMAL',
         target: null,
         points: square?.points ?? 1,
         free: square?.isWildcard ?? false,
     }),
     write(square, draft) {
-        const { count, min, gathered } = counts(draft);
+        const { count, min, obtain } = counts(draft);
         const task = draft.free ? null : draft.task;
         const points = Number(draft.points ?? 1);
 
@@ -92,20 +92,20 @@ const bingo = {
             iconUrl: task?.icon_url ?? null,
             requiredCount: count,
             minQuantity: min,
-            gathered,
+            obtain,
             points: Number.isFinite(points) ? Math.min(Math.max(Math.round(points), 0), 1000) : 1,
             isWildcard: draft.free,
         };
     },
     body(square, draft) {
-        const { task, titleOverride, requiredCount, minQuantity, gathered, points, isWildcard } = bingo.write(square, draft);
+        const { task, titleOverride, requiredCount, minQuantity, obtain, points, isWildcard } = bingo.write(square, draft);
 
         return {
             task_id: task?.id ?? null,
             title_override: titleOverride,
             required_count: requiredCount,
             min_quantity: minQuantity,
-            gathered,
+            obtain,
             points,
             is_wildcard: isWildcard,
         };
@@ -115,9 +115,9 @@ const bingo = {
 const battleship = {
     ...bingo,
     body(square, draft) {
-        const { task_id, title_override, required_count, min_quantity, gathered } = bingo.body(square, draft);
+        const { task_id, title_override, required_count, min_quantity, obtain } = bingo.body(square, draft);
 
-        return { task_id, title_override, required_count, min_quantity, gathered };
+        return { task_id, title_override, required_count, min_quantity, obtain };
     },
 };
 

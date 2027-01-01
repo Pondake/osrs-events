@@ -712,6 +712,7 @@
 </template>
 
 <script setup>
+import { obtainNotice } from '@/Support/taskKind';
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
@@ -1377,10 +1378,10 @@ function squareTitle(square) {
     // The threshold spelled out rather than left as a bare "×25" in the
     // corner — the badge is a reminder, this is what it means.
     const notices = [
-        square.requiredCount > 1 && !square.gathered
+        square.requiredCount > 1 && square.obtain !== 'gather'
             ? trans('common.progress_notice', { done: progressOn(square), total: square.requiredCount })
             : null,
-        square.gathered ? trans(square.requiredCount > 1 ? 'common.gathered_count_notice' : 'common.gathered_notice', { n: square.requiredCount }) : null,
+        obtainNotice(square.obtain, square.requiredCount) && trans(obtainNotice(square.obtain, square.requiredCount), { n: square.requiredCount }),
         square.minQuantity > 1 ? trans('common.min_quantity_notice', { n: square.minQuantity }) : null,
     ].filter(Boolean);
 
@@ -1606,7 +1607,7 @@ function onSquareClick(square) {
             label: square.label || trans('bingo.square_number', { n: square.position + 1 }),
             iconUrl: square.iconUrl,
             minQuantity: square.minQuantity,
-            gathered: square.gathered,
+            obtain: square.obtain,
             requiredCount: square.requiredCount,
             completedVia: claim.completedVia,
             proofUrl: claim.proofUrl,

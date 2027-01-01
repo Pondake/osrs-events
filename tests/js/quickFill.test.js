@@ -12,7 +12,7 @@ describe('board tiles', () => {
         const draft = { ...blankDraft(), task: cow, title: 'Moo', count: 5, type: 'LADDER', target: 9 };
 
         expect(shapes.board.body({ position: 3 }, draft)).toEqual({
-            position: 3, task_id: null, title_override: null, required_count: 1, min_quantity: 1, gathered: false, type: 'LADDER', target_position: 9,
+            position: 3, task_id: null, title_override: null, required_count: 1, min_quantity: 1, obtain: 'any', type: 'LADDER', target_position: 9,
         });
     });
 
@@ -21,7 +21,7 @@ describe('board tiles', () => {
 
         expect(isEmptyDraft(draft)).toBe(false);
         expect(shapes.board.body({ position: 3 }, draft)).toEqual({
-            position: 3, task_id: null, title_override: null, required_count: 1, min_quantity: 1, gathered: false, type: 'REROLL', target_position: null,
+            position: 3, task_id: null, title_override: null, required_count: 1, min_quantity: 1, obtain: 'any', type: 'REROLL', target_position: null,
         });
     });
 
@@ -35,10 +35,10 @@ describe('board tiles', () => {
         const lobster = { id: 'lobster', title: 'Raw lobster', wiki_kind: 'item' };
         const draft = { ...blankDraft(), task: lobster, count: 50, min: 5 };
 
-        expect(shapes.board.body({ position: 3 }, draft)).toMatchObject({ min_quantity: 5, gathered: false });
-        expect(shapes.board.body({ position: 3 }, { ...draft, gathered: true })).toMatchObject({ required_count: 50, min_quantity: 1, gathered: true });
-        expect(shapes.battleship.body({}, { ...draft, gathered: true })).toMatchObject({ gathered: true });
-        expect(shapes.bingo.body({}, { ...draft, task: cow, gathered: true })).toMatchObject({ gathered: false });
+        expect(shapes.board.body({ position: 3 }, draft)).toMatchObject({ min_quantity: 5, obtain: 'any' });
+        expect(shapes.board.body({ position: 3 }, { ...draft, obtain: 'gather' })).toMatchObject({ required_count: 50, min_quantity: 1, obtain: 'gather' });
+        expect(shapes.battleship.body({}, { ...draft, obtain: 'gather' })).toMatchObject({ obtain: 'gather' });
+        expect(shapes.bingo.body({}, { ...draft, task: cow, obtain: 'gather' })).toMatchObject({ obtain: 'any' });
     });
 
     it('counts a cleared number field as one', () => {

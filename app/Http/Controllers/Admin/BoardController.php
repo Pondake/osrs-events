@@ -214,7 +214,11 @@ class BoardController extends Controller
             },
             $square->required_count > 1 ? $square->required_count.'x' : null,
             $square->min_quantity > 1 ? 'at least '.$square->min_quantity : null,
-            $square->gathered ? 'gathered' : null,
+            match ($square->obtain) {
+                'drop' => 'only as a drop',
+                'gather' => 'gathered',
+                default => null,
+            },
             $square instanceof BingoSquare && $square->points !== 1 ? $square->points.' points' : null,
         ]);
 

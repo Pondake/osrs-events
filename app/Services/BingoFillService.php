@@ -46,7 +46,7 @@ class BingoFillService
                     'task_id' => $taskIds[$i],
                     'title_override' => null,
                     'min_quantity' => 1,
-                    'gathered' => false,
+                    'obtain' => 'any',
                     'required_count' => $counts[$taskIds[$i]],
                 ]);
             }

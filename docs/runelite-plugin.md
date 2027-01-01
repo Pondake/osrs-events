@@ -556,9 +556,11 @@ at least twenty each"* is `required_count` 3 and `min_quantity` 20.
 
 #### Gathered items are not targets
 
-For a wiki item the host picks "As a drop" or "Gather it yourself" (`gathered`).
-The plugin sees kills and drops, never what a player catches, mines or makes, so
-a gathered tile is left out of the targets and its `automatic` is false.
+For a wiki item the host picks how it may be obtained (`obtain`): `any` (the
+default), `drop` or `gather`. The plugin sees kills, drops and rewards, never
+what a player catches, mines or makes, so a `gather` tile is left out of the
+targets and its `automatic` is false. `any` and `drop` are the same to the
+plugin; they differ in what a host accepts on a claim by hand.
 
 #### Stack size — `min_quantity`
 

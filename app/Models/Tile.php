@@ -12,9 +12,9 @@ class Tile extends Model
 {
     use FollowedByPlugin, HasUuids;
 
-    protected $fillable = ['board_id', 'position', 'task_id', 'title_override', 'min_quantity', 'gathered', 'required_count', 'type', 'target_position'];
+    protected $fillable = ['board_id', 'position', 'task_id', 'title_override', 'min_quantity', 'obtain', 'required_count', 'type', 'target_position'];
 
-    protected $casts = ['position' => 'integer', 'min_quantity' => 'integer', 'gathered' => 'boolean', 'required_count' => 'integer', 'target_position' => 'integer'];
+    protected $casts = ['position' => 'integer', 'min_quantity' => 'integer', 'required_count' => 'integer', 'target_position' => 'integer'];
 
     public function board(): BelongsTo
     {

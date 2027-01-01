@@ -222,7 +222,7 @@ class EventBlueprint extends Model
                     'task_id' => $tile->task_id,
                     'title' => $tile->title_override ?: $tile->task?->title,
                     'min_quantity' => $tile->min_quantity,
-                    'gathered' => $tile->gathered,
+                    'obtain' => $tile->obtain,
                     'required_count' => $tile->required_count,
                 ])
                 ->all();
@@ -244,7 +244,7 @@ class EventBlueprint extends Model
                     'title' => $square->title_override ?: $square->task?->title,
                     'points' => $square->points,
                     'min_quantity' => $square->min_quantity,
-                    'gathered' => $square->gathered,
+                    'obtain' => $square->obtain,
                     'required_count' => $square->required_count,
                     'is_wildcard' => $square->is_wildcard,
                 ])
@@ -263,7 +263,7 @@ class EventBlueprint extends Model
                     'task_id' => $square->task_id,
                     'title' => $square->label(),
                     'min_quantity' => $square->min_quantity,
-                    'gathered' => $square->gathered,
+                    'obtain' => $square->obtain,
                     'required_count' => $square->required_count,
                 ])
                 ->values()
@@ -322,7 +322,7 @@ class EventBlueprint extends Model
                         // Absent on a blueprint saved before the column
                         // existed, which is the same as "any amount counts".
                         'min_quantity' => $entry['min_quantity'] ?? 1,
-                        'gathered' => $entry['gathered'] ?? false,
+                        'obtain' => $entry['obtain'] ?? 'any',
                         // Same reasoning: absent on an older blueprint, which
                         // is "claim it on the first one".
                         'required_count' => $entry['required_count'] ?? 1,
@@ -352,7 +352,7 @@ class EventBlueprint extends Model
                         // Absent on a blueprint saved before the column
                         // existed, which is the same as "any amount counts".
                         'min_quantity' => $entry['min_quantity'] ?? 1,
-                        'gathered' => $entry['gathered'] ?? false,
+                        'obtain' => $entry['obtain'] ?? 'any',
                         // Same reasoning: absent on an older blueprint, which
                         // is "claim it on the first one".
                         'required_count' => $entry['required_count'] ?? 1,
@@ -370,7 +370,7 @@ class EventBlueprint extends Model
                     'task_id' => $taskId,
                     'title_override' => $taskId === null ? ($entry['title'] ?? null) : null,
                     'min_quantity' => $entry['min_quantity'] ?? 1,
-                    'gathered' => $entry['gathered'] ?? false,
+                    'obtain' => $entry['obtain'] ?? 'any',
                     'required_count' => $entry['required_count'] ?? 1,
                 ]);
             }
