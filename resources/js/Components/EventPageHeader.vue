@@ -1,5 +1,5 @@
 <template>
-    <div class="overflow-x-clip bg-elevated/60">
+    <div class="event-band overflow-x-clip">
         <u-container class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 pt-3 pb-5 lg:gap-x-12 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:pt-5 lg:pb-8">
             <Link href="/events" class="col-span-2 flex min-h-11 items-center gap-1.5 justify-self-start text-sm text-muted hover:text-highlighted lg:col-span-1 lg:min-h-8">
                 <u-icon name="i-lucide-arrow-left" class="size-4 shrink-0" />
@@ -145,3 +145,25 @@ const TEXT = { upcoming: 'text-info', live: 'text-success', paused: 'text-warnin
 
 const dotClass = computed(() => (status.value === 'live' && ! pulsing.value ? 'bg-warning' : DOT[status.value]));
 </script>
+
+<style scoped>
+.event-band {
+    --band: color-mix(in oklab, var(--ui-bg-elevated) 60%, transparent);
+    background-color: var(--band);
+}
+
+/* Beside the container AppBackground draws its shapes: the band runs out into
+   them instead of covering them with a hard edge. Same width as there. */
+@media (min-width: 1361px) {
+    .event-band {
+        --gutter: calc(50% - var(--ui-container) / 2);
+        background: linear-gradient(
+            90deg,
+            transparent max(0px, calc(var(--gutter) - 160px)),
+            var(--band) var(--gutter),
+            var(--band) calc(100% - var(--gutter)),
+            transparent min(100%, calc(100% - var(--gutter) + 160px))
+        );
+    }
+}
+</style>

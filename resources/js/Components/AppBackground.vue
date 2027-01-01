@@ -264,6 +264,7 @@ const SHAPES = {
     keys: sheet('keys'),
     scrolls: sheet('scrolls'),
     treasure: sheet('treasure'),
+    sea: sheet('sea'),
 };
 
 const name = computed(() => (props.motif in SHAPES ? props.motif : 'tiles'));

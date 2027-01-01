@@ -137,6 +137,7 @@ describe('gutterMotif', () => {
         expect(gutterMotif('BoardShow')).toBe('runes');
         expect(gutterMotif('Events/Bingo')).toBe('runes');
         expect(gutterMotif('Events/SkillRace')).toBe('skills');
+        expect(gutterMotif('Events/Battleship')).toBe('sea');
     });
 
     it('does the same for the guides, which have no field behind them', () => {

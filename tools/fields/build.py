@@ -167,6 +167,13 @@ SHEETS = {
         ),
         'shape': faint, 'size': 40, 'turn': 30,
     },
+    'sea': {
+        'things': details(
+            "Toy ship, Model ship, War ship, Barrelchest anchor, Spyglass, Sextant, Pirate's hook, "
+            "Pirate hat, Merfolk trident, Harpoon, Shark, Manta ray, Sea turtle, Lobster, Treasure flag"
+        ),
+        'shape': faint, 'size': 42, 'turn': 24,
+    },
 }
 
 

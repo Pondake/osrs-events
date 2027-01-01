@@ -138,6 +138,7 @@ const GUTTER_MOTIFS = {
     BoardShow: 'runes',
     'Events/Bingo': 'runes',
     'Events/SkillRace': 'skills',
+    'Events/Battleship': 'sea',
     'Events/Participants': 'runes',
 };
 
