@@ -86,14 +86,14 @@ class ClanRouteHistorySeeder extends Seeder
         }
         $this->recordFinishes($clash);
 
-        $this->seedBingo($teams, $members->first(), $tasks);
-        $this->seedBattle($teams->take(2)->values(), $members->first(), $tasks);
+        $this->seedBingo($teams, $members->first(), $tasks, self::BINGO_TITLE, now()->subDays(9), now()->subDays(1));
+        $this->seedBattle($teams->take(2)->values(), $members->first(), $tasks, self::BATTLE_TITLE, now()->subDays(8), now()->subHours(6));
 
         $this->command?->info('Seeded "'.self::SOLO['title'].'", "'.self::TEAMS['title'].'", "'.self::BINGO_TITLE.'" and "'.self::BATTLE_TITLE.'" for the '.self::GUILD_NAME.' clan.');
     }
 
     /** @return Collection<int, User> */
-    private function seedMembers(): Collection
+    protected function seedMembers(): Collection
     {
         return collect(self::MEMBERS)->values()->map(function (string $name, int $i) {
             $user = User::firstOrCreate(
@@ -116,7 +116,7 @@ class ClanRouteHistorySeeder extends Seeder
     }
 
     /** @return Collection<int, Team> */
-    private function seedTeams(Collection $members): Collection
+    protected function seedTeams(Collection $members): Collection
     {
         return collect(self::TEAM_NAMES)->values()->map(function (string $name, int $i) use ($members) {
             $team = Team::firstOrCreate(['name' => $name], ['guild_id' => self::GUILD_ID, 'guild_name' => self::GUILD_NAME]);
@@ -129,12 +129,12 @@ class ClanRouteHistorySeeder extends Seeder
         });
     }
 
-    private function seedEvent(array $spec, string $mode, Carbon $start, Carbon $end, User $owner, Collection $tasks): Event
+    protected function seedEvent(array $spec, string $mode, Carbon $start, Carbon $end, User $owner, Collection $tasks): Event
     {
         $event = Event::create([
             'title' => $spec['title'],
             'type' => 'SNAKES_LADDERS',
-            'description' => 'A finished '.strtolower($mode).' event of the '.self::GUILD_NAME.' clan, with every roll recorded.',
+            'description' => 'A '.strtolower($mode).' event of the '.self::GUILD_NAME.' clan, with every roll recorded.',
             'mode' => $mode,
             'access_mode' => 'OPEN',
             'is_listed' => true,
@@ -175,7 +175,7 @@ class ClanRouteHistorySeeder extends Seeder
      *
      * @param  Collection<int, User>  $rollers  who may throw the die
      */
-    private function play(Event $event, User $player, ?Team $team, Collection $rollers, int $minGap, int $maxGap): void
+    protected function play(Event $event, User $player, ?Team $team, Collection $rollers, int $minGap, int $maxGap): void
     {
         $tiles = $event->board->tiles->keyBy('position');
         $last = $event->board->tileCount() - 1;
@@ -196,7 +196,7 @@ class ClanRouteHistorySeeder extends Seeder
         $seq = 0;
         $move = null;
 
-        while ($at->lt($event->end_date)) {
+        while ($at->lt($event->end_date) && $at->isPast()) {
             $this->complete($playerBoard, $tiles[$position] ?? null, $at, $team ? $rollers->random() : $player);
 
             if ($position === $last) {
@@ -261,18 +261,18 @@ class ClanRouteHistorySeeder extends Seeder
         ]);
     }
 
-    /** A finished 5x5 team card, each team claiming squares at its own pace. */
-    private function seedBingo(Collection $teams, User $owner, Collection $tasks): void
+    /** A 5x5 team card, each team claiming squares at its own pace. */
+    protected function seedBingo(Collection $teams, User $owner, Collection $tasks, string $title, Carbon $start, Carbon $end, string $win = 'LINE'): Event
     {
         $event = Event::create([
-            'title' => self::BINGO_TITLE,
+            'title' => $title,
             'type' => 'BINGO',
-            'description' => 'A finished team bingo of the '.self::GUILD_NAME.' clan.',
+            'description' => 'A team bingo of the '.self::GUILD_NAME.' clan.',
             'mode' => 'TEAM',
             'access_mode' => 'OPEN',
             'is_listed' => true,
-            'start_date' => now()->subDays(9),
-            'end_date' => now()->subDays(1),
+            'start_date' => $start,
+            'end_date' => $end,
             'finish_rule' => 'CONTINUE',
         ]);
 
@@ -281,7 +281,7 @@ class ClanRouteHistorySeeder extends Seeder
         $card = BingoCard::create([
             'event_id' => $event->id,
             'size' => 5,
-            'win_condition' => 'LINE',
+            'win_condition' => $win,
             'win_lines' => BingoCard::LINE_KINDS,
             'line_bonus' => 2,
             'requires_approval' => false,
@@ -311,7 +311,7 @@ class ClanRouteHistorySeeder extends Seeder
             $won = false;
             foreach ($picks as $square) {
                 $at = $at->copy()->addMinutes(mt_rand(90, 700));
-                if ($at->gte($event->end_date)) {
+                if ($at->gte($event->end_date) || $at->isFuture()) {
                     break;
                 }
 
@@ -333,29 +333,30 @@ class ClanRouteHistorySeeder extends Seeder
                 }
             }
         }
+
+        return $event;
     }
 
-    /** A sea battle the first team wins by sinking everything, with one free shot each. */
-    private function seedBattle(Collection $teams, User $owner, Collection $tasks): void
+    /** A sea battle the first team wins by sinking everything if there was time, with one free shot each. */
+    protected function seedBattle(Collection $teams, User $owner, Collection $tasks, string $title, Carbon $start, Carbon $end): Event
     {
         $battleship = app(BattleshipService::class);
-        $start = now()->subDays(8);
 
         $event = Event::create([
-            'title' => self::BATTLE_TITLE,
+            'title' => $title,
             'type' => 'BATTLESHIP',
-            'description' => 'A finished sea battle of the '.self::GUILD_NAME.' clan.',
+            'description' => 'A sea battle of the '.self::GUILD_NAME.' clan.',
             'mode' => 'TEAM',
             'access_mode' => 'OPEN',
             'is_listed' => true,
             'start_date' => $start,
-            'end_date' => now()->subHours(6),
+            'end_date' => $end,
             'finish_rule' => 'STOP',
         ]);
 
         BoardAuthor::create(['event_id' => $event->id, 'user_id' => $owner->id, 'is_owner' => true]);
 
-        $sea = BattleSea::create(['event_id' => $event->id, 'size' => 8, 'requires_approval' => false, 'free_shot_every' => 10, 'dealt_at' => $start]);
+        $sea = BattleSea::create(['event_id' => $event->id, 'size' => 8, 'requires_approval' => false, 'free_shot_every' => 10, 'dealt_at' => $start->isPast() ? $start : null]);
         $battleship->ensureSquares($sea);
         $squares = $sea->squares()->orderBy('position')->get()->keyBy('position');
         $squares->each(fn ($square, int $i) => $square->update(['task_id' => $tasks[$i % $tasks->count()]->id, 'required_count' => $tasks[$i % $tasks->count()]->default_count]));
@@ -392,6 +393,10 @@ class ClanRouteHistorySeeder extends Seeder
 
             foreach ($shots as $n => $position) {
                 $at = $at->copy()->addMinutes(mt_rand(60, 420));
+                if ($at->isFuture()) {
+                    break;
+                }
+
                 $free = $n === 10;
                 $by = $free ? $members->first() : $members->random();
                 BattleShot::create([
@@ -408,9 +413,15 @@ class ClanRouteHistorySeeder extends Seeder
         }
 
         $sankAt = $battleship->sankFleetAt($event, $sea, $teams[0]->id);
+        if ($sankAt === null) {
+            return $event;
+        }
+
         $this->finish($event, $teams[0], null, $sankAt);
         $event->forceFill(['closed_at' => $sankAt])->save();
         BattleShot::whereIn('battle_square_id', $squares->pluck('id'))->where('claimed_at', '>', $sankAt)->delete();
+
+        return $event;
     }
 
     /** Straight into the table: these places were settled long ago, nobody needs telling now. */
