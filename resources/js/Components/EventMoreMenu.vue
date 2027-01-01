@@ -3,7 +3,6 @@
         <u-button
             color="neutral"
             variant="outline"
-            size="sm"
             icon="i-lucide-ellipsis"
             :aria-label="$t('events.more_actions')"
             :title="$t('events.more_actions')"

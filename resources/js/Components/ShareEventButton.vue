@@ -2,9 +2,8 @@
     <u-button
         color="neutral"
         variant="outline"
-        size="sm"
         icon="i-lucide-share-2"
-        :label="iconOnly ? undefined : $t('events.share')"
+        :label="$t('events.share')"
         :aria-label="$t('events.share_aria')"
         :title="visits === null ? $t('events.share_aria') : transChoice('events.share_visits', visits, { count: visits })"
         @click="share"
@@ -22,7 +21,6 @@ import { markShared, shareUrl } from '@/Support/shareVisit';
 
 const props = defineProps({
     event: { type: Object, required: true },
-    iconOnly: { type: Boolean, default: false },
     // How often the event was opened from a shared link; null for anyone but its hosts.
     visits: { type: Number, default: null },
 });

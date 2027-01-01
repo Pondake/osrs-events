@@ -126,16 +126,7 @@
 </template>
 
 <script setup>
-/**
- * The banners an event page puts under its header.
- *
- * Split out of EventTypeHeading on 2026-09-02: the heading is the `flex-1`
- * half of a row whose other half is the action bar, so everything inside it
- * — a full-width alert included — stopped where the buttons began. A notice
- * about admin powers or a paused event is page-wide news and now gets the
- * page's width, while the heading keeps only what belongs beside the
- * buttons.
- */
+/** The banners an event page puts under its header, across the full width. */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';

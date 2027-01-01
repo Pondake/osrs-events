@@ -2,56 +2,23 @@
     <event-seo-head :event="liveEvent" />
 
     <u-main>
+        <event-page-header :event="liveEvent" :streaming="streaming" :stale="stale" :share-visits="shareVisits" :member="joined || canEdit" :host="canEdit">
+            <template #meta>
+                <span>{{ $t('battleship.size_meta', { size }) }}</span>
+                <span>{{ $t('battleship.rule_meta') }}</span>
+            </template>
+            <template #actions>
+                <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && !isFull" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :entry="teamEntry" :quiet="canEdit || isCaptain" />
+                <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
+                <u-button v-if="summarised && !hasSettledWinner(liveFinishes)" color="neutral" variant="outline" icon="i-lucide-scroll-text" :label="$t('events.summary_title')" :loading="summaryLoading" @click="showSummary" />
+            </template>
+            <template v-if="joined" #more>
+                <event-more-menu :items="moreItems" @select="onMore" />
+            </template>
+        </event-page-header>
+
         <u-page>
             <u-container class="py-6 sm:py-8">
-                <u-breadcrumb :items="breadcrumbs" class="mb-4" />
-
-                <event-page-header>
-                    <event-type-heading :event="liveEvent" :streaming="streaming" :stale="stale" :share-visits="shareVisits">
-                        <template #meta>
-                            <span class="inline-flex items-center gap-1.5">
-                                <u-icon name="i-lucide-grid-3x3" class="size-4 shrink-0" />
-                                {{ $t('battleship.size_meta', { size }) }}
-                            </span>
-                            <span class="inline-flex items-center gap-1.5">
-                                <u-icon name="i-lucide-trophy" class="size-4 shrink-0" />
-                                {{ $t('battleship.rule_meta') }}
-                            </span>
-                        </template>
-                    </event-type-heading>
-
-                    <template #actions>
-                        <u-button
-                            :href="`/events/${liveEvent.id}/participants`"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-users-round"
-                            :label="$t('participants.open')"
-                        />
-                        <join-event-button
-                            v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && !isFull"
-                            :event-id="liveEvent.id"
-                            :needs-team="needsTeam"
-                            :teams="teamOptions" :entry="teamEntry"
-                            :quiet="canEdit || isCaptain"
-                            size="sm"
-                        />
-                        <u-button
-                            v-if="summarised && !hasSettledWinner(liveFinishes)"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-scroll-text"
-                            :label="$t('events.summary_title')"
-                            :loading="summaryLoading"
-                            @click="showSummary"
-                        />
-                        <share-event-button :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
-                        <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
-                        <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
-                    </template>
-                </event-page-header>
 
                 <event-notices
                     :event="liveEvent"
@@ -235,12 +202,7 @@
                 </section>
 
                 <p v-if="!battle.dealtAt && status !== 'ended' && !notice && !fleet && !setsUp" class="mt-4 text-sm text-muted">{{ $t('battleship.starts_when') }}</p>
-                <ul v-else-if="battle.dealtAt && status !== 'ended'" class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted" :aria-label="$t('board.information')">
-                    <li v-for="fact in facts" :key="fact.icon" class="flex items-start gap-2">
-                        <u-icon :name="fact.icon" class="mt-0.5 size-4 shrink-0" />
-                        <span>{{ fact.text }}</span>
-                    </li>
-                </ul>
+                <event-rules :event="liveEvent" :member="joined || canEdit" :rules="battle.dealtAt && status !== 'ended' ? facts : []" class="mt-4" />
 
                 <host-invite-card :event-id="liveEvent.id" :access-mode="liveEvent.access_mode" :can-edit="canEdit" class="mt-6" />
 
@@ -308,15 +270,14 @@ import EventManageMenu from '@/Components/EventManageMenu.vue';
 import EventMoreMenu from '@/Components/EventMoreMenu.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
+import EventRules from '@/Components/EventRules.vue';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
-import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import JoinEventButton from '@/Components/JoinEventButton.vue';
 import TeamEntryModal from '@/Components/TeamEntryModal.vue';
 import { NO_TEAM_ENTRY } from '@/Support/teamSelect';
 import ReviewQueueBar from '@/Components/ReviewQueueBar.vue';
-import ShareEventButton from '@/Components/ShareEventButton.vue';
 
 const EventSummaryModal = defineAsyncComponent(() => import('@/Components/EventSummaryModal.vue'));
 const EventLaunchpad = defineAsyncComponent(() => import('@/Components/EventLaunchpad.vue'));
@@ -386,12 +347,6 @@ const isPaused = computed(() => Boolean(liveEvent.value.paused_at));
 const size = computed(() => battle.value.size);
 // Both places are taken by teams this viewer is not on and cannot join.
 const isFull = computed(() => (props.needsTeam || !page.props.auth?.user) && battle.value.teams.length >= 2 && !props.teamEntry.hostAssigns && !props.teamEntry.playersPick);
-
-const breadcrumbs = computed(() => [
-    { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
-    { label: trans('nav.events'), href: '/events' },
-    { label: liveEvent.value.title },
-]);
 
 // -------------------------------------------------------------- the seas
 

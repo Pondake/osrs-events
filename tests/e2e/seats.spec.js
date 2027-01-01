@@ -73,7 +73,7 @@ test.describe('the event page', () => {
         await openEvent(page);
         await manage(page).click();
 
-        for (const item of ['Tile list', 'Event settings', 'Event status', 'Review']) {
+        for (const item of ['Tile list', 'Event settings', 'Event status', 'Player progress']) {
             await expect(page.getByRole('menuitem', { name: item })).toBeVisible();
         }
 

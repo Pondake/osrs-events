@@ -45,7 +45,7 @@ test('joining, leaving and joining again', async ({ as }) => {
     await page.getByRole('button', { name: 'Join event' }).first().click();
     await offersLeave(page);
 
-    await page.getByRole('link', { name: 'Participants' }).click();
+    await page.getByRole('link', { name: /^\d+ players?$/ }).click();
     await expect(page.getByText('Creator', { exact: true }).first()).toBeVisible();
 
     await page.goto(`/events/${eventId(LADDER)}`);
@@ -112,7 +112,8 @@ test('a host sees a claim on the progress page and approves it there', async ({ 
 
     await host.goto(`/events/${eventId(LADDER)}`);
     await hydrated(host);
-    await host.getByRole('link', { name: 'Player progress' }).click();
+    await host.getByRole('button', { name: 'Manage', exact: true }).click();
+    await host.getByRole('menuitem', { name: /^Player progress/ }).click();
     await expect(host).toHaveURL(new RegExp(`/events/${eventId(LADDER)}/progress$`));
 
     const row = host.locator('[data-progress-row]').filter({ hasText: 'Creator' });
@@ -122,7 +123,8 @@ test('a host sees a claim on the progress page and approves it there', async ({ 
     const admin = await as('admin');
     await admin.goto(`/events/${eventId(LADDER)}`);
     await hydrated(admin);
-    await admin.getByRole('link', { name: 'Player progress' }).click();
+    await admin.getByRole('button', { name: 'More actions' }).click();
+    await admin.getByRole('menuitem', { name: 'Player progress' }).click();
     const seen = admin.locator('[data-progress-row]').filter({ hasText: 'Creator' });
     await expect(seen).toContainText('Waiting for review');
     await expect(seen.getByRole('button', { name: /^Review/ })).toHaveCount(0);

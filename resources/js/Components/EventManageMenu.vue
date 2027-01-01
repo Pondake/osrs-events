@@ -1,9 +1,6 @@
 <template>
     <u-dropdown-menu :items="menuItems" :ui="{ content: 'w-56' }">
         <u-button
-            color="neutral"
-            variant="outline"
-            size="sm"
             icon="i-lucide-sliders-horizontal"
             trailing-icon="i-lucide-chevron-down"
             :label="$t('board.manage')"

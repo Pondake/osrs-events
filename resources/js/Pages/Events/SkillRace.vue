@@ -2,126 +2,31 @@
     <event-seo-head :event="liveEvent" />
 
     <u-main>
+        <event-page-header :event="liveEvent" :streaming="streaming" :stale="stale" :share-visits="shareVisits" :member="isParticipant || canEdit" :host="canEdit" :standing="myStanding">
+            <template #meta>
+                <span class="inline-flex items-center gap-1.5" :title="isBossRace ? $t('events.meta_ranked_by_boss_hint') : $t('events.meta_ranked_by_skill_hint')">
+                    <img v-if="metricIcon" :src="metricIcon" alt="" class="size-4 shrink-0 object-contain">
+                    {{ rankedBy }}
+                </span>
+            </template>
+            <template #actions>
+                <join-event-button
+                    v-if="!isParticipant && !needsInvite && !['ended', 'paused', 'deleted'].includes(status)"
+                    :event-id="liveEvent.id"
+                    icon="i-lucide-swords"
+                    :join-label="$t('events.enter')"
+                    :quiet="canEdit"
+                />
+                <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
+            </template>
+            <template v-if="isParticipant" #more>
+                <event-more-menu :items="moreItems" @select="leave" />
+            </template>
+        </event-page-header>
+
         <u-page>
-            <u-container class="py-8 sm:py-12">
-                <u-breadcrumb :items="breadcrumbs" class="mb-4" />
-
+            <u-container class="py-6 sm:py-8">
                 <deleted-event-notice v-if="liveEvent.deleted_at" :event="liveEvent" class="mb-6" />
-
-                <event-page-header>
-                    <event-type-heading
-                        :event="liveEvent"
-                        :streaming="streaming"
-                        :stale="stale"
-                        :share-visits="shareVisits"
-                    >
-                        <template #meta>
-                            <!-- The skill's own icon, beside the line that
-                                 names it. A race is chosen by its skill and
-                                 then never showed one anywhere — and this is
-                                 the one line already saying "ranked by
-                                 Mining", so the icon belongs to it rather
-                                 than needing a place of its own.
-                                 A boss race falls back to the trophy: the
-                                 icon set is built from wiki item images and
-                                 there is no Zulrah icon (see
-                                 Support/metrics.js). -->
-                            <span
-                                class="inline-flex items-center gap-1.5"
-                                :title="isBossRace ? $t('events.meta_ranked_by_boss_hint') : $t('events.meta_ranked_by_skill_hint')"
-                            >
-                                <img
-                                    v-if="metricIcon"
-                                    :src="metricIcon"
-                                    alt=""
-                                    class="size-4 shrink-0 object-contain"
-                                >
-                                <u-icon v-else name="i-lucide-trophy" class="size-4 shrink-0" />
-                                {{ rankedBy }}
-                            </span>
-                        </template>
-                    </event-type-heading>
-
-                    <template #actions>
-                        <!-- Only worth a button while the standings are not
-                             already the whole list. A race ranks every
-                             entrant on the page, so "who is playing" was a
-                             link to the same names one scroll down. It comes
-                             back once the table is long enough to be a
-                             sample rather than the roster. -->
-                        <u-button
-                            v-if="rows.length > PARTICIPANTS_WORTH_A_LINK"
-                            :href="`/events/${liveEvent.id}/participants`"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-users-round"
-                            :label="$t('participants.open')"
-                        />
-
-                        <!-- Entering is a decision, so it's a button. Looking
-                             at a public leaderboard must not enrol anyone.
-                             The same component every other type uses, with the
-                             race's own words on it. -->
-                        <join-event-button
-                            v-if="isParticipant || (!needsInvite && !['ended', 'paused', 'deleted'].includes(status))"
-                            :event-id="liveEvent.id"
-                            :joined="isParticipant"
-                            size="sm"
-                            icon="i-lucide-swords"
-                            :join-label="$t('events.enter')"
-                            :leave-label="$t('events.leave')"
-                        />
-
-                        <share-event-button v-if="status !== 'deleted'" :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
-
-                        <!-- The page has always been handed `canEdit` and
-                             never rendered anything with it, so an owner had
-                             no way into their own race's settings — the same
-                             account can edit a snakes & ladders board from
-                             its page, which is where the inconsistency shows.
-                             -->
-                        <!-- The answer to "is what I am looking at true?".
-                             A host who has just moved the dates or changed
-                             the metric is reading a table measured against
-                             the old ones, and the scheduled sync runs on its
-                             own clock. Hosts only: one press is one outbound
-                             request per entrant. -->
-                        <u-button
-                            v-if="canEdit"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-refresh-cw"
-                            :label="$t('events.sync_standings')"
-                            :loading="syncing"
-                            @click="syncStandings"
-                        />
-
-                        <!-- `sm`, like every other control in this bar and on
-                             the other two event pages. Left at the default it
-                             stood 32px tall beside 28px siblings — the same
-                             mismatch the Manage badge caused. -->
-                        <u-button
-                            v-if="launchpadHidden"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-rocket"
-                            :label="$t('launchpad.show')"
-                            @click="saveLaunchpad({ hidden: false })"
-                        />
-                        <u-button
-                            v-if="canEdit"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-settings"
-                            :label="$t('board.event_settings')"
-                            @click="openSettingsTab('basics')"
-                        />
-                    </template>
-                </event-page-header>
 
                 <!-- Full page width, not the heading's half: these are
                      page-wide news and used to stop where the action bar
@@ -211,6 +116,7 @@
                                              as live is worth doubting only when
                                              it is not, and the only way to know
                                              was to trust it. -->
+                                        <u-icon v-if="syncing" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />
                                         <span :title="lastSynced ?? undefined">
                                             {{ lastSynced ? $t('events.sync_last', { when: syncedLabel }) : $t('events.sync_never') }}
                                         </span>
@@ -365,19 +271,6 @@
                     </div>
 
                     <div class="space-y-6">
-                        <u-card>
-                            <template #header>
-                                <span class="font-semibold">{{ $t('board.information') }}</span>
-                            </template>
-
-                            <div class="space-y-2 text-sm">
-                                <div class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-users" class="size-4 text-muted shrink-0" />
-                                    <span>{{ $t('events.participants', { count: rows.length }) }}</span>
-                                </div>
-                            </div>
-                        </u-card>
-
                         <!-- Not decoration. The competition model, the metric names
                              and the start/end/gained shape are all Wise Old Man's. -->
                         <u-card>
@@ -399,6 +292,8 @@
                         />
                     </div>
                 </div>
+
+                <event-rules :event="liveEvent" :member="isParticipant || canEdit" class="mt-6" />
             </u-container>
         </u-page>
     </u-main>
@@ -423,10 +318,11 @@ import { takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
-import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
+import EventManageMenu from '@/Components/EventManageMenu.vue';
+import EventMoreMenu from '@/Components/EventMoreMenu.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
-import ShareEventButton from '@/Components/ShareEventButton.vue';
+import EventRules from '@/Components/EventRules.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import EventWinnerCard from '@/Components/EventWinnerCard.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
@@ -436,7 +332,7 @@ import { trans } from 'laravel-vue-i18n';
 import RichText from '@/Components/RichText.vue';
 import { eventStatus } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
-import { formatMetricValue, metricLabel, rankedByLabel } from '@/Support/metrics';
+import { formatMetricValue, rankedByLabel } from '@/Support/metrics';
 import { useMetricIcon } from '@/Composables/useMetricIcon';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import { useEventStream } from '@/Composables/useEventStream';
@@ -486,7 +382,6 @@ function syncStandings() {
         onFinish: () => { syncing.value = false; },
     });
 }
-
 
 const props = defineProps({
     // True when this reader is looking at an invite-only event they are
@@ -541,6 +436,33 @@ const myCharacters = computed(() => (usePage().props?.auth?.user?.osrsCharacters
 
 function isMine(entry) {
     return [entry, ...(entry.characters ?? [])].some((line) => line.name && myCharacters.value.includes(line.name.toLowerCase()));
+}
+
+const myStanding = computed(() => {
+    const mine = rows.value.find((entry) => isMine(entry) && entry.rank !== null && entry.gained > 0);
+
+    return mine ? { rank: mine.rank, total: rows.value.length } : null;
+});
+
+const manageItems = computed(() => [
+    ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
+    { key: 'sync', label: trans('events.sync_standings'), icon: 'i-lucide-refresh-cw' },
+    { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
+]);
+
+function onManage(key) {
+    if (key === 'launchpad') saveLaunchpad({ hidden: false });
+    if (key === 'sync') syncStandings();
+    if (key === 'settings') openSettingsTab('basics');
+}
+
+const moreItems = computed(() => [{ key: 'leave', label: trans('events.leave'), icon: 'i-lucide-log-out', color: 'error' }]);
+
+function leave() {
+    router.delete(`/events/${liveEvent.value.id}/join`, {
+        preserveScroll: true,
+        onError: (errors) => console.error(errors),
+    });
 }
 
 /**
@@ -625,13 +547,6 @@ watch(() => props.standings, (value) => (rows.value = [...value]));
 // the page assuming everything is a skill.
 const isBossRace = computed(() => liveEvent.value.metricKind === 'boss');
 
-
-const metricName = computed(() => metricLabel(liveEvent.value.metric, liveEvent.value.metricKind));
-
-// Above this many entrants the standings stop being the roster and the
-// participants page earns its link back.
-const PARTICIPANTS_WORTH_A_LINK = 10;
-
 const rankedBy = computed(() => rankedByLabel(liveEvent.value.metric, liveEvent.value.metricKind));
 
 // Null for a boss race, which has no icon to draw — see Support/metrics.js.
@@ -641,12 +556,6 @@ const iconFor = useMetricIcon();
 const metricIcon = computed(() => iconFor(liveEvent.value.metric, liveEvent.value.metricKind));
 
 const status = computed(() => eventStatus(liveEvent.value));
-
-const breadcrumbs = computed(() => [
-    { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
-    { label: trans('nav.events'), href: '/events' },
-    { label: liveEvent.value.title },
-]);
 
 function goToProfile() {
     router.visit('/settings/connections');

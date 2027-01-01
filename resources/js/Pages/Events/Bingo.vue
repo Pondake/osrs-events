@@ -2,77 +2,26 @@
     <event-seo-head :event="liveEvent" />
 
     <u-main>
+        <event-page-header :event="liveEvent" :streaming="streaming" :stale="stale" :share-visits="shareVisits" :member="joined || canEdit" :host="canEdit" :standing="myStanding">
+            <template #meta>
+                <span :title="$t(winKey + '_hint')">{{ $t(winKey) }}</span>
+            </template>
+            <template #actions>
+                <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && status !== 'deleted'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :entry="teamEntry" :quiet="canEdit" />
+                <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
+                <template v-if="!hasSettledWinner(liveFinishes)">
+                    <u-button v-if="canReplay && !replay.active.value" color="neutral" variant="outline" icon="i-lucide-history" :label="$t('events.replay_open')" @click="startReplay" />
+                    <u-button v-if="summarised" color="neutral" variant="outline" icon="i-lucide-scroll-text" :label="$t('events.summary_title')" :loading="summaryLoading" @click="showSummary" />
+                </template>
+            </template>
+            <template v-if="joined" #more>
+                <event-more-menu :items="moreItems" @select="onMore" />
+            </template>
+        </event-page-header>
+
         <u-page>
-            <u-container class="py-8 sm:py-12">
-                <u-breadcrumb :items="breadcrumbs" class="mb-4" />
-
+            <u-container class="py-6 sm:py-8">
                 <deleted-event-notice v-if="liveEvent.deleted_at" :event="liveEvent" class="mb-6" />
-
-                <event-page-header>
-                    <event-type-heading
-                        :event="liveEvent"
-                        :streaming="streaming"
-                        :stale="stale"
-                        :share-visits="shareVisits"
-                    >
-                        <template #meta>
-                            <span class="inline-flex items-center gap-1.5" :title="$t('bingo.size_hint')">
-                                <u-icon name="i-lucide-grid-3x3" class="size-4 shrink-0" />
-                                {{ $t('bingo.size_option', { size: liveCard.size }) }}
-                            </span>
-                            <span
-                                class="inline-flex items-center gap-1.5"
-                                :title="$t(winKey + '_hint')"
-                            >
-                                <u-icon name="i-lucide-trophy" class="size-4 shrink-0" />
-                                {{ $t(winKey) }}
-                            </span>
-                        </template>
-                    </event-type-heading>
-
-                    <template #actions>
-                        <span class="text-sm text-muted">
-                            {{ $t('bingo.squares_done', { done: completed.length, total: squares.length }) }}
-                        </span>
-
-                        <u-button
-                            :href="`/events/${liveEvent.id}/participants`"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-users-round"
-                            :label="$t('participants.open')"
-                        />
-
-                        <!-- Bingo had no way of saying you were playing at
-                             all: taking part was inferred from having claimed
-                             a square, so an empty card meant an empty event. -->
-                        <join-event-button v-if="!joined && !needsInvite && !isPaused && status !== 'ended' && status !== 'deleted'" :event-id="liveEvent.id" :needs-team="needsTeam" :teams="teamOptions" :entry="teamEntry" :quiet="canEdit" size="sm" />
-
-                        <u-button
-                            v-if="canReplay && !replay.active.value && !hasSettledWinner(liveFinishes)"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-history"
-                            :label="$t('events.replay_open')"
-                            @click="startReplay"
-                        />
-                        <u-button
-                            v-if="summarised && !hasSettledWinner(liveFinishes)"
-                            color="neutral"
-                            variant="outline"
-                            size="sm"
-                            icon="i-lucide-scroll-text"
-                            :label="$t('events.summary_title')"
-                            :loading="summaryLoading"
-                            @click="showSummary"
-                        />
-                        <share-event-button v-if="status !== 'deleted'" :event="liveEvent" :visits="shareVisits" class="hidden lg:inline-flex" />
-                        <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
-                        <event-more-menu v-if="joined" :items="moreItems" @select="onMore" />
-                    </template>
-                </event-page-header>
 
                 <!-- Full page width, not the heading's half: these are
                      page-wide news and used to stop where the action bar
@@ -553,76 +502,28 @@
                             </ol>
                         </u-card>
 
-                        <u-card>
-                            <template #header>
-                                <span class="font-semibold">{{ $t('board.information') }}</span>
-                            </template>
-                            <!-- Size, win condition and dates moved up into
-                                 the heading, where they are read once rather
-                                 than hunted for in a sidebar. What is left is
-                                 what the heading has no room for. -->
-                            <div class="space-y-2 text-sm">
-                                <div v-if="liveCard.lineBonus" class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-plus" class="size-4 text-muted shrink-0" />
-                                    <span>{{ $t('bingo.line_bonus') }}: {{ liveCard.lineBonus }}</span>
-                                </div>
-                                <div v-if="canPlay" class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-mouse-pointer-click" class="size-4 text-muted shrink-0" />
-                                    <span>{{ $t('bingo.mark_hint') }}</span>
-                                </div>
-
-                                <div v-if="liveCard.lockout" class="flex items-center gap-2">
-                                    <u-icon name="i-lucide-lock" class="size-4 text-muted shrink-0" />
-                                    <span>{{ $t('bingo.info_lockout') }}</span>
-                                </div>
-
-                                <!-- Reveal: how far the draw has got, and for
-                                     a host the button that makes the next one. -->
-                                <template v-if="reveal">
-                                    <div class="flex items-start gap-2">
-                                        <u-icon name="i-lucide-eye" class="size-4 text-muted shrink-0 mt-0.5" />
-                                        <span>
-                                            {{ reveal.remaining > 0
-                                                ? $t('bingo.info_reveal_count', { revealed: reveal.revealed, remaining: reveal.remaining })
-                                                : $t(reveal.revealed ? 'bingo.info_reveal_done' : 'bingo.info_reveal_empty', { revealed: reveal.revealed }) }}
-                                            <span v-if="nextRevealText" class="block text-xs text-muted">{{ nextRevealText }}</span>
-                                        </span>
-                                    </div>
-                                    <u-button
-                                        v-if="canEdit"
-                                        color="primary"
-                                        variant="outline"
-                                        size="xs"
-                                        icon="i-lucide-shuffle"
-                                        class="mt-1"
-                                        :label="$t('bingo.reveal_next')"
-                                        :disabled="reveal.remaining < 1 || status === 'ended'"
-                                        :loading="revealing"
-                                        @click="revealNext"
-                                    />
-                                </template>
-
-                                <div class="flex items-center gap-2">
-                                    <u-icon :name="liveCard.requiresApproval ? 'i-lucide-gavel' : 'i-lucide-zap'" class="size-4 text-muted shrink-0" />
-                                    <span>{{ liveCard.requiresApproval ? $t('bingo.info_reviewed') : $t('bingo.info_instant') }}</span>
-                                </div>
-
-                                <!-- The two numbers a square can carry, named.
-                                     On a 9x9 card the rail has room for the
-                                     figures and nothing else, and "x25" next
-                                     to "2 / 5" is two different questions in
-                                     the same handwriting. Only shown when the
-                                     card actually uses them. -->
-                                <div v-if="usesCounts" class="flex items-start gap-2">
-                                    <u-icon name="i-lucide-repeat-2" class="size-4 text-muted shrink-0 mt-0.5" />
-                                    <span>{{ $t('bingo.legend_required_count') }}</span>
-                                </div>
-                                <div v-if="usesMinQuantity" class="flex items-start gap-2">
-                                    <u-icon name="i-lucide-layers" class="size-4 text-muted shrink-0 mt-0.5" />
-                                    <span>{{ $t('bingo.legend_min_quantity') }}</span>
-                                </div>
-
+                        <u-card v-if="reveal">
+                            <div class="flex items-start gap-2">
+                                <u-icon name="i-lucide-eye" class="size-4 text-muted shrink-0 mt-0.5" />
+                                <span>
+                                    {{ reveal.remaining > 0
+                                        ? $t('bingo.info_reveal_count', { revealed: reveal.revealed, remaining: reveal.remaining })
+                                        : $t(reveal.revealed ? 'bingo.info_reveal_done' : 'bingo.info_reveal_empty', { revealed: reveal.revealed }) }}
+                                    <span v-if="nextRevealText" class="block text-xs text-muted">{{ nextRevealText }}</span>
+                                </span>
                             </div>
+                            <u-button
+                                v-if="canEdit"
+                                color="primary"
+                                variant="outline"
+                                size="xs"
+                                icon="i-lucide-shuffle"
+                                class="mt-1"
+                                :label="$t('bingo.reveal_next')"
+                                :disabled="reveal.remaining < 1 || status === 'ended'"
+                                :loading="revealing"
+                                @click="revealNext"
+                            />
                         </u-card>
 
                         <!-- Handing out a link is running the event, not
@@ -635,6 +536,8 @@
                         />
                     </div>
                 </div>
+
+                <event-rules :event="liveEvent" :member="joined || canEdit" :rules="rules" class="mt-6" />
 
                 <review-queue-bar placement="sticky" :claims="reviewQueue" @open="showReviewModal = true" />
             </u-container>
@@ -733,10 +636,9 @@ import { useEventStream } from '@/Composables/useEventStream';
 import { versionWatch } from '@/Support/versionWatch';
 import { useLaunchpadState } from '@/Composables/useLaunchpadState';
 import ClientOnly from '@/Components/ClientOnly.vue';
-import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
-import ShareEventButton from '@/Components/ShareEventButton.vue';
+import EventRules from '@/Components/EventRules.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
@@ -771,6 +673,8 @@ const props = defineProps({
     // from the page render and is refreshed by a partial reload rather than
     // riding the public live channel.
     progress: { type: Object, default: () => ({}) },
+    // The viewer's own row in the standings: their team, or themselves.
+    competitorId: { type: String, default: null },
     // Who has the one square the dialog is open on, and who is on the way to
     // it. An optional prop: it arrives only on the partial reload
     // openSquareDetail() makes, and is null on every other render.
@@ -842,12 +746,6 @@ const status = computed(() => eventStatus(liveEvent.value));
 // fact about the event, so every open page hears it on the channel.
 const liveFinishes = ref([...props.finishes]);
 watch(() => props.finishes, (value) => (liveFinishes.value = [...value]));
-
-const breadcrumbs = computed(() => [
-    { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
-    { label: trans('nav.events'), href: '/events' },
-    { label: liveEvent.value.title },
-]);
 
 // From the live event, not the initial prop: a host pausing mid-event reaches
 // every open card through the stream, which carries paused_at in its
@@ -1035,6 +933,15 @@ function watchReplay() {
 }
 
 const shownRows = computed(() => (replay.active.value && replay.steps.value.some((claim) => claim.competitor) ? replayRows.value : rows.value));
+const myStanding = computed(() => {
+    const mine = props.competitorId ? rows.value.find((row) => row.id === props.competitorId) : null;
+    if (!mine) return null;
+
+    const ahead = rows.value.findIndex((row) => row.points === mine.points && row.lines === mine.lines && row.squares === mine.squares);
+
+    // Only rows with a claim are in the standings; the others still count as opponents.
+    return { rank: ahead + 1, total: Math.max(rows.value.length, liveEvent.value.mode === 'TEAM' ? liveEvent.value.teams : liveEvent.value.participants) };
+});
 const pinnedRow = computed(() => rows.value.find((row) => row.id === pinnedRowId.value) ?? null);
 const orderableRows = computed(() => rows.value.filter((row) => row.id));
 
@@ -1356,6 +1263,15 @@ function squareClass(square) {
 // worth its two lines on a card that has squares it explains.
 const usesCounts = computed(() => squares.value.some((square) => square.requiredCount > 1));
 const usesMinQuantity = computed(() => squares.value.some((square) => square.minQuantity > 1));
+
+const rules = computed(() => [
+    ...(props.canPlay ? [{ icon: 'i-lucide-mouse-pointer-click', text: trans('bingo.mark_hint') }] : []),
+    { icon: liveCard.value.requiresApproval ? 'i-lucide-gavel' : 'i-lucide-zap', text: trans(liveCard.value.requiresApproval ? 'bingo.info_reviewed' : 'bingo.info_instant') },
+    ...(liveCard.value.lineBonus ? [{ icon: 'i-lucide-plus', text: `${trans('bingo.line_bonus')}: ${liveCard.value.lineBonus}` }] : []),
+    ...(liveCard.value.lockout ? [{ icon: 'i-lucide-lock', text: trans('bingo.info_lockout') }] : []),
+    ...(usesCounts.value ? [{ icon: 'i-lucide-repeat-2', text: trans('bingo.legend_required_count') }] : []),
+    ...(usesMinQuantity.value ? [{ icon: 'i-lucide-layers', text: trans('bingo.legend_min_quantity') }] : []),
+]);
 
 // Whether the bottom rail is there, so the square can keep its content
 // clear of it — see RequirementRail.

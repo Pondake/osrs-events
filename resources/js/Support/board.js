@@ -166,6 +166,11 @@ export function eventStatus(event, now = new Date()) {
     return event?.paused_at ? 'paused' : byDate;
 }
 
+/** Whoever plays in or runs a started event comes for the game, not for the introduction. */
+export function hasCompactHeader(event, member) {
+    return member && eventStatus(event) !== 'upcoming';
+}
+
 /**
  * Whether the tile card has anything to put under the task at all.
  *

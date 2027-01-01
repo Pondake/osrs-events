@@ -421,14 +421,14 @@ test('the task list finds a task, points at its square and puts squares beside a
 test('a full battle offers Join only to members of the two teams', async ({ as }) => {
     const creator = await as('creator');
     await open(creator, BATTLE);
-    await expect(creator.getByRole('link', { name: 'Participants' })).toBeVisible();
+    await expect(creator.getByRole('link', { name: /^2 teams/ })).toBeVisible();
     await expect(creator.getByRole('button', { name: 'Join event' })).toHaveCount(0);
 });
 
 test('a visitor without an account sees no Join on a full battle, and both teams by name', async ({ page: guest }) => {
     await guest.setViewportSize({ width: 375, height: 740 });
     await open(guest, BATTLE);
-    await expect(guest.getByRole('link', { name: 'Participants' })).toBeVisible();
+    await expect(guest.getByRole('link', { name: /^2 teams/ })).toBeVisible();
     await expect(guest.getByRole('link', { name: 'Join event' })).toHaveCount(0);
 
     const tabs = guest.getByRole('group', { name: 'Teams', exact: true });

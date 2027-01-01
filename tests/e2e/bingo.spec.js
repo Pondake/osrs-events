@@ -75,7 +75,7 @@ test('a claim waits for the host, and only scores once it is approved', async ({
     await hydrated(player);
 
     await expect(player.getByText('1 pt', { exact: true })).toBeVisible();
-    await expect(player.getByText('1 of 9 squares')).toBeVisible();
+    await expect(player.getByText('0 lines · 1')).toBeVisible();
     await expect(player.getByText('Nobody has marked a square yet.')).toHaveCount(0);
 });
 

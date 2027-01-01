@@ -51,4 +51,20 @@ class EventArtTitlesTest extends TestCase
         $this->actingAs($host)->get('/events')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('yours', fn ($events) => collect($events)->pluck('art_title', 'title')->get('Fishing Friends Bingo') === 'Bingo'));
     }
+
+    public function test_the_event_page_draws_the_same_picture_and_counts_its_players(): void
+    {
+        $host = User::factory()->create();
+        UserGuild::create(['user_id' => $host->id, 'guild_id' => '1', 'guild_name' => 'Fishing Friends']);
+        $event = Event::create(['title' => 'Fishing Friends Bingo', 'type' => 'BINGO', 'mode' => 'SOLO', 'access_mode' => 'OPEN', 'is_listed' => true, 'start_date' => now()]);
+        $event->authors()->create(['user_id' => $host->id]);
+        $event->bingoCard()->create(['size' => 3, 'win_condition' => 'LINE']);
+        $event->participants()->create(['user_id' => $host->id]);
+
+        $this->actingAs($host)->get("/events/{$event->id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('event.art_title', 'Bingo')
+            ->where('event.participants', 1)
+            ->where('event.teams', 0)
+            ->where('competitorId', $host->id));
+    }
 }

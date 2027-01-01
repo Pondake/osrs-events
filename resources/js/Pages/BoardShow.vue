@@ -2,96 +2,23 @@
     <event-seo-head :event="liveBoard" />
 
     <u-main>
+        <event-page-header :event="liveBoard" :streaming="streaming" :stale="stale" :share-visits="shareVisits" :member="joined || canEdit" :host="canEdit" :standing="myStanding">
+            <template #actions>
+                <join-event-button v-if="!joined && !needsInvite && !isPaused && !isEnded && !isDeleted" :event-id="liveBoard.id" :needs-team="needsTeam" :teams="teamOptions" :entry="teamEntry" :quiet="canEdit" />
+                <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
+                <template v-if="!hasSettledWinner(liveFinishes)">
+                    <u-button v-if="canReplay && !replay.active.value" color="neutral" variant="outline" icon="i-lucide-history" :label="$t('events.replay_open')" @click="startReplay" />
+                    <u-button v-if="isEnded" color="neutral" variant="outline" icon="i-lucide-scroll-text" :label="$t('events.summary_title')" :loading="summaryLoading" @click="showSummary" />
+                </template>
+            </template>
+            <template v-if="moreItems.length" #more>
+                <event-more-menu :items="moreItems" @select="onMore" />
+            </template>
+        </event-page-header>
+
         <u-page>
-            <u-container class="py-12">
-                <u-breadcrumb :items="breadcrumbs" class="mb-4" />
-
+            <u-container class="py-6 sm:py-8">
                 <deleted-event-notice v-if="liveBoard.deleted_at" :event="liveBoard" class="mb-6" />
-
-                <!-- u-page-header dropped entirely, not just its title slot:
-                     it styles everything inside #title as a title, so the
-                     description came out in the same uppercase display face
-                     as the heading. A plain flex row instead, matching the
-                     bingo and race pages so all three announce themselves the
-                     same way. -->
-                <event-page-header>
-                    <event-type-heading
-                        :event="liveBoard"
-                        :streaming="streaming"
-                        :stale="stale"
-                        :share-visits="shareVisits"
-                    >
-                            <template #meta>
-                                <span class="inline-flex items-center gap-1.5" :title="$t('admin.board_size_desc')">
-                                    <u-icon name="i-lucide-grid-3x3" class="size-4 shrink-0" />
-                                    {{ sizeLabel }}
-                                </span>
-                                <span
-                                    class="inline-flex items-center gap-1.5"
-                                    :title="liveBoard.mode === 'TEAM' ? $t('admin.board_mode_team_hint') : $t('admin.board_mode_solo_hint')"
-                                >
-                                    <u-icon :name="liveBoard.mode === 'TEAM' ? 'i-lucide-users' : 'i-lucide-user'" class="size-4 shrink-0" />
-                                    {{ liveBoard.mode === 'TEAM' ? $t('admin.board_mode_team') : $t('admin.board_mode_solo') }}
-                                </span>
-                            </template>
-                    </event-type-heading>
-
-                    <template #actions>
-                            <u-button
-                                :href="`/events/${liveBoard.id}/participants`"
-                                color="neutral"
-                                variant="outline"
-                                size="sm"
-                                icon="i-lucide-users-round"
-                                :label="$t('participants.open')"
-                            />
-                            <u-button
-                                v-if="canEdit || adminEditUrl"
-                                :href="`/events/${liveBoard.id}/progress`"
-                                color="neutral"
-                                variant="outline"
-                                size="sm"
-                                icon="i-lucide-chart-no-axes-gantt"
-                                :label="$t(liveBoard.mode === 'TEAM' ? 'progress.heading_team' : 'progress.heading_solo')"
-                            />
-
-                            <!-- Phone and tablet only: from lg the sidebar's
-                                 join card sits beside this header, and two
-                                 identical buttons in one view compete. Below
-                                 lg that card falls under the whole board. -->
-                            <div v-if="!joined && !needsInvite && !isPaused && !isEnded && !isDeleted" class="contents lg:hidden">
-                                <join-event-button
-                                    :event-id="liveBoard.id"
-                                    :needs-team="needsTeam"
-                                    :teams="teamOptions" :entry="teamEntry"
-                                    :quiet="canEdit"
-                                    size="sm"
-                                />
-                            </div>
-                            <u-button
-                                v-if="canReplay && !replay.active.value && !hasSettledWinner(liveFinishes)"
-                                color="neutral"
-                                variant="outline"
-                                size="sm"
-                                icon="i-lucide-history"
-                                :label="$t('events.replay_open')"
-                                @click="startReplay"
-                            />
-                            <u-button
-                                v-if="isEnded && !hasSettledWinner(liveFinishes)"
-                                color="neutral"
-                                variant="outline"
-                                size="sm"
-                                icon="i-lucide-scroll-text"
-                                :label="$t('events.summary_title')"
-                                :loading="summaryLoading"
-                                @click="showSummary"
-                            />
-                            <share-event-button v-if="!isDeleted" :event="liveBoard" :visits="shareVisits" class="hidden lg:inline-flex" />
-                            <event-manage-menu v-if="canEdit" :items="manageItems" @select="onManage" />
-                            <event-more-menu v-if="moreItems.length" :items="moreItems" @select="onMore" />
-                    </template>
-                </event-page-header>
 
                 <!-- Full page width, not the heading's half: these are
                      page-wide news and used to stop where the action bar
@@ -149,10 +76,10 @@
                     :title="$t(teamEntry.hostAssigns ? 'events.team_waiting_title' : 'board.no_team_title')"
                     :description="noTeamText"
                     :actions="teamEntry.hostAssigns ? undefined : [{ label: $t('events.choose_team'), color: 'neutral', variant: 'outline', onClick: () => (showTeamEntry = true) }]"
-                    class="mt-8"
+                    class="mb-6"
                 />
 
-                <div class="mt-8 flex flex-col lg:flex-row gap-8 items-start">
+                <div class="flex flex-col lg:flex-row gap-8 items-start">
                     <!-- `isolate` seals the pill's z-index into this box. Without
                          it that z-10 sits in the root stacking context and climbs
                          over a teleported modal. -->
@@ -551,12 +478,11 @@
                              never checked isUpcoming, only isPaused). Only
                              the dice — actually playing — wait for the start
                              date, same as everywhere else this pass touched. -->
-                        <u-card v-if="!playerBoard && !needsInvite && !isDeleted">
+                        <u-card v-if="joined && !playerBoard && !needsInvite && !isDeleted && !isPaused && !isEnded">
                             <p class="text-sm text-muted">
                                 {{ sidebarStateText }}
                             </p>
-                            <div v-if="!isPaused && !isEnded" class="mt-3 flex flex-col gap-3">
-                                <join-event-button v-if="!joined && !needsInvite" :event-id="liveBoard.id" :joined="false" :needs-team="needsTeam" :teams="teamOptions" :entry="teamEntry" />
+                            <div class="mt-3 flex flex-col gap-3">
                                 <!-- No die without a team: rolling creates the
                                      board you play on, and on a team event
                                      that board is the TEAM's — so the server
@@ -565,8 +491,8 @@
                                      anyway was how somebody with no team got
                                      a die and a refusal instead of the
                                      reason. -->
-                                <dice-roller v-if="joined && !isUpcoming && !needsTeam" :rolling="rolling" :last-roll="lastRoll" :rolls-today="0" :roll-limit="liveBoard.dice_roll_limit" @roll="roll" />
-                                <u-button v-else-if="joined && needsTeam && !teamEntry.hostAssigns" color="neutral" variant="outline" block icon="i-lucide-users" :label="$t('events.choose_team')" @click="showTeamEntry = true" />
+                                <dice-roller v-if="!isUpcoming && !needsTeam" :rolling="rolling" :last-roll="lastRoll" :rolls-today="0" :roll-limit="liveBoard.dice_roll_limit" @roll="roll" />
+                                <u-button v-else-if="needsTeam && !teamEntry.hostAssigns" color="neutral" variant="outline" block icon="i-lucide-users" :label="$t('events.choose_team')" @click="showTeamEntry = true" />
                             </div>
                         </u-card>
 
@@ -813,44 +739,6 @@
                             />
                         </u-card>
 
-                        <!-- Dates, size and mode are in the page heading;
-                             this keeps only what the heading has no room for. -->
-                        <u-card>
-                            <template #header>
-                                <span class="font-semibold">{{ $t('boards.meta') }}</span>
-                            </template>
-                            <div class="flex flex-wrap gap-2">
-                                <u-badge color="neutral" variant="subtle" icon="i-lucide-dice-6" :title="$t('board.roll_limit_hint')">
-                                    {{ liveBoard.dice_roll_limit
-                                        ? $tChoice('boards.roll_limit', liveBoard.dice_roll_limit, { limit: liveBoard.dice_roll_limit })
-                                        : $t('dice.unlimited') }}
-                                </u-badge>
-                                <u-badge
-                                    color="neutral"
-                                    variant="subtle"
-                                    :icon="requiresApproval ? 'i-lucide-gavel' : 'i-lucide-zap'"
-                                    :title="requiresApproval ? $t('board.info_reviewed') : $t('board.info_instant')"
-                                >
-                                    {{ requiresApproval ? $t('board.info_reviewed') : $t('board.info_instant') }}
-                                </u-badge>
-                            </div>
-                            <div v-if="liveBoard.authors?.length" class="mt-4 pt-4 border-t border-default">
-                                <p class="text-xs text-muted mb-2">{{ $t('admin.editors') }}</p>
-                                <div class="flex flex-wrap gap-2">
-                                    <div v-for="author in liveBoard.authors" :key="author.id" class="flex items-center gap-1.5">
-                                        <u-avatar :src="author.user.avatar_url ?? undefined" :alt="author.user.nickname || author.user.discord_username" size="xs" />
-                                        <span class="text-xs">{{ author.user.nickname || author.user.discord_username }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </u-card>
-                        <!-- Renders itself away for anyone but a host of an
-                             invite-only event. -->
-                        <host-invite-card
-                            :event-id="liveBoard.id"
-                            :access-mode="liveBoard.access_mode"
-                            :can-edit="canEdit"
-                        />
                         <u-card v-if="livePlayers.length">
                             <template #header>
                                 <div class="flex items-center justify-between">
@@ -887,7 +775,7 @@
                                         v-else-if="p.team"
                                         class="size-6 rounded shrink-0 bg-primary/20 flex items-center justify-center text-[8px] font-bold text-primary"
                                     >
-                                        {{ p.team.name.slice(0, 2).toUpperCase() }}
+                                        {{ teamInitials(p.team.name) }}
                                     </span>
                                     <!-- An icon rather than initials when there is
                                          nobody to initial: UAvatar derives them
@@ -901,20 +789,10 @@
                                         size="xs"
                                         class="shrink-0"
                                     />
-                                    <span class="flex-1 min-w-0 truncate font-medium" :class="namesArePublic ? '' : 'text-muted italic'">{{ playerName(p) }}</span>
-                                    <!-- Said in a word, not only in a tint.
-                                         A row shaded 10% against a dark
-                                         panel is easy to miss, and "which of
-                                         these is mine" is the first question
-                                         anyone asks of a leaderboard. -->
-                                    <u-badge
-                                        v-if="isMyPlayerRow(p)"
-                                        :label="liveBoard.mode === 'TEAM' ? $t('board.your_team') : $t('board.you')"
-                                        color="primary"
-                                        variant="soft"
-                                        size="xs"
-                                        class="shrink-0"
-                                    />
+                                    <span class="flex-1 min-w-0">
+                                        <span class="block truncate font-medium" :class="namesArePublic ? '' : 'text-muted italic'">{{ playerName(p) }}</span>
+                                        <span v-if="isMyPlayerRow(p)" class="block text-xs text-primary">{{ liveBoard.mode === 'TEAM' ? $t('board.your_team') : $t('board.you') }}</span>
+                                    </span>
                                     <!-- A finisher is not "at tile 49 with 0
                                          to go" like everybody parked on the
                                          last square; they are done, and the
@@ -931,17 +809,7 @@
                                          unopened in the queue — the very thing
                                          the finish card above refuses to do. -->
                                     <span v-else-if="finishFor(p)" class="text-lg leading-none shrink-0" :title="$t('board.finished_unsettled')">🏁</span>
-                                    <span v-else class="text-xs text-muted shrink-0">#{{ p.current_position + 1 }}</span>
-                                    <span
-                                        v-if="!finishFor(p)"
-                                        class="text-xs font-semibold w-10 text-right shrink-0"
-                                        :class="p.pathHasSnake ? 'text-error' : p.pathHasLadder ? 'text-success' : 'text-muted'"
-                                    >
-                                        {{ p.tilesRemaining }}🔲
-                                    </span>
-                                    <span v-else class="text-xs font-semibold w-10 text-right shrink-0 text-success">
-                                        {{ $t('board.finished_short') }}
-                                    </span>
+                                    <span v-else class="text-xs text-muted tabular-nums shrink-0">{{ $t('board.tile', { n: p.current_position + 1 }) }}</span>
                                 </div>
                             </div>
                             <div v-if="livePlayers.length > 5" class="mt-1 text-center">
@@ -1003,8 +871,18 @@
                                 </li>
                             </ol>
                         </u-card>
+
+                        <!-- Renders itself away for anyone but a host of an
+                             invite-only event. -->
+                        <host-invite-card
+                            :event-id="liveBoard.id"
+                            :access-mode="liveBoard.access_mode"
+                            :can-edit="canEdit"
+                        />
                     </div>
                 </div>
+
+                <event-rules :event="liveBoard" :member="joined || canEdit" :rules="rules" class="mt-6" />
 
                 <review-queue-bar placement="sticky" :claims="reviewQueue" :href="`/events/${liveBoard.id}/progress`" />
             </u-container>
@@ -1108,17 +986,16 @@ import { obtainNotice } from '@/Support/taskKind';
 import { computed, defineAsyncComponent, defineComponent, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { router, usePage } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import BoardRoute from '@/Components/BoardRoute.vue';
 import EventReplayBar from '@/Components/EventReplayBar.vue';
 import ReplayTrails from '@/Components/ReplayTrails.vue';
 import ClientOnly from '@/Components/ClientOnly.vue';
 import EventSeoHead from '@/Components/EventSeoHead.vue';
 import BoardConnectors from '@/Components/BoardConnectors.vue';
-import EventTypeHeading from '@/Components/EventTypeHeading.vue';
 import DeletedEventNotice from '@/Components/DeletedEventNotice.vue';
 import EventPageHeader from '@/Components/EventPageHeader.vue';
-import ShareEventButton from '@/Components/ShareEventButton.vue';
+import EventRules from '@/Components/EventRules.vue';
 import EventNotices from '@/Components/EventNotices.vue';
 import InviteCodeCard from '@/Components/InviteCodeCard.vue';
 import HostInviteCard from '@/Components/HostInviteCard.vue';
@@ -1135,7 +1012,7 @@ import TileSurface from '@/Components/TileSurface.vue';
 import TilePieces from '@/Components/TilePieces.vue';
 import JumpPiece from '@/Components/JumpPiece.vue';
 import StandingHereList from '@/Components/StandingHereList.vue';
-import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, isJumpType, openEnd, formatBoardSize, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
+import { BOARD_STATUS_STYLE, BOARD_TILE_COUNT, BOARD_MIN_WIDTH, canHoldJump, claimAreaIsShown, isJumpType, openEnd, eventStatus, finishSubtitle as finishSubtitleFor, ordinal, settledPlace, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
 import { moveFromStream } from '@/Support/boardRoute';
 import { DETAIL_CLOSES_IN, blankDraft } from '@/Support/quickFill';
@@ -1237,18 +1114,9 @@ const props = defineProps({
 const liveBoard = ref({ ...props.board });
 watch(() => props.board, (value) => (liveBoard.value = { ...value }));
 
-// The grid's own shape, for the heading's meta line. Via the shared helper
-// rather than a second copy of the same lookup.
-const sizeLabel = computed(() => formatBoardSize(liveBoard.value.size));
 
 // Computed, not a static array — the title comes from the live channel too,
 // and a host renaming the event mid-visit should not leave a stale trail.
-const breadcrumbs = computed(() => [
-    { label: trans('nav.home'), icon: 'i-lucide-house', href: '/' },
-    { label: trans('nav.events'), href: '/events' },
-    { label: liveBoard.value.title },
-]);
-
 // Everyone's positions, seeded from the render and then kept current by the
 // board's own channel — a roll moves one player and everybody watching should
 // see it, the same as a bingo square being ticked.
@@ -1321,9 +1189,6 @@ function refreshOwn(payload) {
     }
 }
 
-// Destructured now, because the status dot in the heading reports the
-// connection — see EventTypeHeading. This page never showed a live indicator
-// at all, so a board quietly kept itself up to date and never said so.
 const { streaming, stale } = useEventStream({
     url: () => (props.canStream ? `/events/${liveBoard.value.id}/stream` : null),
     event: 'players',
@@ -1915,14 +1780,10 @@ const turnCard = computed(() => Boolean(props.playerBoard) && canPlayNow.value &
 
 /**
  * What the sidebar card says while there is no board of your own yet, in the
- * order the states rule each other out: over, stopped, not started, no team,
- * joined-and-ready, not joined.
+ * order the states rule each other out.
  */
 const sidebarStateText = computed(() => {
-    if (isEnded.value) return trans('events.ended_notice');
-    if (isPaused.value) return trans('events.paused_notice');
     if (isUpcoming.value) return trans('events.not_started');
-    if (! props.joined) return trans('events.join_hint');
 
     return needsTeam.value ? noTeamText.value : trans('board.get_started_desc');
 });
@@ -1945,10 +1806,7 @@ const showTeamEntry = ref(false);
 // paused_at (see SignalsEventEdits) and this is what it lands on.
 const isPaused = computed(() => Boolean(liveBoard.value.paused_at));
 
-// Same "ended outranks paused" rule EventTypeHeading already uses for its
-// status badge (eventStatus() in Support/board.js) — the badge said "Ended"
-// on this exact page while the dice/complete-tile controls stayed live,
-// because they only ever checked isPaused. Ended events must refuse both.
+// Ended outranks paused, and both stop the dice and the tile controls.
 const isEnded = computed(() => eventStatus(liveBoard.value) === 'ended');
 
 const isDeleted = computed(() => eventStatus(liveBoard.value) === 'deleted');
@@ -1960,8 +1818,16 @@ const isDeleted = computed(() => eventStatus(liveBoard.value) === 'deleted');
 const isUpcoming = computed(() => eventStatus(liveBoard.value) === 'upcoming');
 
 /** The host's tools, in one menu — see EventManageMenu. */
+const progressItem = computed(() => ({
+    key: 'progress',
+    label: trans(liveBoard.value.mode === 'TEAM' ? 'progress.heading_team' : 'progress.heading_solo'),
+    icon: 'i-lucide-chart-no-axes-gantt',
+    badge: reviewQueue.value.length,
+}));
+
 const manageItems = computed(() => [
     ...(launchpadHidden.value ? [{ key: 'launchpad', label: trans('launchpad.show'), icon: 'i-lucide-rocket' }] : []),
+    progressItem.value,
     { key: 'tiles', label: trans(boardIsFull.value ? 'tile_list.open_full' : 'tile_list.open'), icon: boardIsFull.value ? 'i-lucide-list-ordered' : 'i-lucide-list-checks' },
     { key: 'settings', label: trans('board.event_settings'), icon: 'i-lucide-settings' },
     // Its own entry rather than "go to settings, then the last tab": where
@@ -1969,10 +1835,10 @@ const manageItems = computed(() => [
     // host opens this menu for most often, and it was four clicks deep in a
     // tab called "Stop". Same panel either way; this one just lands on it.
     { key: 'status', label: trans('events.status_menu'), icon: statusIcon.value },
-    ...(requiresApproval.value ? [{ key: 'review', label: trans('bingo.review_queue'), icon: 'i-lucide-gavel', badge: livePending.value.length }] : []),
 ]);
 
 const moreItems = computed(() => [
+    ...(!props.canEdit && props.adminEditUrl ? [progressItem.value] : []),
     ...(otherPlayers.value.length > 0 && !isSpectator.value
         ? [{ key: 'players', label: showOtherPlayers.value ? trans('board.hide_players') : trans('board.show_players'), icon: 'i-lucide-map-pin' }]
         : []),
@@ -1981,6 +1847,7 @@ const moreItems = computed(() => [
 ]);
 
 function onMore(key) {
+    if (key === 'progress') openProgress();
     if (key === 'team') showTeamEntry.value = true;
     if (key === 'players') showOtherPlayers.value = ! showOtherPlayers.value;
 
@@ -1992,11 +1859,15 @@ function onMore(key) {
     }
 }
 
+function openProgress() {
+    router.visit(`/events/${liveBoard.value.id}/progress`);
+}
+
 function onManage(key) {
+    if (key === 'progress') openProgress();
     if (key === 'launchpad') saveLaunchpad({ hidden: false });
     if (key === 'tiles') showTileList.value = true;
     if (key === 'settings') showSettingsModal.value = true;
-    if (key === 'review') router.visit(`/events/${liveBoard.value.id}/progress`);
 
     // The same dialog, opened on the tab that was asked for. `settingsTab`
     // is read by BoardSettingsModal only when it opens, so setting it in the
@@ -2047,6 +1918,26 @@ const clickedTileTitle = computed(() => (clickedTile.value && tileTitle(clickedT
 const authUser = computed(() => inertiaPage.props.auth?.user ?? null);
 const isMyPlayerRow = (p) => (liveBoard.value.mode === 'TEAM' ? p.team_id === props.playerBoard?.team_id : p.user_id === authUser.value?.id);
 const otherPlayers = computed(() => livePlayers.value.filter((p) => !isMyPlayerRow(p)));
+
+const teamInitials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
+
+// Nobody has a place yet while still on the first tile.
+const myStanding = computed(() => {
+    const mine = props.playerBoard ? livePlayers.value.find(isMyPlayerRow) : null;
+    if (!mine?.current_position || (finishFor(mine) && !finishRankFor(mine))) return null;
+
+    const ahead = livePlayers.value.filter((p) => p.current_position > mine.current_position).length;
+
+    return { rank: finishRankFor(mine) ?? ahead + 1, total: livePlayers.value.length };
+});
+
+const rules = computed(() => [
+    {
+        icon: 'i-lucide-dices',
+        text: liveBoard.value.dice_roll_limit ? transChoice('boards.roll_limit', liveBoard.value.dice_roll_limit, { limit: liveBoard.value.dice_roll_limit }) : trans('dice.unlimited'),
+    },
+    { icon: requiresApproval.value ? 'i-lucide-gavel' : 'i-lucide-zap', text: trans(requiresApproval.value ? 'board.info_reviewed' : 'board.info_instant') },
+]);
 
 /**
  * The pieces in motion. A roll is two motions: the walk the dice bought and,

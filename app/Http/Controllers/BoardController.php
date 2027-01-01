@@ -497,7 +497,7 @@ class BoardController extends Controller
 
         return Inertia::render('BoardShow', [
             // Flattened for the same reason the cards are — see EventCard.
-            'board' => EventCard::for($event),
+            'board' => $this->eventHeader($event),
             'canForceRoll' => (bool) $user?->canForceRoll(),
             'tiles' => $tiles,
             'playerBoard' => $playerBoard === null ? null : [
@@ -730,7 +730,7 @@ class BoardController extends Controller
         $approved = $claims->filter->isApproved()->keys()->map(fn ($p) => (int) $p)->all();
 
         return Inertia::render('Events/Bingo', [
-            'event' => EventCard::for($event),
+            'event' => $this->eventHeader($event),
             // Same two props BoardShow carries, for the same reasons — the
             // podium is public, your own place in it is yours. `hasWon`
             // below is still computed live because it drives the card's own
@@ -809,6 +809,7 @@ class BoardController extends Controller
                 'runeliteContext' => $claim->pluginCompletion?->reviewContext(),
             ]),
             'completed' => $approved,
+            'competitorId' => $competitor['team_id'] ?? $competitor['user_id'] ?? null,
             // How far this viewer is toward each repeating square, keyed by
             // position. Per competitor, so it cannot ride the live channel
             // (see BingoChannel) — the page reloads this prop when the
@@ -930,7 +931,7 @@ class BoardController extends Controller
         $adminQuickFill = $this->adminQuickFill($user, $event);
 
         return Inertia::render('Events/Battleship', [
-            'event' => EventCard::for($event),
+            'event' => $this->eventHeader($event),
             'battle' => $battleship->state($event, $sea, $namesArePublic),
             'squares' => $battleship->squares($sea, $canEdit || $adminQuickFill),
             'adminQuickFill' => $adminQuickFill,
@@ -961,12 +962,23 @@ class BoardController extends Controller
         ]);
     }
 
+    /** The event as its own page shows it: the card, plus what the header says about it. */
+    private function eventHeader(Event $event): array
+    {
+        return [
+            ...EventCard::for($event),
+            'art_title' => EventArtTitles::for(collect([$event]))[$event->id] ?? null,
+            'participants' => $event->participants()->count(),
+            'teams' => $event->eventTeams->count(),
+        ];
+    }
+
     private function showMetricRace(Event $event, EventStandingsService $standings): Response
     {
         $user = Auth::user();
 
         return Inertia::render('Events/SkillRace', [
-            'event' => EventCard::for($event),
+            'event' => $this->eventHeader($event),
             // The initial paint. From here the SSE stream owns the table, so
             // this is a snapshot rather than the only delivery — and it means
             // the page is complete before any JavaScript runs, which matters

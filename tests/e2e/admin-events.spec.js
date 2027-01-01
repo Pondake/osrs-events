@@ -155,7 +155,7 @@ test('an admin opens a deleted event from the list, under a warning, and restore
     await expect(admin.getByText(/This event was deleted on/)).toBeVisible();
     await expect(admin.getByRole('button', { name: /join|share|manage/i })).toHaveCount(0);
 
-    await admin.getByRole('link', { name: 'Participants' }).click();
+    await admin.getByRole('link', { name: /\d+ (team|player)s?/ }).click();
     await expect(admin).toHaveURL(/participants$/);
     await expect(admin.getByText(/This event was deleted on/)).toBeVisible();
 
