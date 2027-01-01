@@ -148,14 +148,25 @@ const dotClass = computed(() => (status.value === 'live' && ! pulsing.value ? 'b
 
 <style scoped>
 .event-band {
+    position: relative;
+    isolation: isolate;
+}
+
+/* A layer of its own, so the fade at the bottom leaves the text alone. */
+.event-band::before {
     --band: color-mix(in oklab, var(--ui-bg-elevated) 60%, transparent);
-    background-color: var(--band);
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--band);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 10rem), transparent);
 }
 
 /* Beside the container AppBackground draws its shapes: the band runs out into
    them instead of covering them with a hard edge. Same width as there. */
 @media (min-width: 1361px) {
-    .event-band {
+    .event-band::before {
         --gutter: calc(50% - var(--ui-container) / 2);
         background: linear-gradient(
             90deg,
