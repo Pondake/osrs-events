@@ -1,5 +1,5 @@
 <template>
-    <div class="rounded-xl p-3 border-2 border-stone-400 dark:border-stone-600 bg-amber-50/90 dark:bg-stone-900">
+    <div class="rounded-xl p-3 border-2 border-stone-400 dark:border-stone-600 bg-(--board-frame)">
         <div class="grid gap-1" :class="gridClass">
             <div
                 v-for="tile in tiles"

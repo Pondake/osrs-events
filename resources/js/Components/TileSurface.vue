@@ -12,7 +12,7 @@
                  the old app's custom CSS: this codebase writes custom CSS only
                  where Tailwind cannot, and it can. -->
             <div
-                class="relative rounded-xl p-1.5 sm:p-3 border-2 border-stone-400 dark:border-stone-600 bg-amber-50/90 dark:bg-stone-900"
+                class="relative rounded-xl p-1.5 sm:p-3 border-2 border-stone-400 dark:border-stone-600 bg-(--board-frame)"
                 :class="minWidth"
             >
                 <slot />
