@@ -694,7 +694,7 @@
     "battleship.demo_boss": "Kill the Kraken",
     "battleship.setup_tabs": "Prepare the battle",
     "battleship.setup_done": "The sea is full of tasks",
-    "battleship.setup_click": "Pick a square to set or change its task.",
+    "battleship.setup_click": "Pick a square to see or change its task.",
     "battleship.your_fleet": "Your fleet",
     "battleship.place_shuffled": "These tasks are in play. Which square each one gets is drawn when the battle starts.",
     "battleship.pick_teams": "Pick teams",
