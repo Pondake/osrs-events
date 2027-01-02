@@ -355,13 +355,17 @@ h3,
    ui.config.ts fixed the mirror image of this on solid buttons by pinning
    the INK rather than darkening the fill, precisely so the gold stayed
    vivid; the same reasoning applies here, just in the other direction — the
-   fill keeps amber-500, brand text drops to amber-700 (5.03:1 on white,
-   4.61:1 on panels).
+   fill keeps amber-500, brand text drops below amber-700 (5.68:1 on the
+   parchment page, 4.92:1 on panels).
    This deliberately also catches soft/ghost/link/subtle buttons, which all
    render `text-{color}`: their labels have to be readable too. Solid buttons
    are untouched — they set their own ink. */
 html:not(.dark) .text-primary {
-    color: var(--color-amber-700);
+    color: #933a00;
+}
+
+html:not(.dark) header[data-slot='root'] .text-primary {
+    color: #7c2f00;
 }
 
 /* The rest of the semantic text colours, measured rather than eyeballed.
@@ -410,17 +414,24 @@ html:not(.dark) .text-info {
    is hand-picked between stone-400 and stone-500 so that muted does not have
    to brighten to stay above it — the whole dark palette shifting a notch
    paler would be a bigger change to the look than this problem is worth. */
-:root {
-    --ui-text-dimmed: var(--color-stone-500);
-    --ui-text-muted: var(--color-stone-600);
+/* Light mode is parchment, not white. Not on :root: unlayered, it would beat
+   Nuxt UI's own .dark values. */
+html:not(.dark) {
+    --ui-bg: #e9e1d2;
+    --ui-bg-muted: #e4dbca;
+    --ui-bg-elevated: #dcd2bf;
+    --ui-bg-accented: #cfc4ae;
+    --ui-border: #cfc4ae;
+    --ui-border-muted: #cfc4ae;
+    --ui-border-accented: #b9ad95;
+    --ui-text-dimmed: #615849;
+    --ui-text-muted: #4d463b;
+    --site-header: #cfbf9f;
+    --site-header-border: #b0a07e;
 }
 
 .dark {
-    /* Both, not just dimmed: the :root block above is not light-mode-scoped,
-       so overriding muted there alone dragged the dark palette's secondary
-       text down to stone-600 — 2.29:1 on the dark canvas, which is worse
-       than the problem being fixed. Measured both ways round afterwards.
-       Dark: muted 6.76, dimmed 5.77. Light: muted 7.64, dimmed 4.79. */
+    /* Dark: muted 6.76:1, dimmed 5.77:1 on the canvas. */
     --ui-text-muted: var(--color-stone-400);
     --ui-text-dimmed: #9a938c;
 }
