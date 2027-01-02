@@ -100,7 +100,7 @@
                             :quick="quick"
                             :filling="filling"
                             :hosting="canEdit"
-                            @edit="editTask"
+                            @select="openTask"
                             @fill="fillTasks"
                             @list="showTasks = true"
                         />
@@ -231,6 +231,14 @@
                 />
                 <bingo-review-modal v-model:open="showReview" :event-id="liveEvent.id" path="battleship/shots" :claims="reviewing ? [reviewing] : pending" />
             </template>
+            <task-dialog
+                v-if="openedTask"
+                v-model:open="showTask"
+                :square="openedTask"
+                :title="taskName(openedTask.position)"
+                :can-edit="offersEdit(openedTask.position)"
+                @edit="editOpenedTask"
+            />
             <quick-fill-panel v-if="mayEdit" :quick="quick" />
             <admin-edit-warning v-if="adminQuickFill" :warning="adminWarning" />
         </client-only>
@@ -248,6 +256,7 @@ import { trans } from 'laravel-vue-i18n';
 import { dropQueryParam, takeQueryParam } from '@/Support/queryParam';
 import { eventStatus, hasSettledWinner } from '@/Support/board';
 import { celebrate } from '@/Support/celebrate';
+import { DETAIL_CLOSES_IN } from '@/Support/quickFill';
 import { cellsOf, coordinate, squaresNearHits } from '@/Support/battleship';
 import { useAuth } from '@/Composables/useAuth';
 import { shipNames } from '@/Composables/useFleet';
@@ -285,6 +294,7 @@ const BoardSettingsModal = defineAsyncComponent(() => import('@/Components/Board
 const BingoReviewModal = defineAsyncComponent(() => import('@/Components/BingoReviewModal.vue'));
 const QuickFillPanel = defineAsyncComponent(() => import('@/Components/QuickFillPanel.vue'));
 const AdminEditWarning = defineAsyncComponent(() => import('@/Components/AdminEditWarning.vue'));
+const TaskDialog = defineAsyncComponent(() => import('@/Components/Battleship/TaskDialog.vue'));
 const TileListEditor = defineAsyncComponent(() => import('@/Components/TileListEditor.vue'));
 
 const props = defineProps({
@@ -533,6 +543,9 @@ const mayEdit = computed(() => props.canEdit || props.adminQuickFill);
 const setsUp = computed(() => mayEdit.value && !battle.value.dealtAt && status.value !== 'ended');
 const setupTab = ref(props.canEdit && emptySquares.value ? 'tasks' : 'fleet');
 
+// Before the start a task has no square of its own yet, only a number.
+const taskName = (at) => (battle.value.dealtAt ? coordinate(at, size.value) : trans('battleship.task_n', { n: at + 1 }));
+
 const quick = useQuickFill({
     kind: 'battleship',
     eventId: () => liveEvent.value.id,
@@ -540,8 +553,7 @@ const quick = useQuickFill({
     total: () => squares.value.length,
     reload: ['battle', 'squares', 'taskIcons', 'launchpad'],
     base: () => `${props.adminQuickFill ? '/admin' : ''}/events/${liveEvent.value.id}`,
-    // Before the start a task has no square of its own yet, only a number.
-    name: (at) => (battle.value.dealtAt ? coordinate(at, size.value) : trans('battleship.task_n', { n: at + 1 })),
+    name: (at) => taskName(at),
     locked: (square) => isFiredAt(square.position),
 });
 
@@ -552,6 +564,27 @@ const offersEdit = (position) => mayEdit.value && status.value !== 'ended' && !i
 
 function editTask(position) {
     adminWarning.guard(() => quick.open(position));
+}
+
+const openedAt = ref(null);
+const showTask = ref(false);
+const openedTask = computed(() => squares.value.find((square) => square.position === openedAt.value) ?? null);
+
+/** An empty square has nothing to read, so it goes straight to the editor. */
+function openTask(position) {
+    if (!squares.value.find((square) => square.position === position)?.label) {
+        editTask(position);
+
+        return;
+    }
+
+    openedAt.value = position;
+    showTask.value = true;
+}
+
+function editOpenedTask() {
+    showTask.value = false;
+    setTimeout(() => editTask(openedAt.value), DETAIL_CLOSES_IN);
 }
 
 function onSquareMenu(event, position) {

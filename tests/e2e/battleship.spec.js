@@ -334,11 +334,16 @@ test('a task is changed on the sea itself, by the host and by a warned admin, un
     }
 });
 
-test('an admin changes a task before the start, without the buttons of the host', async ({ as }) => {
+test('an admin reads a task before the start and only then changes it, without the buttons of the host', async ({ as }) => {
     const admin = await as('admin');
     await open(admin, SETUP);
     await expect(admin.getByRole('button', { name: 'Edit tasks' })).toHaveCount(0);
     await admin.locator('[data-task-board] [data-square="A1"]').click();
+
+    const task = admin.getByRole('dialog', { name: 'Task 1', exact: true });
+    await expect(task).toContainText(/Task \d+/);
+    await expect(task.getByLabel('Title')).toHaveCount(0);
+    await task.getByRole('button', { name: 'Edit', exact: true }).click();
     await editAnyway(admin);
     await expect(admin.getByRole('dialog', { name: 'Task 1', exact: true }).getByLabel('Title')).toHaveValue(/^Task \d+$/);
 });

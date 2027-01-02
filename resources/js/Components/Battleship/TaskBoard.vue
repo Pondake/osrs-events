@@ -6,7 +6,7 @@
             :squares="squares"
             :selected="quick.position"
             editing
-            @select="emit('edit', $event)"
+            @select="emit('select', $event)"
         />
 
         <div class="flex flex-col gap-4 max-lg:order-first">
@@ -48,7 +48,7 @@ const props = defineProps({
     hosting: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(['edit', 'fill', 'list']);
+const emit = defineEmits(['select', 'fill', 'list']);
 
 const empty = computed(() => props.squares.filter((square) => !square.label).length);
 </script>
