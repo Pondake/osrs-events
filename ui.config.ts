@@ -48,6 +48,7 @@ export const uiConfig = {
             },
         ],
     },
+    header: { slots: { root: 'not-dark:bg-(--site-header)/90 not-dark:border-(--site-header-border)' } },
     // Same 44px floor for form triggers on phones. Their menus sit above the
     // z-[60] modal, like the popover below.
     input: { slots: { base: 'max-sm:min-h-11' } },
