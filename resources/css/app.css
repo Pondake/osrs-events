@@ -22,6 +22,13 @@
     --color-brick-950: #331513;
 }
 
+/* Lines in the brand colour, apart from the fill: full amber glares on parchment. */
+@theme inline {
+    --ring-color-primary: var(--brand-line);
+    --border-color-primary: var(--brand-line);
+    --outline-color-primary: var(--brand-line);
+}
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -428,12 +435,16 @@ html:not(.dark) {
     --ui-text-muted: #4d463b;
     --site-header: #cfbf9f;
     --site-header-border: #b0a07e;
+    --brand-line: #b5893f;
+    --board-frame: #d9ccb0;
 }
 
 .dark {
     /* Dark: muted 6.76:1, dimmed 5.77:1 on the canvas. */
     --ui-text-muted: var(--color-stone-400);
     --ui-text-dimmed: #9a938c;
+    --brand-line: var(--ui-primary);
+    --board-frame: var(--color-stone-900);
 }
 
 /* ---------------------------------------------------------------------------
@@ -818,7 +829,7 @@ html:not(.dark) .landing-panel {
     position: absolute;
     inset: -6px;
     pointer-events: none;
-    --corner: var(--ui-primary);
+    --corner: var(--brand-line);
     background:
         linear-gradient(var(--corner), var(--corner)) top left / 16px 4px,
         linear-gradient(var(--corner), var(--corner)) top left / 4px 16px,
